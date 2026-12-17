@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_channel_name">Stream status</string>
+    <string name="sc_notif_title">Streaming</string>
+    <string name="sc_notif_streaming">%1$s · %2$d kbps</string>
+    <string name="sc_notif_connecting">Connecting…</string>
+    <string name="sc_notif_reconnecting">Disconnected, reconnecting…</string>
+    <string name="sc_notif_no_network">No network, waiting</string>
+    <string name="sc_notif_auth_failed">Key no longer valid. Scan the QR code again</string>
+    <string name="sc_notif_stop">Stop</string>
+</resources>

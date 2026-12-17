@@ -1,0 +1,52 @@
+package io.github.mao96.streamcore.select
+
+import io.github.mao96.streamcore.config.Protocol
+import io.github.mao96.streamcore.config.ServerProfile
+
+/**
+ * Orders the ways to reach the server, best first.
+ *
+ *  - LAN / VPN:  SRT → RTSP → RTMP on each reachable plain host, then the encrypted public routes.
+ *  - Public:     SRT → RTSPS → RTMPS on the TLS host.
+ *  - Unencrypted protocols are never used on a public host.
+ *  - [locked] restricts to one protocol (manual mode).
+ */
+object ProtocolSelector {
+
+    fun candidates(profile: ServerProfile, net: NetworkState, locked: Protocol? = null): List<Candidate> {
+        if (!net.connected) return emptyList()
+        val out = mutableListOf<Candidate>()
+
+        val reachablePlain = profile.hosts
+            .map { it to HostClassifier.classify(it) }
+            .filter { (_, kind) ->
+                when (kind) {
+                    HostKind.LAN -> net.onLocalNetwork
+                    HostKind.VPN -> net.vpnActive
+                    HostKind.PUBLIC -> false // plain host that is public: only encrypted protocols allowed
+                }
+            }
+            // VPN first when both are present: it is encrypted end to end and works off-site too.
+            .sortedBy { (_, kind) -> if (kind == HostKind.VPN) 0 else 1 }
+
+        for ((host, kind) in reachablePlain) {
+            if (profile.srtEnabled) out += Candidate(Protocol.SRT, host, kind)
+            out += Candidate(Protocol.RTSP, host, kind)
+            out += Candidate(Protocol.RTMP, host, kind)
+        }
+
+        profile.tlsHost?.let { tls ->
+            if (profile.srtEnabled) out += Candidate(Protocol.SRT, tls, HostKind.PUBLIC)
+            out += Candidate(Protocol.RTSPS, tls, HostKind.PUBLIC)
+            out += Candidate(Protocol.RTMPS, tls, HostKind.PUBLIC)
+        }
+
+        // Public plain hosts in the host list may still carry encrypted protocols.
+        profile.hosts.filter { HostClassifier.classify(it) == HostKind.PUBLIC && it != profile.tlsHost }.forEach { h ->
+            if (profile.srtEnabled) out += Candidate(Protocol.SRT, h, HostKind.PUBLIC)
+        }
+
+        val safe = out.filter { it.protocol.encrypted || it.hostKind != HostKind.PUBLIC }.distinct()
+        return if (locked != null) safe.filter { it.protocol == locked } else safe
+    }
+}

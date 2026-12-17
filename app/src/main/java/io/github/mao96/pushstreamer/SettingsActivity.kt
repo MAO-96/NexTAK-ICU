@@ -1,0 +1,91 @@
+package io.github.mao96.pushstreamer
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.radiobutton.MaterialRadioButton
+import io.github.mao96.pushstreamer.databinding.ActivitySettingsBinding
+import io.github.mao96.streamcore.config.ProfileRepository
+import io.github.mao96.streamcore.config.Protocol
+import io.github.mao96.streamcore.config.QualityPreset
+import io.github.mao96.streamcore.config.StreamName
+
+class SettingsActivity : AppCompatActivity() {
+    private lateinit var b: ActivitySettingsBinding
+    private lateinit var prefs: AppPrefs
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        b = ActivitySettingsBinding.inflate(layoutInflater)
+        setContentView(b.root)
+        prefs = AppPrefs(this)
+
+        b.quality.check(when (prefs.quality) { QualityPreset.LOW -> R.id.qLow; QualityPreset.STANDARD -> R.id.qStd; QualityPreset.HIGH -> R.id.qHigh })
+        b.quality.setOnCheckedChangeListener { _, id ->
+            prefs.quality = when (id) { R.id.qLow -> QualityPreset.LOW; R.id.qHigh -> QualityPreset.HIGH; else -> QualityPreset.STANDARD }
+        }
+        b.audio.isChecked = prefs.audio
+        b.audio.setOnCheckedChangeListener { _, v -> prefs.audio = v }
+
+        b.streamName.setText(prefs.streamName)
+        b.streamName.doAfterTextChanged {
+            val s = it?.toString().orEmpty()
+            val ok = StreamName.isValid(s)
+            b.nameLayout.error = if (ok) null else getString(R.string.import_name_error)
+            if (ok) prefs.streamName = s
+        }
+
+        b.srtLatency.setText(prefs.srtLatencyMs.toString())
+        b.srtLatency.doAfterTextChanged { it?.toString()?.toIntOrNull()?.coerceIn(120, 8000)?.let { v -> prefs.srtLatencyMs = v } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        buildProtocolOptions()
+        showServer()
+    }
+
+    private fun buildProtocolOptions() {
+        val profile = ProfileRepository(this).load()
+        val g = b.protocol
+        g.setOnCheckedChangeListener(null)
+        g.removeAllViews()
+        val options = listOf<Protocol?>(null) + Protocol.entries
+        options.forEachIndexed { i, proto ->
+            val rb = MaterialRadioButton(this).apply {
+                id = 1000 + i
+                minHeight = (56 * resources.displayMetrics.density).toInt()
+                text = when (proto) {
+                    null -> getString(R.string.protocol_auto)
+                    Protocol.SRT -> if (profile?.srtEnabled == true) "SRT" else "SRT · " + getString(R.string.settings_srt_not_open)
+                    else -> proto.name + if (!proto.encrypted) " · " + getString(R.string.unencrypted) else ""
+                }
+                isEnabled = proto != Protocol.SRT || profile?.srtEnabled == true
+            }
+            g.addView(rb)
+            if (proto == prefs.lockedProtocol) g.check(rb.id)
+        }
+        g.setOnCheckedChangeListener { _, id -> prefs.lockedProtocol = options[id - 1000] }
+    }
+
+    private fun showServer() {
+        val p = ProfileRepository(this).load()
+        b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else getString(
+            R.string.import_summary, p.device, p.hosts.size, p.tlsHost ?: getString(R.string.import_none),
+            getString(if (p.srtEnabled) R.string.import_yes else R.string.import_no),
+        )
+        b.btnReimport.setOnClickListener { startActivity(Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_SCAN_NOW, true)) }
+        b.btnForget.isEnabled = p != null
+        b.btnForget.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.settings_forget_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete) { _, _ -> ProfileRepository(this).clear(); showServer() }
+                .show()
+        }
+    }
+}

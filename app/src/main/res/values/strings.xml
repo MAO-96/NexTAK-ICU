@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">NexTAK ICU</string>
+    <string name="start">開始推流</string>
+    <string name="stop">停止</string>
+    <string name="switch_camera">切換鏡頭</string>
+    <string name="torch">補光燈</string>
+    <string name="settings">設定</string>
+    <string name="mute">靜音</string>
+
+    <string name="status_idle">待命 · %1$s</string>
+    <string name="status_not_configured">尚未匯入伺服器設定</string>
+    <string name="status_connecting">連線中 · %1$s</string>
+    <string name="status_streaming">推流中 · %1$s · %2$s</string>
+    <string name="status_reconnecting">重新連線 · %1$d 秒後重試</string>
+    <string name="status_no_network">沒有網路，恢復後自動繼續</string>
+    <string name="status_auth_failed">金鑰已失效，請重新掃描 QR</string>
+    <string name="status_error">發生錯誤</string>
+    <string name="unencrypted">未加密</string>
+    <string name="hot">過熱降畫質</string>
+
+    <string name="detail_title">連線詳情</string>
+    <string name="detail_route">方式：%1$s → %2$s</string>
+    <string name="detail_bitrate">位元率：%1$s（目標 %2$s）</string>
+    <string name="detail_congestion">壅塞：%1$.0f%% · 掉幀 %2$d</string>
+    <string name="detail_uptime">連線時間：%1$s</string>
+    <string name="detail_log">最近的失敗</string>
+    <string name="detail_none">（無）</string>
+    <string name="ok">好</string>
+
+    <string name="onboard_title">三步開始推流</string>
+    <string name="onboard_body">1. 允許相機與麥克風\n2. 掃描伺服器網頁上的 QR\n3. 按下開始</string>
+    <string name="import_title">匯入伺服器設定</string>
+    <string name="import_scan">掃描 QR</string>
+    <string name="import_paste">貼上網頁「全部複製」的文字</string>
+    <string name="import_parse">讀取</string>
+    <string name="import_summary">手機名稱：%1$s\n金鑰：已取得（不顯示）\n區網／VPN 位址：%2$d 個\n加密公網位址：%3$s\nSRT：%4$s</string>
+    <string name="import_none">無</string>
+    <string name="import_yes">已開放</string>
+    <string name="import_no">伺服器尚未開放</string>
+    <string name="import_name">畫面名稱（小寫英數與 -）</string>
+    <string name="import_name_error">只能用小寫英文、數字和 -，開頭結尾不能是 -</string>
+    <string name="import_save">儲存並開始使用</string>
+    <string name="import_failed_empty">沒有內容</string>
+    <string name="import_failed_unknown">看不懂這段內容：請掃網頁上的推流 QR，或貼上網頁複製的位址</string>
+    <string name="import_failed_creds">位址裡沒有手機名稱或金鑰</string>
+    <string name="import_warning">這組設定含推流金鑰，不可外流。金鑰只存在本機加密區。</string>
+    <string name="scan_prompt">對準伺服器網頁上的推流 QR</string>
+
+    <string name="settings_common">常用</string>
+    <string name="settings_advanced">進階</string>
+    <string name="settings_quality">畫質</string>
+    <string name="quality_low">省頻寬 · 480p · 0.8 Mbps</string>
+    <string name="quality_standard">標準 · 720p · 2 Mbps</string>
+    <string name="quality_high">高畫質 · 1080p · 4 Mbps</string>
+    <string name="settings_audio">傳送聲音</string>
+    <string name="settings_stream_name">畫面名稱</string>
+    <string name="settings_protocol">推流方式</string>
+    <string name="protocol_auto">自動（建議）</string>
+    <string name="settings_srt_latency">SRT 延遲（毫秒；4G／無線電建議 2000）</string>
+    <string name="settings_server">伺服器</string>
+    <string name="settings_reimport">重新匯入（掃 QR）</string>
+    <string name="settings_forget">刪除伺服器設定與金鑰</string>
+    <string name="settings_forget_confirm">確定刪除？刪除後要重新掃描 QR 才能推流。</string>
+    <string name="settings_srt_not_open">伺服器尚未開放</string>
+    <string name="cancel">取消</string>
+    <string name="delete">刪除</string>
+
+    <string name="perm_needed">需要相機與麥克風權限才能推流</string>
+</resources>

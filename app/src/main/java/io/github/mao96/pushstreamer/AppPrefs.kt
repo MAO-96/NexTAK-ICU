@@ -1,0 +1,35 @@
+package io.github.mao96.pushstreamer
+
+import android.content.Context
+import io.github.mao96.streamcore.config.Protocol
+import io.github.mao96.streamcore.config.QualityPreset
+import io.github.mao96.streamcore.service.StreamSettings
+
+/** Non-secret user settings. */
+class AppPrefs(context: Context) {
+    private val p = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+
+    var streamName: String
+        get() = p.getString("name", "cam") ?: "cam"
+        set(v) = p.edit().putString("name", v).apply()
+    var quality: QualityPreset
+        get() = runCatching { QualityPreset.valueOf(p.getString("quality", null)!!) }.getOrDefault(QualityPreset.STANDARD)
+        set(v) = p.edit().putString("quality", v.name).apply()
+    var audio: Boolean
+        get() = p.getBoolean("audio", true)
+        set(v) = p.edit().putBoolean("audio", v).apply()
+    var lockedProtocol: Protocol?
+        get() = p.getString("protocol", null)?.let { runCatching { Protocol.valueOf(it) }.getOrNull() }
+        set(v) = p.edit().putString("protocol", v?.name).apply()
+    var srtLatencyMs: Int
+        get() = p.getInt("srt_latency", 1000)
+        set(v) = p.edit().putInt("srt_latency", v).apply()
+    var frontCamera: Boolean
+        get() = p.getBoolean("front", false)
+        set(v) = p.edit().putBoolean("front", v).apply()
+
+    fun toSettings() = StreamSettings(
+        streamName = streamName, quality = quality, audioEnabled = audio,
+        lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, frontCamera = frontCamera,
+    )
+}

@@ -1,0 +1,30 @@
+package io.github.mao96.streamcore.service
+
+import io.github.mao96.streamcore.select.Candidate
+
+data class StreamStatus(
+    val state: State = State.IDLE,
+    val candidate: Candidate? = null,
+    val bitrateBps: Long = 0,
+    val targetBitrateBps: Int = 0,
+    val congestionPercent: Float = 0f,
+    val droppedVideoFrames: Long = 0,
+    val connectedSinceMs: Long? = null,
+    val retryInMs: Long? = null,
+    val lastError: String? = null,
+    val thermalThrottled: Boolean = false,
+    /** Every failure on the way, newest last, already redacted. */
+    val log: List<String> = emptyList(),
+) {
+    enum class State { IDLE, CONNECTING, STREAMING, RECONNECTING, WAITING_FOR_NETWORK, AUTH_FAILED, NOT_CONFIGURED, ERROR }
+
+    /** Green/amber/red health for the status bar. */
+    val health: Health get() = when (state) {
+        State.STREAMING -> if (thermalThrottled || congestionPercent > 20f) Health.DEGRADED else Health.GOOD
+        State.CONNECTING -> Health.DEGRADED
+        State.IDLE, State.NOT_CONFIGURED -> Health.IDLE
+        else -> Health.BAD
+    }
+
+    enum class Health { IDLE, GOOD, DEGRADED, BAD }
+}

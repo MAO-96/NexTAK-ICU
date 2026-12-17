@@ -1,0 +1,9 @@
+NexTAK ICU
+Copyright 2026 MAO-96
+
+This product includes software developed by third parties:
+- RootEncoder (https://github.com/pedroSG94/RootEncoder), Apache License 2.0
+- ZXing Android Embedded (https://github.com/journeyapps/zxing-android-embedded), Apache License 2.0
+- AndroidX and Material Components for Android, Apache License 2.0
+
+"TAK" and "ATAK" are used only to describe interoperability. This project is not an official TAK product.
