@@ -45,6 +45,13 @@ class SettingsActivity : AppCompatActivity() {
         b.autoUpdate.setOnCheckedChangeListener { _, v -> prefs.autoCheckUpdates = v }
         b.btnCheckUpdate.setOnClickListener { UpdateFlow(this, b.root).check(silent = false) }
 
+        val ov = prefs.overlay
+        b.overlay.isChecked = ov.enabled; b.callsign.setText(ov.callsign); b.overlayMgrs.isChecked = ov.mgrs; b.overlayUtc.isChecked = ov.utc
+        b.overlay.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(enabled = v) }
+        b.overlayMgrs.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(mgrs = v) }
+        b.overlayUtc.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(utc = v) }
+        b.callsign.doAfterTextChanged { prefs.overlay = prefs.overlay.copy(callsign = it?.toString().orEmpty().take(24)) }
+
         b.srtLatency.setText(prefs.srtLatencyMs.toString())
         b.srtLatency.doAfterTextChanged { it?.toString()?.toIntOrNull()?.coerceIn(120, 8000)?.let { v -> prefs.srtLatencyMs = v } }
     }

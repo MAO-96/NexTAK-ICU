@@ -1,55 +1,56 @@
 package io.github.mao96.streamcore.service
 
 import android.content.Context
-import android.os.Build
-import android.os.PowerManager
-import android.util.Log
-import android.view.SurfaceView
-import com.pedro.common.ConnectChecker
-import com.pedro.common.StreamingStatsReport
-import com.pedro.encoder.input.sources.video.Camera2Source
-import com.pedro.library.generic.GenericStream
-import com.pedro.library.util.BitrateAdapter
-import io.github.mao96.streamcore.config.Protocol
-import io.github.mao96.streamcore.config.ServerProfile
-import io.github.mao96.streamcore.config.UrlBuilder
-import io.github.mao96.streamcore.select.Candidate
-import io.github.mao96.streamcore.select.NetworkState
-import io.github.mao96.streamcore.select.ProtocolSelector
-import io.github.mao96.streamcore.select.ReconnectPolicy
-import kotlinx.coroutines.CoroutineScope
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Typeface
+import com.pedro.encoder.input.gl.render.filters.`object`.TextObjectFilterRender
+import com.pedro.encoder.utils.gl.TranslateTo
+import com.pedro.library.base.recording.RecordController
+import io.github.mao96.streamcore.geo.PositionTracker
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import android.media.projection.MediaProjection
+import android.os.Build
+import android.os.PowerManager
+import android.view.SurfaceView
+import com.pedro.common.StreamingStatsReport
+import com.pedro.encoder.input.sources.video.Camera2Source
+import com.pedro.encoder.input.sources.video.ScreenSource
+import com.pedro.extrasources.CameraUvcSource
+import com.pedro.library.generic.GenericStream
+import com.pedro.library.util.BitrateAdapter
+import io.github.mao96.streamcore.config.ServerProfile
+import io.github.mao96.streamcore.select.Candidate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.update
 
 /**
- * One camera stream: picks a route, connects, falls back, reconnects, adapts bitrate.
- * Must be used from the main thread.
+ * One encoded stream (camera, USB device or screen) pushed to the server.
+ * The input can be switched while live without dropping the connection.
  */
 class StreamSession(
     context: Context,
-    private val scope: CoroutineScope,
-    private val profile: ServerProfile,
+    scope: CoroutineScope,
+    profile: ServerProfile,
     private var settings: StreamSettings,
-    private val srtPassphrase: String?,
-) : ConnectChecker {
+    srtPassphrase: String?,
+) : RoutedSession(scope, profile, settings.streamName, settings.lockedProtocol, srtPassphrase) {
 
     private val appContext = context.applicationContext
     private val stream = GenericStream(appContext, this)
-    private val policy = ReconnectPolicy()
-    private var candidates: List<Candidate> = emptyList()
-    private var currentIndex = 0
-    private var network: NetworkState = NetworkState(onLocalNetwork = false, vpnActive = false)
-    private var retryJob: Job? = null
-    private var wantStreaming = false
     private var thermalThrottled = false
+    private var projection: MediaProjection? = null
 
-    private val _status = MutableStateFlow(StreamStatus())
-    val status: StateFlow<StreamStatus> = _status.asStateFlow()
+    var input: VideoInput = VideoInput.CAMERA
+        private set
+
+    val position = PositionTracker(appContext)
+    private var overlay = OverlaySettings()
+    private var overlayFilter: TextObjectFilterRender? = null
+    private var overlayJob: Job? = null
 
     private val bitrateAdapter = BitrateAdapter { bitrate ->
         stream.setVideoBitrateOnFly(bitrate)
@@ -60,114 +61,130 @@ class StreamSession(
 
     init {
         prepareEncoders()
-        if (settings.frontCamera) (stream.videoSource as? Camera2Source)?.switchCamera()
-        if (Build.VERSION.SDK_INT >= 29) {
-            appContext.getSystemService(PowerManager::class.java)?.addThermalStatusListener(thermalListener)
-        }
+        if (settings.frontCamera) camera()?.switchCamera()
+        if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.addThermalStatusListener(thermalListener)
     }
 
+    private fun camera() = stream.videoSource as? Camera2Source
     private fun maxBitrate() = if (thermalThrottled) settings.quality.lower().videoBitrate else settings.quality.videoBitrate
 
     private fun prepareEncoders(): Boolean {
         val q = settings.quality
-        val video = stream.prepareVideo(
-            width = q.width, height = q.height, bitrate = q.videoBitrate,
-            fps = q.fps, iFrameInterval = q.keyframeIntervalSec,
-        )
+        val video = stream.prepareVideo(width = q.width, height = q.height, bitrate = q.videoBitrate, fps = q.fps, iFrameInterval = q.keyframeIntervalSec)
         val audio = if (settings.audioEnabled) {
             stream.prepareAudio(sampleRate = 44100, isStereo = false, bitrate = 96_000, echoCanceler = true, noiseSuppressor = true)
         } else true
         return video && audio
     }
 
-    // ---- public API ----
+    // ---- route ----
 
-    fun start(net: NetworkState) {
-        wantStreaming = true
-        network = net
-        candidates = ProtocolSelector.candidates(profile, net, settings.lockedProtocol)
-        act(policy.first(candidates.size))
+    override fun openRoute(url: String, candidate: Candidate) {
+        // SRT latency: GenericStream does not expose it yet; RootEncoder's default is 1500 ms.
+        stream.startStream(url)
     }
 
-    fun stop() {
-        wantStreaming = false
-        retryJob?.cancel()
-        if (stream.isStreaming) stream.stopStream()
-        _status.value = StreamStatus(state = StreamStatus.State.IDLE)
+    override fun closeRoute() { stream.stopStream() }
+    override val isRouteOpen: Boolean get() = stream.isStreaming
+
+    override fun onRouteUp() {
+        bitrateAdapter.reset()
+        _status.update { it.copy(targetBitrateBps = maxBitrate()) }
     }
 
-    fun onNetworkChanged(net: NetworkState) {
-        if (net == network) return
-        network = net
-        if (!wantStreaming) return
-        val st = _status.value.state
-        if (st == StreamStatus.State.AUTH_FAILED) return
-        candidates = ProtocolSelector.candidates(profile, net, settings.lockedProtocol)
-        // Network changed: retry right away (also when a stream is up: a better route may exist,
-        // and the old socket is probably dead).
-        if (stream.isStreaming) stream.stopStream()
-        act(policy.onNetworkChanged(candidates.size))
+    override fun onNewBitrate(bitrate: Long) {
+        super.onNewBitrate(bitrate)
+        bitrateAdapter.adaptBitrate(bitrate, stream.getStreamClient().hasCongestion(20f))
     }
+
+    override fun onStreamingStats(report: StreamingStatsReport) {
+        _status.update { it.copy(congestionPercent = report.queueCongestionPercent, droppedVideoFrames = stream.getStreamClient().getDroppedVideoFrames()) }
+    }
+
+    // ---- input switching ----
+
+    /** Phone camera. */
+    fun useCamera() {
+        if (input == VideoInput.CAMERA) return
+        stream.changeVideoSource(Camera2Source(appContext))
+        releaseProjection(); input = VideoInput.CAMERA
+    }
+
+    /** First USB video device (asks the user for USB permission through the system dialog). */
+    fun useUsb() {
+        if (input == VideoInput.USB) return
+        stream.changeVideoSource(CameraUvcSource())
+        releaseProjection(); input = VideoInput.USB
+    }
+
+    /** Screen capture; [mediaProjection] comes from the consent dialog in the host activity. */
+    fun useScreen(mediaProjection: MediaProjection) {
+        releaseProjection()
+        projection = mediaProjection
+        stream.changeVideoSource(ScreenSource(appContext, mediaProjection))
+        input = VideoInput.SCREEN
+    }
+
+    private fun releaseProjection() { projection?.stop(); projection = null }
+
+    // ---- preview & camera controls ----
 
     fun attachPreview(view: SurfaceView) { if (!stream.isOnPreview) stream.startPreview(view, true) }
     fun detachPreview() { if (stream.isOnPreview) stream.stopPreview() }
 
-    fun switchCamera() = (stream.videoSource as? Camera2Source)?.switchCamera()
-    fun setTorch(on: Boolean) = (stream.videoSource as? Camera2Source)?.let { if (on) it.enableLantern() else it.disableLantern() }
-    fun setZoom(level: Float) = (stream.videoSource as? Camera2Source)?.setZoom(level)
-    fun zoomRange() = (stream.videoSource as? Camera2Source)?.getZoomRange()
+    fun switchCamera() = camera()?.switchCamera()
+    fun setTorch(on: Boolean) = camera()?.let { if (on) it.enableLantern() else it.disableLantern() }
+    fun setZoom(level: Float) = camera()?.setZoom(level)
+    fun zoomRange() = camera()?.getZoomRange()
+
+    // ---- overlay, photo, local recording ----
+
+    /** Burns callsign / time / position / heading into the video (and recordings). */
+    fun setOverlay(settings: OverlaySettings) {
+        overlay = settings
+        overlayJob?.cancel()
+        val gl = stream.getGlInterface()
+        if (!settings.enabled) {
+            overlayFilter?.let { gl.removeFilter(it) }; overlayFilter = null
+            position.stop()
+            return
+        }
+        position.start()
+        val f = overlayFilter ?: TextObjectFilterRender().also { overlayFilter = it; gl.addFilter(it) }
+        overlayJob = scope.launch {
+            while (isActive) {
+                val loc = position.location
+                val text = OverlayText.build(overlay, System.currentTimeMillis(), loc?.latitude, loc?.longitude, position.headingDeg)
+                f.setText(text, 22f, Color.WHITE, Color.argb(140, 0, 0, 0), Typeface.MONOSPACE)
+                f.setScale(text.length * 1.6f, 4.5f)
+                f.setPosition(TranslateTo.BOTTOM_LEFT)
+                delay(1000)
+            }
+        }
+    }
+
+    /** Full-resolution still of what is being streamed (overlay included). Callback on a GL thread. */
+    fun takePhoto(onPhoto: (Bitmap) -> Unit) = stream.getGlInterface().takePhoto { onPhoto(it) }
+
+    val isRecording: Boolean get() = stream.isRecording
+
+    /** Records locally (MP4) while streaming or not. [path] must be writable by the app. */
+    fun startRecording(path: String, onStatus: (RecordController.Status) -> Unit) {
+        stream.startRecord(path, RecordController.RecordTracks.ALL, object : RecordController.Listener {
+            override fun onStatusChange(status: RecordController.Status) { onStatus(status) }
+        })
+    }
+
+    fun stopRecording() { if (stream.isRecording) stream.stopRecord() }
 
     fun release() {
+        overlayJob?.cancel()
+        position.stop()
+        stopRecording()
         stop()
-        if (Build.VERSION.SDK_INT >= 29) {
-            appContext.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermalListener)
-        }
+        if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermalListener)
         stream.release()
-    }
-
-    // ---- route handling ----
-
-    private fun act(action: ReconnectPolicy.Action) {
-        retryJob?.cancel()
-        when (action) {
-            is ReconnectPolicy.Action.TryCandidate -> {
-                currentIndex = action.index
-                val c = candidates[action.index]
-                if (action.delayMs > 0) {
-                    _status.update { it.copy(state = StreamStatus.State.RECONNECTING, candidate = c, retryInMs = action.delayMs) }
-                    retryJob = scope.launch { delay(action.delayMs); connect(c) }
-                } else connect(c)
-            }
-            ReconnectPolicy.Action.StopAuthFailed -> {
-                wantStreaming = false
-                if (stream.isStreaming) stream.stopStream()
-                _status.update { it.copy(state = StreamStatus.State.AUTH_FAILED, retryInMs = null) }
-            }
-            ReconnectPolicy.Action.WaitForNetwork ->
-                _status.update { it.copy(state = StreamStatus.State.WAITING_FOR_NETWORK, candidate = null, retryInMs = null) }
-        }
-    }
-
-    private fun connect(c: Candidate) {
-        if (!wantStreaming) return
-        val url = UrlBuilder.build(c.protocol, c.host, profile, settings.streamName, srtPassphrase)
-        val client = stream.getStreamClient()
-        if (c.protocol == Protocol.SRT) client.setDelay(settings.srtLatencyMs.toLong())
-        _status.update { it.copy(state = StreamStatus.State.CONNECTING, candidate = c, retryInMs = null) }
-        Log.i(TAG, "connecting ${UrlBuilder.redact(url)}")
-        if (stream.isStreaming) stream.stopStream()
-        stream.startStream(url)
-    }
-
-    private fun appendLog(msg: String) = _status.update { it.copy(log = (it.log + msg).takeLast(50)) }
-
-    private fun failed(reason: String, auth: Boolean) {
-        if (!wantStreaming) return
-        val c = candidates.getOrNull(currentIndex)
-        appendLog("${c?.protocol}@${c?.host}: ${UrlBuilder.redact(reason)}")
-        _status.update { it.copy(lastError = UrlBuilder.redact(reason), connectedSinceMs = null) }
-        if (stream.isStreaming) stream.stopStream()
-        act(policy.onFailure(candidates.size, auth || ReconnectPolicy.looksLikeAuthFailure(reason)))
+        releaseProjection()
     }
 
     private fun onThermal(status: Int) {
@@ -178,39 +195,4 @@ class StreamSession(
         if (hot) stream.setVideoBitrateOnFly(maxBitrate())
         _status.update { it.copy(thermalThrottled = hot) }
     }
-
-    // ---- ConnectChecker (called from RootEncoder threads) ----
-
-    override fun onConnectionStarted(url: String) {}
-
-    override fun onConnectionSuccess() = scope.launchMain {
-        policy.onConnected()
-        bitrateAdapter.reset()
-        _status.update {
-            it.copy(state = StreamStatus.State.STREAMING, connectedSinceMs = System.currentTimeMillis(), lastError = null, targetBitrateBps = maxBitrate())
-        }
-    }
-
-    override fun onConnectionFailed(reason: String) = scope.launchMain { failed(reason, auth = false) }
-
-    override fun onDisconnect() = scope.launchMain {
-        if (wantStreaming && _status.value.state == StreamStatus.State.STREAMING) failed("disconnected", auth = false)
-    }
-
-    override fun onAuthError() = scope.launchMain { failed("auth error", auth = true) }
-
-    override fun onAuthSuccess() {}
-
-    override fun onNewBitrate(bitrate: Long) {
-        bitrateAdapter.adaptBitrate(bitrate, stream.getStreamClient().hasCongestion(20f))
-        _status.update { it.copy(bitrateBps = bitrate) }
-    }
-
-    override fun onStreamingStats(report: StreamingStatsReport) {
-        _status.update { it.copy(congestionPercent = report.queueCongestionPercent, droppedVideoFrames = stream.getStreamClient().getDroppedVideoFrames()) }
-    }
-
-    private fun CoroutineScope.launchMain(block: () -> Unit) { launch { block() } }
-
-    private companion object { const val TAG = "StreamSession" }
 }

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -31,7 +32,15 @@ import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.service.StreamService
 import io.github.mao96.streamcore.service.StreamStatus
 import io.github.mao96.streamcore.service.StreamStatus.State
+import io.github.mao96.streamcore.service.VideoInput
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import android.widget.LinearLayout
+import android.widget.TextView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import com.pedro.library.base.recording.RecordController
+import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -56,6 +65,19 @@ class MainActivity : AppCompatActivity() {
         if (hasCorePermissions()) prepareIfIdle() else Snackbar.make(b.root, R.string.perm_needed, Snackbar.LENGTH_LONG).show()
     }
 
+    private val screenLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val s = service ?: return@registerForActivityResult
+        val data = r.data ?: return@registerForActivityResult
+        ContextCompat.startForegroundService(this, Intent(this, StreamService::class.java))
+        if (s.useScreen(r.resultCode, data)) { prefsInput = VideoInput.SCREEN; renderSourceButton() }
+    }
+    private var prefsInput = VideoInput.CAMERA
+
+    private val locationPerm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        service?.currentSession?.let { it.position.stop(); it.setOverlay(prefs.overlay) }
+    }
+    private var recordingFile: File? = null
+
     private val importLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { prepareIfIdle(force = true) }
 
     private val conn = object : ServiceConnection {
@@ -66,6 +88,7 @@ class MainActivity : AppCompatActivity() {
                 repeatOnLifecycle(Lifecycle.State.STARTED) { s.status.collect { render(it) } }
             }
             prepareIfIdle()
+            lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { s.relayStatus.collect { renderRelays(it) } } }
         }
         override fun onServiceDisconnected(name: ComponentName) { service = null }
     }
@@ -104,6 +127,10 @@ class MainActivity : AppCompatActivity() {
         b.btnLive.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); toggleLive() }
         b.btnFlip.setOnClickListener { service?.currentSession?.switchCamera(); prefs.frontCamera = !prefs.frontCamera; zoom = 1f }
         b.btnTorch.setOnClickListener { torchOn = !torchOn; service?.currentSession?.setTorch(torchOn); b.btnTorch.isChecked = torchOn }
+        b.btnSource.setOnClickListener { showSourcePicker() }
+        b.btnPhoto.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); takePhoto() }
+        b.btnRecord.setOnClickListener { toggleRecord() }
+        b.relayPill.setOnClickListener { startActivity(Intent(this, RelayActivity::class.java)) }
         b.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         b.statusPill.setOnClickListener { showDetails() }
         b.onboardScan.setOnClickListener { openImport() }
@@ -145,10 +172,11 @@ class MainActivity : AppCompatActivity() {
         val configured = ProfileRepository(this).load() != null
         b.onboardCard.visibility = if (configured) View.GONE else View.VISIBLE
         if (!configured || !hasCorePermissions()) return
-        if (isLive(s.status.value)) { attachPreview(); return }
+        if (isLive(s.status.value)) { attachPreview(); applyOverlay(); return }
         if (force || s.currentSession == null) {
             s.prepare(prefs.toSettings())
             torchOn = false; zoom = 1f
+            applyOverlay()
             attachPreview()
         }
     }
@@ -207,6 +235,90 @@ class MainActivity : AppCompatActivity() {
 
         if (st.state == State.AUTH_FAILED) b.statusPill.setOnClickListener { openImport() }
         else b.statusPill.setOnClickListener { showDetails() }
+    }
+
+    private fun applyOverlay() {
+        val ov = prefs.overlay
+        if (ov.enabled && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+        service?.currentSession?.setOverlay(ov)
+    }
+
+    private fun takePhoto() {
+        val s = service?.currentSession ?: return
+        val loc = s.position.location
+        s.takePhoto { bmp ->
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) { MediaSaver.savePhoto(this@MainActivity, bmp, loc) }
+                Snackbar.make(b.root, if (ok) R.string.photo_saved else R.string.photo_failed, Snackbar.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun toggleRecord() {
+        val s = service?.currentSession ?: return
+        if (s.isRecording) { s.stopRecording(); return }
+        val f = MediaSaver.newRecordingFile(this)
+        recordingFile = f
+        s.startRecording(f.path) { st ->
+            runOnUiThread {
+                when (st) {
+                    RecordController.Status.STARTED, RecordController.Status.RECORDING -> {
+                        b.btnRecord.iconTint = ColorStateList.valueOf(getColor(R.color.live_red))
+                    }
+                    RecordController.Status.STOPPED -> {
+                        b.btnRecord.iconTint = null
+                        val file = recordingFile ?: return@runOnUiThread
+                        recordingFile = null
+                        lifecycleScope.launch {
+                            val ok = withContext(Dispatchers.IO) { MediaSaver.moveRecordingToGallery(this@MainActivity, file) }
+                            Snackbar.make(b.root, if (ok) R.string.record_saved else R.string.record_failed, Snackbar.LENGTH_SHORT).show()
+                        }
+                    }
+                    else -> {}
+                }
+            }
+        }
+        Snackbar.make(b.root, R.string.record_started, Snackbar.LENGTH_SHORT).show()
+    }
+
+    private fun showSourcePicker() {
+        val sheet = BottomSheetDialog(this)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24.dp, 16.dp, 24.dp, 32.dp) }
+        box.addView(TextView(this).apply { setText(R.string.source_title); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium); setPadding(0, 0, 0, 12.dp) })
+        fun option(title: Int, hint: Int?, selected: Boolean, action: () -> Unit) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; minimumHeight = 64.dp; setPadding(8.dp, 12.dp, 8.dp, 12.dp)
+                isClickable = true; background = getDrawable(android.R.drawable.list_selector_background)
+                setOnClickListener { sheet.dismiss(); action() }
+            }
+            row.addView(TextView(this).apply { text = (if (selected) "● " else "") + getString(title); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge) })
+            hint?.let { row.addView(TextView(this).apply { setText(it); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall) }) }
+            box.addView(row)
+        }
+        val cur = service?.currentSession?.input ?: VideoInput.CAMERA
+        option(R.string.source_camera, null, cur == VideoInput.CAMERA) { service?.currentSession?.useCamera(); renderSourceButton() }
+        option(R.string.source_usb, R.string.source_usb_hint, cur == VideoInput.USB) { service?.currentSession?.useUsb(); renderSourceButton() }
+        option(R.string.source_screen, R.string.source_screen_hint, cur == VideoInput.SCREEN) {
+            screenLauncher.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+        }
+        option(R.string.source_relay, R.string.source_relay_hint, false) { startActivity(Intent(this, RelayActivity::class.java)) }
+        sheet.setContentView(box)
+        sheet.show()
+    }
+
+    private fun renderSourceButton() {
+        val cam = (service?.currentSession?.input ?: VideoInput.CAMERA) == VideoInput.CAMERA
+        b.btnFlip.isEnabled = cam; b.btnTorch.isEnabled = cam
+    }
+
+    private fun renderRelays(map: Map<String, StreamStatus>) {
+        val total = service?.runningRelays()?.size ?: 0
+        b.relayPill.visibility = if (total == 0) View.GONE else View.VISIBLE
+        val live = map.values.count { it.state == State.STREAMING }
+        b.relayPill.text = getString(R.string.relay_pill, live, total)
+        b.relayPill.backgroundTintList = ColorStateList.valueOf(getColor(if (live == total) R.color.health_good else R.color.health_degraded))
     }
 
     private fun showDetails() {

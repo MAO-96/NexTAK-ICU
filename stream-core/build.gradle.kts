@@ -21,6 +21,8 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 dependencies {
     api(libs.rootencoder.library)
+    implementation(libs.rootencoder.extra)
+    implementation(libs.rtsp.client)
     implementation(libs.androidx.core.ktx)
     api(libs.kotlinx.coroutines.android)
     api(libs.androidx.lifecycle.service)
