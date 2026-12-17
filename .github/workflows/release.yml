@@ -1,0 +1,63 @@
+name: Release
+# Publishes a signed APK as a GitHub Release when appVersion in gradle.properties is new.
+on:
+  push:
+    branches: [main]
+    paths: [gradle.properties]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: ver
+        run: |
+          v=$(grep '^appVersion=' gradle.properties | cut -d= -f2)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Skip if already released, refuse if not newer
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          latest=$(gh release view --json tagName -q .tagName 2>/dev/null | sed 's/^v//' || true)
+          code() { IFS=. read -r a b c <<<"$1"; echo $((a*1000000+b*1000+c)); }
+          if [ -n "$latest" ] && [ "$(code "$V")" -le "$(code "$latest")" ]; then
+            echo "::error::appVersion $V is not newer than latest release $latest"; exit 1
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.skip == 'false'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: steps.gate.outputs.skip == 'false'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build signed APK
+        if: steps.gate.outputs.skip == 'false'
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Release signing secrets are not set (see docs/RELEASE.md)"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          export RELEASE_KEYSTORE="$RUNNER_TEMP/release.p12"
+          ./gradlew :stream-core:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease
+          rm -f "$RUNNER_TEMP/release.p12"
+      - name: Publish release
+        if: steps.gate.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          f="NexTAK-ICU-v$V.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$f"
+          sha256sum "$f" > "$f.sha256"
+          notes=$(awk -v v="$V" '$0 ~ "^## \\[?"v {f=1; next} /^## / {f=0} f' CHANGELOG.md)
+          gh release create "v$V" "$f" "$f.sha256" --title "NexTAK ICU $V" --notes "${notes:-NexTAK ICU $V}"

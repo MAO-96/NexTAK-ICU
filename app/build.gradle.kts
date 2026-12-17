@@ -10,16 +10,32 @@ android {
         applicationId = "io.github.mao96.nextakicu"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        val ver = providers.gradleProperty("appVersion").get()
+        val (maj, min, pat) = ver.split(".").map { it.toInt() }
+        versionCode = maj * 1_000_000 + min * 1_000 + pat
+        versionName = ver
+        // Where in-app update looks for new versions (GitHub "owner/repo").
+        buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("MAO-96/NexTAK-ICU")}\"")
+    }
+    signingConfigs {
+        // Release key comes from CI secrets (see docs/RELEASE.md). Never commit it.
+        val ks = System.getenv("RELEASE_KEYSTORE")
+        if (ks != null) create("release") {
+            storeFile = file(ks)
+            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+            keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            storeType = "pkcs12"
+        }
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
-    buildFeatures { viewBinding = true }
+    buildFeatures { viewBinding = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -36,4 +52,5 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.zxing.embedded)
     testImplementation(libs.junit)
+    testImplementation(libs.orgjson)
 }

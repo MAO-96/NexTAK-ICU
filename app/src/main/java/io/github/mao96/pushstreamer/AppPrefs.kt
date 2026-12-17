@@ -28,6 +28,10 @@ class AppPrefs(context: Context) {
         get() = p.getBoolean("front", false)
         set(v) = p.edit().putBoolean("front", v).apply()
 
+    var autoCheckUpdates: Boolean
+        get() = p.getBoolean("auto_update_check", true)
+        set(v) = p.edit().putBoolean("auto_update_check", v).apply()
+
     fun toSettings() = StreamSettings(
         streamName = streamName, quality = quality, audioEnabled = audio,
         lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, frontCamera = frontCamera,

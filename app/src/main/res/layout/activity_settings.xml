@@ -68,5 +68,16 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent" android:layout_height="56dp"
             android:textColor="@color/health_bad" android:text="@string/settings_forget" />
+
+        <TextView style="@style/TextAppearance.Material3.TitleMedium"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/about_title" />
+        <TextView android:id="@+id/version" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textAppearance="?attr/textAppearanceBodyMedium" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/autoUpdate"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/about_auto_check" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnCheckUpdate"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/about_check_now" />
     </LinearLayout>
 </ScrollView>

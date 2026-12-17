@@ -26,6 +26,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import io.github.mao96.pushstreamer.databinding.ActivityMainBinding
+import io.github.mao96.pushstreamer.update.UpdateFlow
 import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.service.StreamService
 import io.github.mao96.streamcore.service.StreamStatus
@@ -106,6 +107,11 @@ class MainActivity : AppCompatActivity() {
         b.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         b.statusPill.setOnClickListener { showDetails() }
         b.onboardScan.setOnClickListener { openImport() }
+
+        if (savedInstanceState == null && !updateCheckedThisRun && prefs.autoCheckUpdates) {
+            updateCheckedThisRun = true
+            UpdateFlow(this, b.root).check(silent = true)
+        }
     }
 
     override fun onStart() {
@@ -226,6 +232,8 @@ class MainActivity : AppCompatActivity() {
         val s = ms / 1000
         return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
     }
+
+    private companion object { var updateCheckedThisRun = false }
 
     private val Int.dp get() = (this * resources.displayMetrics.density).toInt()
 }

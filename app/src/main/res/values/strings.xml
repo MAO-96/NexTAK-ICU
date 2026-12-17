@@ -69,4 +69,21 @@
     <string name="delete">刪除</string>
 
     <string name="perm_needed">需要相機與麥克風權限才能推流</string>
+    <string name="about_title">關於與更新</string>
+    <string name="about_version">目前版本 %1$s</string>
+    <string name="about_auto_check">開啟 App 時檢查新版</string>
+    <string name="about_check_now">立即檢查更新</string>
+    <string name="update_latest">已經是最新版</string>
+    <string name="update_check_failed">無法檢查更新，請確認網路</string>
+    <string name="update_available">有新版本 %1$s</string>
+    <string name="update_no_notes">（沒有更新說明）</string>
+    <string name="update_later">之後</string>
+    <string name="update_install">下載並安裝</string>
+    <string name="update_downloading">下載 %1$s 中…</string>
+    <string name="update_need_permission">要允許這個 App 安裝更新，請在下一個畫面打開「允許此來源」，再回來重試。</string>
+    <string name="update_open_settings">前往設定</string>
+    <string name="update_err_signature">這個更新的簽章和目前安裝的版本不同，為了安全不會安裝。請解除安裝後改裝正式版。</string>
+    <string name="update_err_checksum">下載的檔案驗證失敗（可能不完整或被竄改），沒有安裝。請重試。</string>
+    <string name="update_err_package">下載的檔案不是這個 App 的新版本，沒有安裝。</string>
+    <string name="update_err_download">下載失敗，請確認網路後重試。</string>
 </resources>

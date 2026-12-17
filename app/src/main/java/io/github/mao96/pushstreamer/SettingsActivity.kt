@@ -8,6 +8,7 @@ import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.radiobutton.MaterialRadioButton
 import io.github.mao96.pushstreamer.databinding.ActivitySettingsBinding
+import io.github.mao96.pushstreamer.update.UpdateFlow
 import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
@@ -38,6 +39,11 @@ class SettingsActivity : AppCompatActivity() {
             b.nameLayout.error = if (ok) null else getString(R.string.import_name_error)
             if (ok) prefs.streamName = s
         }
+
+        b.version.text = getString(R.string.about_version, BuildConfig.VERSION_NAME)
+        b.autoUpdate.isChecked = prefs.autoCheckUpdates
+        b.autoUpdate.setOnCheckedChangeListener { _, v -> prefs.autoCheckUpdates = v }
+        b.btnCheckUpdate.setOnClickListener { UpdateFlow(this, b.root).check(silent = false) }
 
         b.srtLatency.setText(prefs.srtLatencyMs.toString())
         b.srtLatency.doAfterTextChanged { it?.toString()?.toIntOrNull()?.coerceIn(120, 8000)?.let { v -> prefs.srtLatencyMs = v } }
