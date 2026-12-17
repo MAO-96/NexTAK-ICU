@@ -19,6 +19,8 @@
 | 相機推流（前後鏡頭、補光燈、雙指縮放）、自動調整位元率、過熱降畫質 | 已實作，**尚未實機驗證** |
 | 前景服務：螢幕關閉或切到其他 App 時持續推流，通知列可停止 | 已實作，**尚未實機驗證** |
 | 主畫面：全螢幕預覽、大按鈕、狀態列（綠／黃／紅）、連線詳情 | 已實作，**尚未實機驗證** |
+| 推流中切換來源：手機相機、USB 攝影機／熱像儀／HDMI 擷取卡（UVC）、手機螢幕（例如無人機 App） | 已實作，**尚未實機驗證** |
+| 轉推網路設備：RTSP 來源（IP 攝影機、遙控器、編碼器）拉流後直接轉推，不重新編碼；H.264/H.265，AAC 聲音一併轉推；最多同時 5 路 | 已實作，NAL 處理有單元測試，**尚未實機驗證** |
 | 繁體中文介面，英文為第二語言 | 已實作 |
 | App 內更新：從 GitHub Releases 檢查、下載，驗證 SHA-256 與簽章後安裝（見 `docs/RELEASE.md`） | 已實作，有單元測試，**尚未實機驗證** |
 
@@ -60,4 +62,4 @@ App 專用 QR（JSON）：
 implementation(project(":stream-core"))
 ```
 
-主要類別：`ProfileImporter`（匯入）、`ProfileRepository`（加密保存）、`StreamService`（前景服務）、`StreamSession`（推流、切換、重連）、`StreamStatus`（狀態）。
+主要類別：`ProfileImporter`（匯入）、`ProfileRepository`（加密保存）、`StreamService`（前景服務，主畫面＋轉推）、`StreamSession`（相機／USB／螢幕推流）、`RelaySession`（RTSP 轉推，不重新編碼）、`RoutedSession`（共用的選擇、切換、重連）、`StreamStatus`（狀態）。

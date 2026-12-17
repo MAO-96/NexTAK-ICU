@@ -42,6 +42,16 @@
             android:background="@drawable/bg_pill"
             android:textSize="12sp"
             android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/relayPill"
+            style="@style/Pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_pill"
+            android:textSize="12sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Onboarding card when no server is set up -->
@@ -127,8 +137,13 @@
             android:contentDescription="@string/settings"
             app:icon="@drawable/ic_settings" />
 
-        <Space
-            android:layout_width="72dp"
-            android:layout_height="1dp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSource"
+            style="@style/RoundIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:contentDescription="@string/source"
+            app:icon="@drawable/ic_source" />
     </LinearLayout>
 </FrameLayout>
