@@ -3,7 +3,13 @@ package io.github.mao96.pushstreamer
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.snackbar.Snackbar
 import com.journeyapps.barcodescanner.ScanContract
@@ -20,6 +26,14 @@ class ImportActivity : AppCompatActivity() {
 
     private val scan = registerForActivityResult(ScanContract()) { r -> r.contents?.let { handle(it) } }
 
+    private val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val text = withContext(Dispatchers.Default) { runCatching { QrImageDecoder.decode(this@ImportActivity, uri) }.getOrNull() }
+            if (text == null) Snackbar.make(b.root, R.string.import_no_qr_in_image, Snackbar.LENGTH_LONG).show() else handle(text)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -27,6 +41,7 @@ class ImportActivity : AppCompatActivity() {
         setContentView(b.root)
 
         b.btnScan.setOnClickListener { launchScan() }
+        b.btnGallery.setOnClickListener { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         b.btnParse.setOnClickListener { handle(b.pasteText.text?.toString().orEmpty()) }
         b.streamName.doAfterTextChanged { validateName() }
         b.btnSave.setOnClickListener { save() }

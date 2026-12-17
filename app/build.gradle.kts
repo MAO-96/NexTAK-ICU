@@ -35,4 +35,5 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.zxing.embedded)
+    testImplementation(libs.junit)
 }

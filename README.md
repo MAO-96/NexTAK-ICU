@@ -11,7 +11,7 @@
 
 | 功能 | 狀態 |
 |---|---|
-| 掃 QR 或貼上網頁文字匯入伺服器設定（RTMP/RTMPS/RTSP/RTSPS/SRT 位址或 App JSON） | 已實作，有單元測試 |
+| 掃 QR、從相簿選 QR 圖片，或貼上網頁文字匯入伺服器設定（RTMP/RTMPS/RTSP/RTSPS/SRT 位址或 App JSON） | 已實作，有單元測試 |
 | 推流位址組合（RTSP、RTSPS、RTMP、RTMPS、SRT） | 已實作，有單元測試 |
 | 自動選擇推流方式：區網／VPN 用 SRT→RTSP→RTMP，公網只用加密方式（SRT→RTSPS→RTMPS），可手動鎖定 | 已實作，有單元測試 |
 | 失敗自動換下一種方式；整輪失敗後 1、2、4…30 秒重試；換網路立即重試；金鑰失效時停止並提示 | 已實作，有單元測試 |

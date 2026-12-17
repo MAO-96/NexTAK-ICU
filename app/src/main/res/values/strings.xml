@@ -32,6 +32,8 @@
     <string name="onboard_body">1. 允許相機與麥克風\n2. 掃描伺服器網頁上的 QR\n3. 按下開始</string>
     <string name="import_title">匯入伺服器設定</string>
     <string name="import_scan">掃描 QR</string>
+    <string name="import_gallery">從相簿選 QR 圖片</string>
+    <string name="import_no_qr_in_image">相簿裡的圖片找不到 QR，請換一張清楚一點的</string>
     <string name="import_paste">貼上網頁「全部複製」的文字</string>
     <string name="import_parse">讀取</string>
     <string name="import_summary">手機名稱：%1$s\n金鑰：已取得（不顯示）\n區網／VPN 位址：%2$d 個\n加密公網位址：%3$s\nSRT：%4$s</string>
