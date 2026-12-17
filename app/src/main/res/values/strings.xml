@@ -112,4 +112,17 @@
     <string name="relay_state_off">未啟動</string>
     <string name="relay_state_source">等待來源…</string>
     <string name="save">儲存</string>
+    <string name="photo">拍照</string>
+    <string name="record">本機錄影</string>
+    <string name="photo_saved">照片已存到相簿</string>
+    <string name="photo_failed">照片儲存失敗</string>
+    <string name="record_started">開始本機錄影（不影響推流）</string>
+    <string name="record_saved">錄影已存到相簿</string>
+    <string name="record_failed">錄影失敗</string>
+    <string name="overlay_title">畫面疊字</string>
+    <string name="overlay_enable">在影像上顯示呼號、時間、位置、方位</string>
+    <string name="overlay_callsign">呼號</string>
+    <string name="overlay_mgrs">位置用 MGRS（關閉則用經緯度）</string>
+    <string name="overlay_utc">時間用 UTC（Z）</string>
+    <string name="perm_location">疊字與照片位置需要定位權限</string>
 </resources>

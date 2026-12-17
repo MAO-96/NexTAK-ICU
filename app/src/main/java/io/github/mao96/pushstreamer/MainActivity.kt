@@ -36,7 +36,11 @@ import io.github.mao96.streamcore.service.VideoInput
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import com.pedro.library.base.recording.RecordController
+import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -68,6 +72,11 @@ class MainActivity : AppCompatActivity() {
         if (s.useScreen(r.resultCode, data)) { prefsInput = VideoInput.SCREEN; renderSourceButton() }
     }
     private var prefsInput = VideoInput.CAMERA
+
+    private val locationPerm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        service?.currentSession?.let { it.position.stop(); it.setOverlay(prefs.overlay) }
+    }
+    private var recordingFile: File? = null
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { prepareIfIdle(force = true) }
 
@@ -119,6 +128,8 @@ class MainActivity : AppCompatActivity() {
         b.btnFlip.setOnClickListener { service?.currentSession?.switchCamera(); prefs.frontCamera = !prefs.frontCamera; zoom = 1f }
         b.btnTorch.setOnClickListener { torchOn = !torchOn; service?.currentSession?.setTorch(torchOn); b.btnTorch.isChecked = torchOn }
         b.btnSource.setOnClickListener { showSourcePicker() }
+        b.btnPhoto.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); takePhoto() }
+        b.btnRecord.setOnClickListener { toggleRecord() }
         b.relayPill.setOnClickListener { startActivity(Intent(this, RelayActivity::class.java)) }
         b.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         b.statusPill.setOnClickListener { showDetails() }
@@ -161,10 +172,11 @@ class MainActivity : AppCompatActivity() {
         val configured = ProfileRepository(this).load() != null
         b.onboardCard.visibility = if (configured) View.GONE else View.VISIBLE
         if (!configured || !hasCorePermissions()) return
-        if (isLive(s.status.value)) { attachPreview(); return }
+        if (isLive(s.status.value)) { attachPreview(); applyOverlay(); return }
         if (force || s.currentSession == null) {
             s.prepare(prefs.toSettings())
             torchOn = false; zoom = 1f
+            applyOverlay()
             attachPreview()
         }
     }
@@ -223,6 +235,52 @@ class MainActivity : AppCompatActivity() {
 
         if (st.state == State.AUTH_FAILED) b.statusPill.setOnClickListener { openImport() }
         else b.statusPill.setOnClickListener { showDetails() }
+    }
+
+    private fun applyOverlay() {
+        val ov = prefs.overlay
+        if (ov.enabled && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+        service?.currentSession?.setOverlay(ov)
+    }
+
+    private fun takePhoto() {
+        val s = service?.currentSession ?: return
+        val loc = s.position.location
+        s.takePhoto { bmp ->
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) { MediaSaver.savePhoto(this@MainActivity, bmp, loc) }
+                Snackbar.make(b.root, if (ok) R.string.photo_saved else R.string.photo_failed, Snackbar.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun toggleRecord() {
+        val s = service?.currentSession ?: return
+        if (s.isRecording) { s.stopRecording(); return }
+        val f = MediaSaver.newRecordingFile(this)
+        recordingFile = f
+        s.startRecording(f.path) { st ->
+            runOnUiThread {
+                when (st) {
+                    RecordController.Status.STARTED, RecordController.Status.RECORDING -> {
+                        b.btnRecord.iconTint = ColorStateList.valueOf(getColor(R.color.live_red))
+                    }
+                    RecordController.Status.STOPPED -> {
+                        b.btnRecord.iconTint = null
+                        val file = recordingFile ?: return@runOnUiThread
+                        recordingFile = null
+                        lifecycleScope.launch {
+                            val ok = withContext(Dispatchers.IO) { MediaSaver.moveRecordingToGallery(this@MainActivity, file) }
+                            Snackbar.make(b.root, if (ok) R.string.record_saved else R.string.record_failed, Snackbar.LENGTH_SHORT).show()
+                        }
+                    }
+                    else -> {}
+                }
+            }
+        }
+        Snackbar.make(b.root, R.string.record_started, Snackbar.LENGTH_SHORT).show()
     }
 
     private fun showSourcePicker() {

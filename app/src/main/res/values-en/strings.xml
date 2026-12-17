@@ -111,4 +111,17 @@
     <string name="relay_state_off">Off</string>
     <string name="relay_state_source">Waiting for source…</string>
     <string name="save">Save</string>
+    <string name="photo">Take photo</string>
+    <string name="record">Record on phone</string>
+    <string name="photo_saved">Photo saved to gallery</string>
+    <string name="photo_failed">Couldn\'t save photo</string>
+    <string name="record_started">Recording on phone (streaming not affected)</string>
+    <string name="record_saved">Recording saved to gallery</string>
+    <string name="record_failed">Recording failed</string>
+    <string name="overlay_title">Overlay</string>
+    <string name="overlay_enable">Show callsign, time, position and heading on the video</string>
+    <string name="overlay_callsign">Callsign</string>
+    <string name="overlay_mgrs">Position as MGRS (off: latitude/longitude)</string>
+    <string name="overlay_utc">Time in UTC (Z)</string>
+    <string name="perm_location">Overlay and photo location need location access</string>
 </resources>

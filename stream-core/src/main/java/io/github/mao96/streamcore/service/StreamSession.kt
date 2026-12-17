@@ -1,6 +1,17 @@
 package io.github.mao96.streamcore.service
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Typeface
+import com.pedro.encoder.input.gl.render.filters.`object`.TextObjectFilterRender
+import com.pedro.encoder.utils.gl.TranslateTo
+import com.pedro.library.base.recording.RecordController
+import io.github.mao96.streamcore.geo.PositionTracker
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import android.media.projection.MediaProjection
 import android.os.Build
 import android.os.PowerManager
@@ -35,6 +46,11 @@ class StreamSession(
 
     var input: VideoInput = VideoInput.CAMERA
         private set
+
+    val position = PositionTracker(appContext)
+    private var overlay = OverlaySettings()
+    private var overlayFilter: TextObjectFilterRender? = null
+    private var overlayJob: Job? = null
 
     private val bitrateAdapter = BitrateAdapter { bitrate ->
         stream.setVideoBitrateOnFly(bitrate)
@@ -121,7 +137,50 @@ class StreamSession(
     fun setZoom(level: Float) = camera()?.setZoom(level)
     fun zoomRange() = camera()?.getZoomRange()
 
+    // ---- overlay, photo, local recording ----
+
+    /** Burns callsign / time / position / heading into the video (and recordings). */
+    fun setOverlay(settings: OverlaySettings) {
+        overlay = settings
+        overlayJob?.cancel()
+        val gl = stream.getGlInterface()
+        if (!settings.enabled) {
+            overlayFilter?.let { gl.removeFilter(it) }; overlayFilter = null
+            position.stop()
+            return
+        }
+        position.start()
+        val f = overlayFilter ?: TextObjectFilterRender().also { overlayFilter = it; gl.addFilter(it) }
+        overlayJob = scope.launch {
+            while (isActive) {
+                val loc = position.location
+                val text = OverlayText.build(overlay, System.currentTimeMillis(), loc?.latitude, loc?.longitude, position.headingDeg)
+                f.setText(text, 22f, Color.WHITE, Color.argb(140, 0, 0, 0), Typeface.MONOSPACE)
+                f.setScale(text.length * 1.6f, 4.5f)
+                f.setPosition(TranslateTo.BOTTOM_LEFT)
+                delay(1000)
+            }
+        }
+    }
+
+    /** Full-resolution still of what is being streamed (overlay included). Callback on a GL thread. */
+    fun takePhoto(onPhoto: (Bitmap) -> Unit) = stream.getGlInterface().takePhoto { onPhoto(it) }
+
+    val isRecording: Boolean get() = stream.isRecording
+
+    /** Records locally (MP4) while streaming or not. [path] must be writable by the app. */
+    fun startRecording(path: String, onStatus: (RecordController.Status) -> Unit) {
+        stream.startRecord(path, RecordController.RecordTracks.ALL, object : RecordController.Listener {
+            override fun onStatusChange(status: RecordController.Status) { onStatus(status) }
+        })
+    }
+
+    fun stopRecording() { if (stream.isRecording) stream.stopRecord() }
+
     fun release() {
+        overlayJob?.cancel()
+        position.stop()
+        stopRecording()
         stop()
         if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermalListener)
         stream.release()

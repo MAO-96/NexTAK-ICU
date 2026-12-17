@@ -40,6 +40,22 @@
 
         <TextView style="@style/TextAppearance.Material3.TitleMedium"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/overlay_title" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlay"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_enable" />
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/overlay_callsign">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/callsign"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapCharacters" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlayMgrs"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_mgrs" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlayUtc"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_utc" />
+
+        <TextView style="@style/TextAppearance.Material3.TitleMedium"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/settings_advanced" />
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"

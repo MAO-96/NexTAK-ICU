@@ -3,6 +3,7 @@ package io.github.mao96.pushstreamer
 import android.content.Context
 import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
+import io.github.mao96.streamcore.service.OverlaySettings
 import io.github.mao96.streamcore.service.StreamSettings
 
 /** Non-secret user settings. */
@@ -31,6 +32,14 @@ class AppPrefs(context: Context) {
     var autoCheckUpdates: Boolean
         get() = p.getBoolean("auto_update_check", true)
         set(v) = p.edit().putBoolean("auto_update_check", v).apply()
+
+    var overlay: OverlaySettings
+        get() = OverlaySettings(
+            enabled = p.getBoolean("ov_on", false), callsign = p.getString("ov_call", "") ?: "",
+            mgrs = p.getBoolean("ov_mgrs", true), utc = p.getBoolean("ov_utc", false),
+        )
+        set(v) = p.edit().putBoolean("ov_on", v.enabled).putString("ov_call", v.callsign)
+            .putBoolean("ov_mgrs", v.mgrs).putBoolean("ov_utc", v.utc).apply()
 
     fun toSettings() = StreamSettings(
         streamName = streamName, quality = quality, audioEnabled = audio,

@@ -91,6 +91,31 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- Right side: photo and local recording -->
+    <LinearLayout
+        android:id="@+id/sideBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="12dp"
+        android:orientation="vertical">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPhoto"
+            style="@style/RoundIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/photo"
+            app:icon="@drawable/ic_camera" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRecord"
+            style="@style/RoundIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:contentDescription="@string/record"
+            app:icon="@drawable/ic_record" />
+    </LinearLayout>
+
     <!-- Bottom controls -->
     <LinearLayout
         android:id="@+id/bottomBar"
