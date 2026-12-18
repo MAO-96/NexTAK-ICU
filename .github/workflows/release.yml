@@ -56,7 +56,18 @@ jobs:
             echo "::error::RELEASE_KEYSTORE_PASSWORD does not open the keystore"; exit 1
           fi
           if ! keytool -list -storetype pkcs12 -keystore "$RUNNER_TEMP/release.p12" -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::RELEASE_KEY_ALIAS was not found in the keystore (expected nextak-icu)"; exit 1
+            # The alias is not secret: if the keystore holds exactly one key, use it.
+            aliases="$(keytool -list -storetype pkcs12 -keystore "$RUNNER_TEMP/release.p12" -storepass "$RELEASE_KEYSTORE_PASSWORD" 2>/dev/null | grep PrivateKeyEntry | cut -d, -f1)"
+            if [ "$(printf '%s\n' "$aliases" | grep -c .)" != 1 ]; then
+              echo "::error::RELEASE_KEY_ALIAS was not found in the keystore"; exit 1
+            fi
+            echo "::warning::RELEASE_KEY_ALIAS does not match the keystore; using its only key '$aliases'. Fix the secret to silence this."
+            export RELEASE_KEY_ALIAS="$aliases"
+          fi
+          # A PKCS#12 keystore made by keytool uses the store password for its key too.
+          if [ "$RELEASE_KEY_PASSWORD" != "$RELEASE_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::RELEASE_KEY_PASSWORD differs from RELEASE_KEYSTORE_PASSWORD; using the keystore password, as PKCS#12 keys share it."
+            export RELEASE_KEY_PASSWORD="$RELEASE_KEYSTORE_PASSWORD"
           fi
           export RELEASE_KEYSTORE="$RUNNER_TEMP/release.p12"
           ./gradlew :stream-core:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease
