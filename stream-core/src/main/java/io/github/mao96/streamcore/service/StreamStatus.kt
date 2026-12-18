@@ -17,6 +17,8 @@ data class StreamStatus(
     val muted: Boolean = false,
     /** Size and frame rate actually used, e.g. after a 4K or 60 fps fallback. */
     val videoSize: String? = null,
+    /** Sending to the local network (UDP) instead of the server; unencrypted. */
+    val localUrl: String? = null,
     /** Every failure on the way, newest last, already redacted. */
     val log: List<String> = emptyList(),
 ) {

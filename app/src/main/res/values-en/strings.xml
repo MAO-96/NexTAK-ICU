@@ -137,4 +137,12 @@
     <string name="quality_fallback">This phone cannot do %1$s, using %2$s instead</string>
     <string name="tile_label">Stream</string>
     <string name="tile_live">Streaming</string>
+    <string name="lan_title">LAN and ATAK</string>
+    <string name="lan_cot">Show me, camera direction and field of view on nearby ATAK maps (LAN CoT)</string>
+    <string name="lan_cot_hint">Sends position every 5 s to ATAK on the same Wi‑Fi (239.2.3.1:6969). Unencrypted, LAN only. Uses the callsign from the overlay section.</string>
+    <string name="lan_video">Send video straight to the LAN without a server (UDP multicast)</string>
+    <string name="lan_video_addr">Multicast address:port (default 239.255.0.10:5600)</string>
+    <string name="lan_video_hint">ATAK or VLC on the same Wi‑Fi opens udp://@address:port. Unencrypted; nothing goes to the server while on.</string>
+    <string name="lan_video_bad">Use an IPv4 address, e.g. 239.255.0.10:5600</string>
+    <string name="route_lan">LAN multicast</string>
 </resources>

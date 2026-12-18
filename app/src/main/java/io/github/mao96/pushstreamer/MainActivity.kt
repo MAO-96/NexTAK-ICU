@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
     private var prefsInput = VideoInput.CAMERA
 
     private val locationPerm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        service?.currentSession?.let { it.position.stop(); it.setOverlay(prefs.overlay) }
+        service?.currentSession?.position?.restart()
     }
     private var recordingFile: File? = null
 
@@ -228,7 +228,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun prepareIfIdle(force: Boolean = false) {
         val s = service ?: return
-        val configured = ProfileRepository(this).load() != null
+        val configured = ProfileRepository(this).load() != null || prefs.localMode
         b.onboardCard.visibility = if (configured) View.GONE else View.VISIBLE
         if (!configured || !hasCorePermissions()) return
         if (isLive(s.status.value)) { attachPreview(); applyOverlay(); return }
@@ -246,7 +246,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleLive() {
         val s = service ?: return
-        if (ProfileRepository(this).load() == null) { openImport(); return }
+        if (ProfileRepository(this).load() == null && !prefs.localMode) { openImport(); return }
+        if (prefs.cot) ensureLocationPermission()
         if (!hasCorePermissions()) { permLauncher.launch(permissions); return }
         if (isLive(s.status.value)) {
             s.stopStreaming()
@@ -272,7 +273,7 @@ class MainActivity : AppCompatActivity() {
         showFallbackOnce(st.videoSize)
         b.btnLive.contentDescription = getString(if (live) R.string.stop else R.string.start)
 
-        val route = st.candidate?.protocol?.name ?: ""
+        val route = st.candidate?.protocol?.name ?: if (st.localUrl != null) getString(R.string.route_lan) else ""
         b.statusPill.text = when (st.state) {
             State.IDLE -> getString(R.string.status_idle, st.videoSize ?: "${prefs.quality.height}p${prefs.fps}")
             State.NOT_CONFIGURED -> getString(R.string.status_not_configured)
@@ -292,7 +293,7 @@ class MainActivity : AppCompatActivity() {
         b.statusPill.backgroundTintList = ColorStateList.valueOf(getColor(color))
 
         val warnings = buildList {
-            if (live && st.candidate?.showUnencryptedWarning == true) add(getString(R.string.unencrypted))
+            if (live && (st.candidate?.showUnencryptedWarning == true || st.localUrl != null)) add(getString(R.string.unencrypted))
             if (st.thermalThrottled) add(getString(R.string.hot))
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
@@ -313,10 +314,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyOverlay() {
         val ov = prefs.overlay
-        if (ov.enabled && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        if (ov.enabled) ensureLocationPermission()
+        service?.currentSession?.setOverlay(ov)
+    }
+
+    private fun ensureLocationPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
-        service?.currentSession?.setOverlay(ov)
     }
 
     private fun takePhoto() {
@@ -400,6 +405,7 @@ class MainActivity : AppCompatActivity() {
         val c = st.candidate
         val msg = buildString {
             if (c != null) appendLine(getString(R.string.detail_route, c.protocol.name, c.host))
+            st.localUrl?.let { appendLine(getString(R.string.detail_route, getString(R.string.route_lan), it.removePrefix("udp://"))) }
             appendLine(getString(R.string.detail_bitrate, mbps(st.bitrateBps), mbps(st.targetBitrateBps.toLong())))
             appendLine(getString(R.string.detail_congestion, st.congestionPercent, st.droppedVideoFrames))
             st.connectedSinceMs?.let { appendLine(getString(R.string.detail_uptime, fmtDuration(System.currentTimeMillis() - it))) }

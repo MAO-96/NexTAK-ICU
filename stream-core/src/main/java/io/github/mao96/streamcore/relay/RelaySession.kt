@@ -65,7 +65,8 @@ class RelaySession(
 
     // ---- push side ----
 
-    override fun openRoute(url: String, candidate: Candidate) {
+    override fun openRoute(url: String, candidate: Candidate?) {
+        candidate ?: return // relays always go to the server
         val info = sdp ?: return
         val v = info.videoTrack ?: return
         val audio = info.audioTrack?.takeIf { source.withAudio && it.audioCodec == RtspClient.AUDIO_CODEC_AAC }

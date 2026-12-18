@@ -3,6 +3,7 @@ package io.github.mao96.pushstreamer
 import android.content.Context
 import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
+import io.github.mao96.streamcore.service.LocalOutput
 import io.github.mao96.streamcore.service.OverlaySettings
 import io.github.mao96.streamcore.service.StreamSettings
 
@@ -36,6 +37,19 @@ class AppPrefs(context: Context) {
         get() = p.getBoolean("night", false)
         set(v) = p.edit().putBoolean("night", v).apply()
 
+    var cot: Boolean
+        get() = p.getBoolean("cot", false)
+        set(v) = p.edit().putBoolean("cot", v).apply()
+    var localMode: Boolean
+        get() = p.getBoolean("local_mode", false)
+        set(v) = p.edit().putBoolean("local_mode", v).apply()
+    var localAddr: String
+        get() = p.getString("local_addr", null) ?: "${LocalOutput.DEFAULT_GROUP}:${LocalOutput.DEFAULT_PORT}"
+        set(v) = p.edit().putString("local_addr", v).apply()
+
+    /** Callsign for overlay and CoT: the one typed in, else the stream name. */
+    val callsign: String get() = overlay.callsign.ifBlank { streamName }
+
     var autoCheckUpdates: Boolean
         get() = p.getBoolean("auto_update_check", true)
         set(v) = p.edit().putBoolean("auto_update_check", v).apply()
@@ -51,5 +65,7 @@ class AppPrefs(context: Context) {
     fun toSettings() = StreamSettings(
         streamName = streamName, quality = quality, audioEnabled = audio,
         lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, frontCamera = frontCamera, fps = fps,
+        localOutput = if (localMode) LocalOutput.parse(localAddr) else null,
+        cotCallsign = if (cot) callsign else null,
     )
 }

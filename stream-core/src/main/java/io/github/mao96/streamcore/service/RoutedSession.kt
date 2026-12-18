@@ -46,7 +46,10 @@ abstract class RoutedSession(
     val status: StateFlow<StreamStatus> = _status.asStateFlow()
 
     /** Open the push connection to [url]. Results arrive through [ConnectChecker]. */
-    protected abstract fun openRoute(url: String, candidate: Candidate)
+    protected abstract fun openRoute(url: String, candidate: Candidate?)
+
+    /** When set, push only to this URL (e.g. LAN UDP multicast) instead of the server; no fallback. */
+    protected open val localUrl: String? get() = null
     protected abstract fun closeRoute()
     protected abstract val isRouteOpen: Boolean
 
@@ -56,6 +59,7 @@ abstract class RoutedSession(
     open fun start(net: NetworkState) {
         wantStreaming = true
         network = net
+        localUrl?.let { connectLocal(it); return }
         candidates = ProtocolSelector.candidates(profile, net, lockedProtocol)
         act(policy.first(candidates.size))
     }
@@ -72,6 +76,7 @@ abstract class RoutedSession(
         if (net == network) return
         network = net
         if (!wantStreaming || _status.value.state == StreamStatus.State.AUTH_FAILED) return
+        localUrl?.let { if (isRouteOpen) closeRoute(); connectLocal(it); return }
         candidates = ProtocolSelector.candidates(profile, net, lockedProtocol)
         if (isRouteOpen) closeRoute()
         act(policy.onNetworkChanged(candidates.size))
@@ -111,8 +116,23 @@ abstract class RoutedSession(
         openRoute(url, c)
     }
 
+    private fun connectLocal(url: String) {
+        if (!wantStreaming) return
+        _status.update { it.copy(state = StreamStatus.State.CONNECTING, candidate = null, retryInMs = null, localUrl = url) }
+        if (isRouteOpen) closeRoute()
+        openRoute(url, null)
+    }
+
     private fun failed(reason: String, auth: Boolean) {
         if (!wantStreaming) return
+        val local = localUrl
+        if (local != null) {
+            _status.update { it.copy(state = StreamStatus.State.RECONNECTING, lastError = reason, connectedSinceMs = null, retryInMs = LOCAL_RETRY_MS, log = (it.log + "UDP: $reason").takeLast(50)) }
+            if (isRouteOpen) closeRoute()
+            retryJob?.cancel()
+            retryJob = scope.launch { delay(LOCAL_RETRY_MS); connectLocal(local) }
+            return
+        }
         val c = candidates.getOrNull(currentIndex)
         val clean = UrlBuilder.redact(reason)
         _status.update { it.copy(lastError = clean, connectedSinceMs = null, log = (it.log + "${c?.protocol}@${c?.host}: $clean").takeLast(50)) }
@@ -144,4 +164,6 @@ abstract class RoutedSession(
     override fun onStreamingStats(report: StreamingStatsReport) {
         _status.update { it.copy(congestionPercent = report.queueCongestionPercent) }
     }
+
+    private companion object { const val LOCAL_RETRY_MS = 3000L }
 }
