@@ -46,17 +46,12 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then echo "::error::Release signing secrets are not set (see docs/RELEASE.md)"; exit 1; fi
-          # Tolerate copy-paste noise: line breaks and spaces in the base64, surrounding whitespace in the others.
+          # Tolerate copy-paste noise in the secrets (see .github/scripts/decode_keystore.py).
           trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
           export RELEASE_KEYSTORE_PASSWORD="$(trim "$RELEASE_KEYSTORE_PASSWORD")"
           export RELEASE_KEY_PASSWORD="$(trim "$RELEASE_KEY_PASSWORD")"
           export RELEASE_KEY_ALIAS="$(trim "$RELEASE_KEY_ALIAS")"
-          if ! printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n' | base64 -d > "$RUNNER_TEMP/release.p12" 2>/dev/null; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 is not valid base64. Paste the whole content of RELEASE_KEYSTORE_BASE64.txt"; exit 1
-          fi
-          if [ "$(stat -c %s "$RUNNER_TEMP/release.p12")" -lt 1000 ]; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 decodes to a file that is too small to be a keystore. Paste the whole content of RELEASE_KEYSTORE_BASE64.txt"; exit 1
-          fi
+          python3 .github/scripts/decode_keystore.py "$RUNNER_TEMP/release.p12"
           if ! keytool -list -storetype pkcs12 -keystore "$RUNNER_TEMP/release.p12" -storepass "$RELEASE_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
             echo "::error::RELEASE_KEYSTORE_PASSWORD does not open the keystore"; exit 1
           fi
