@@ -1,8 +1,16 @@
 name: CI
+# Actions minutes are limited: run only on pull requests (not again after merging),
+# skip changes that cannot affect the build, and cancel superseded runs.
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - 'NOTICE'
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
