@@ -145,4 +145,10 @@
     <string name="lan_video_hint">ATAK or VLC on the same Wi‑Fi opens udp://@address:port. Unencrypted; nothing goes to the server while on.</string>
     <string name="lan_video_bad">Use an IPv4 address, e.g. 239.255.0.10:5600</string>
     <string name="route_lan">LAN multicast</string>
+    <string name="widget_label">One-tap stream</string>
+    <string name="widget_description">Home-screen button: tap to start streaming, tap again to stop</string>
+    <string name="widget_start">Start streaming</string>
+    <string name="widget_stop">Live · tap to stop</string>
+    <string name="onboard_lan">No server? Use on the LAN only</string>
+    <string name="onboard_lan_done">LAN mode on: video goes straight to the same Wi‑Fi. Switch back to a server in Settings.</string>
 </resources>

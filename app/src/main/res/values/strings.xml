@@ -146,4 +146,10 @@
     <string name="lan_video_hint">同一個 Wi‑Fi 的 ATAK 或 VLC 開 udp://@位址:埠 就能看。不加密；開啟時不會推到伺服器。</string>
     <string name="lan_video_bad">位址要是 IPv4，例如 239.255.0.10:5600</string>
     <string name="route_lan">區網群播</string>
+    <string name="widget_label">一鍵推流</string>
+    <string name="widget_description">桌面按鈕：點一下開始推流，推流中點一下停止</string>
+    <string name="widget_start">開始推流</string>
+    <string name="widget_stop">推流中 · 點一下停止</string>
+    <string name="onboard_lan">沒有伺服器？只在區網用</string>
+    <string name="onboard_lan_done">已切到區網模式：影像直接群播到同一個 Wi‑Fi。可在設定改回伺服器。</string>
 </resources>

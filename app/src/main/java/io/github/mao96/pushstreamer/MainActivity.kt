@@ -164,6 +164,11 @@ class MainActivity : AppCompatActivity() {
         b.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         b.statusPill.setOnClickListener { showDetails() }
         b.onboardScan.setOnClickListener { openImport() }
+        b.onboardLan.setOnClickListener {
+            prefs.localMode = true
+            Snackbar.make(b.root, R.string.onboard_lan_done, Snackbar.LENGTH_LONG).show()
+            prepareIfIdle(force = true)
+        }
 
         if (savedInstanceState == null && !updateCheckedThisRun && prefs.autoCheckUpdates) {
             updateCheckedThisRun = true
