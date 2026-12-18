@@ -14,7 +14,9 @@ import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
 import io.github.mao96.streamcore.config.StreamName
+import io.github.mao96.streamcore.service.AudioFormat
 import io.github.mao96.streamcore.service.LocalOutput
+import io.github.mao96.streamcore.service.VideoFormat
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var b: ActivitySettingsBinding
@@ -72,6 +74,15 @@ class SettingsActivity : AppCompatActivity() {
             val ok = LocalOutput.parse(t) != null
             b.localAddrLayout.error = if (ok) null else getString(R.string.lan_video_bad)
             if (ok) prefs.localAddr = t.trim()
+        }
+
+        b.vH265.isEnabled = CodecCaps.supportsHevc()
+        b.vcodec.check(if (prefs.videoFormat == VideoFormat.H265) R.id.vH265 else R.id.vH264)
+        b.vcodec.addOnButtonCheckedListener { _, id, checked -> if (checked) prefs.videoFormat = if (id == R.id.vH265) VideoFormat.H265 else VideoFormat.H264 }
+        b.aOpus.isEnabled = CodecCaps.supportsOpus()
+        b.acodec.check(when (prefs.audioFormat) { AudioFormat.OPUS -> R.id.aOpus; AudioFormat.G711 -> R.id.aG711; else -> R.id.aAac })
+        b.acodec.addOnButtonCheckedListener { _, id, checked ->
+            if (checked) prefs.audioFormat = when (id) { R.id.aOpus -> AudioFormat.OPUS; R.id.aG711 -> AudioFormat.G711; else -> AudioFormat.AAC }
         }
 
         b.srtLatency.setText(prefs.srtLatencyMs.toString())

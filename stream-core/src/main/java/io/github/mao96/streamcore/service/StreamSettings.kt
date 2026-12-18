@@ -16,7 +16,25 @@ data class StreamSettings(
     val localOutput: LocalOutput? = null,
     /** Callsign for CoT reports to ATAK on the LAN; null turns them off. */
     val cotCallsign: String? = null,
+    val videoFormat: VideoFormat = VideoFormat.H264,
+    val audioFormat: AudioFormat = AudioFormat.AAC,
 )
+
+enum class VideoFormat(val label: String) {
+    /** Plays everywhere (ATAK, browsers, VLC). */
+    H264("H.264"),
+    /** Same picture at about 2/3 of the bitrate; needs a hardware encoder and newer viewers. */
+    H265("H.265"),
+}
+
+enum class AudioFormat(val label: String) {
+    /** Best compatibility (ATAK, VLC, HLS). */
+    AAC("AAC"),
+    /** Needed for sound in browsers over WebRTC; Android 10+. */
+    OPUS("Opus"),
+    /** Telephone-quality, for radio gateways and old systems. */
+    G711("G.711"),
+}
 
 /** MPEG-TS over UDP to a multicast group (or one viewer's address) on the local network. */
 data class LocalOutput(val host: String, val port: Int) {

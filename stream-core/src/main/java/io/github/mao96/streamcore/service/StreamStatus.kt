@@ -19,6 +19,8 @@ data class StreamStatus(
     val videoSize: String? = null,
     /** Sending to the local network (UDP) instead of the server; unencrypted. */
     val localUrl: String? = null,
+    /** Codecs actually in use, e.g. "H.265 · Opus". */
+    val codecs: String? = null,
     /** Every failure on the way, newest last, already redacted. */
     val log: List<String> = emptyList(),
 ) {

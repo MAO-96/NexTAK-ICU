@@ -413,6 +413,7 @@ class MainActivity : AppCompatActivity() {
             if (c != null) appendLine(getString(R.string.detail_route, c.protocol.name, c.host))
             st.localUrl?.let { appendLine(getString(R.string.detail_route, getString(R.string.route_lan), it.removePrefix("udp://"))) }
             appendLine(getString(R.string.detail_bitrate, mbps(st.bitrateBps), mbps(st.targetBitrateBps.toLong())))
+            listOfNotNull(st.videoSize, st.codecs).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { appendLine(getString(R.string.detail_format, it)) }
             appendLine(getString(R.string.detail_congestion, st.congestionPercent, st.droppedVideoFrames))
             st.connectedSinceMs?.let { appendLine(getString(R.string.detail_uptime, fmtDuration(System.currentTimeMillis() - it))) }
             appendLine()

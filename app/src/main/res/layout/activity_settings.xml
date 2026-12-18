@@ -106,6 +106,41 @@
             android:textAppearance="?attr/textAppearanceLabelLarge" />
         <RadioGroup android:id="@+id/protocol" android:layout_width="match_parent" android:layout_height="wrap_content" />
 
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/settings_vcodec"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/vcodec"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/vH264"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_h264" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/vH265"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_h265" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/settings_vcodec_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/settings_acodec"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/acodec"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/aAac"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_aac" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/aOpus"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_opus" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/aG711"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_g711" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/settings_acodec_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
+
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent" android:layout_height="wrap_content"
