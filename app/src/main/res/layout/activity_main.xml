@@ -88,6 +88,13 @@
                 android:text="@string/import_scan"
                 android:textSize="18sp"
                 app:icon="@drawable/ic_qr" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/onboardLan"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="8dp"
+                android:text="@string/onboard_lan" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
