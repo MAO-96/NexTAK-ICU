@@ -18,6 +18,9 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import io.github.mao96.streamcore.R
 import io.github.mao96.streamcore.config.ProfileRepository
+import io.github.mao96.streamcore.config.ServerProfile
+import io.github.mao96.streamcore.cot.CotBroadcaster
+import io.github.mao96.streamcore.cot.CotEvent
 import io.github.mao96.streamcore.config.StreamName
 import io.github.mao96.streamcore.relay.RelayRepository
 import io.github.mao96.streamcore.relay.RelaySession
@@ -50,6 +53,8 @@ class StreamService : LifecycleService() {
     private var netJob: Job? = null
     private var network: NetworkState? = null
     private var foregroundTypes = 0
+    private var settings: StreamSettings? = null
+    private var cot: CotBroadcaster? = null
 
     private val _status = MutableStateFlow(StreamStatus())
     /** Status of the main (camera / USB / screen) stream. */
@@ -86,8 +91,12 @@ class StreamService : LifecycleService() {
     /** Creates the main session (preview possible) without connecting. */
     fun prepare(settings: StreamSettings): Boolean {
         val repo = ProfileRepository(this)
-        val profile = repo.load() ?: run { _status.value = StreamStatus(state = StreamStatus.State.NOT_CONFIGURED); return false }
+        // LAN output needs no server; the placeholder profile is never used to connect.
+        val profile = repo.load() ?: settings.localOutput?.let { ServerProfile(device = "local", key = "") }
+            ?: run { _status.value = StreamStatus(state = StreamStatus.State.NOT_CONFIGURED); return false }
         session?.release()
+        stopCot()
+        this.settings = settings
         val s = StreamSession(this, lifecycleScope, profile, settings, repo.srtPassphrase)
         session = s
         statusJob?.cancel()
@@ -100,6 +109,51 @@ class StreamService : LifecycleService() {
         ensureForeground()
         s.start(monitor.current())
         watchNetwork()
+        startCot()
+    }
+
+    // ---- CoT to ATAK on the LAN ----
+
+    private fun startCot() {
+        val call = settings?.cotCallsign?.takeIf { it.isNotBlank() } ?: return
+        val s = session ?: return
+        s.position.start(HOLDER_COT)
+        val uid = cotUid()
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+        cot = CotBroadcaster(this, lifecycleScope) {
+            val cur = session ?: return@CotBroadcaster null
+            val loc = cur.position.location
+            val fov = cur.cameraFovDeg()
+            val bearing = cur.cameraBearingDeg()
+            CotBroadcaster.Report(
+                uid = uid, callsign = call,
+                position = loc?.let {
+                    CotEvent.Position(
+                        lat = it.latitude, lon = it.longitude,
+                        hae = if (it.hasAltitude()) it.altitude else null,
+                        accuracyM = if (it.hasAccuracy()) it.accuracy.toDouble() else null,
+                        courseDeg = if (it.hasBearing()) it.bearing.toDouble() else null,
+                        speedMps = if (it.hasSpeed()) it.speed.toDouble() else null,
+                    )
+                },
+                sensor = if (fov != null && bearing != null) CotEvent.Sensor(bearing, fov.first, fov.second) else null,
+                videoUrl = settings?.localOutput?.url,
+                appVersion = version,
+            )
+        }.also { it.start() }
+    }
+
+    private fun stopCot() {
+        cot?.stop(); cot = null
+        session?.position?.stop(HOLDER_COT)
+    }
+
+    /** Stable per-install id so ATAK keeps one marker for this phone. */
+    private fun cotUid(): String {
+        val p = getSharedPreferences("streamcore", MODE_PRIVATE)
+        return p.getString("cot_uid", null) ?: ("NexTAK-ICU-" + java.util.UUID.randomUUID().toString().take(8)).also {
+            p.edit().putString("cot_uid", it).apply()
+        }
     }
 
     /** Mutes or unmutes the microphone of the main stream; returns the new state. */
@@ -111,6 +165,7 @@ class StreamService : LifecycleService() {
     }
 
     fun stopStreaming() {
+        stopCot()
         session?.stop()
         if (relays.isEmpty()) shutdown() else { ensureForeground(); refreshNotification() }
     }
@@ -161,6 +216,7 @@ class StreamService : LifecycleService() {
     // ---- lifecycle ----
 
     fun stopAll() {
+        stopCot()
         relays.keys.toList().forEach { stopRelay(it) }
         session?.stop()
         shutdown()
@@ -181,6 +237,7 @@ class StreamService : LifecycleService() {
 
     override fun onDestroy() {
         netJob?.cancel(); statusJob?.cancel()
+        stopCot()
         relays.values.forEach { it.stop() }; relays.clear()
         session?.release(); session = null
         super.onDestroy()
@@ -276,6 +333,7 @@ class StreamService : LifecycleService() {
         var liveListener: ((Context, Boolean) -> Unit)? = null
         private const val CHANNEL_ID = "stream"
         private const val NOTIFICATION_ID = 7001
+        private const val HOLDER_COT = "cot"
 
         /** Set by the host app: opens its UI when the notification is tapped. */
         var contentIntentFactory: ((Context) -> PendingIntent)? = null

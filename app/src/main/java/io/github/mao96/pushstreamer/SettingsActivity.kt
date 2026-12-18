@@ -14,6 +14,7 @@ import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
 import io.github.mao96.streamcore.config.StreamName
+import io.github.mao96.streamcore.service.LocalOutput
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var b: ActivitySettingsBinding
@@ -59,6 +60,19 @@ class SettingsActivity : AppCompatActivity() {
         b.overlayMgrs.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(mgrs = v) }
         b.overlayUtc.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(utc = v) }
         b.callsign.doAfterTextChanged { prefs.overlay = prefs.overlay.copy(callsign = it?.toString().orEmpty().take(24)) }
+
+        b.cot.isChecked = prefs.cot
+        b.cot.setOnCheckedChangeListener { _, v -> prefs.cot = v }
+        b.localMode.isChecked = prefs.localMode
+        b.localMode.setOnCheckedChangeListener { _, v -> prefs.localMode = v; b.localAddrLayout.isEnabled = v }
+        b.localAddrLayout.isEnabled = prefs.localMode
+        b.localAddr.setText(prefs.localAddr)
+        b.localAddr.doAfterTextChanged {
+            val t = it?.toString().orEmpty()
+            val ok = LocalOutput.parse(t) != null
+            b.localAddrLayout.error = if (ok) null else getString(R.string.lan_video_bad)
+            if (ok) prefs.localAddr = t.trim()
+        }
 
         b.srtLatency.setText(prefs.srtLatencyMs.toString())
         b.srtLatency.doAfterTextChanged { it?.toString()?.toIntOrNull()?.coerceIn(120, 8000)?.let { v -> prefs.srtLatencyMs = v } }

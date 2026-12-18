@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.GeomagneticField
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -13,26 +14,56 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import kotlin.math.atan2
+import kotlin.math.hypot
 
-/** Latest GPS fix and compass heading, without Google Play services. */
+/**
+ * Latest GPS fix and compass bearings, without Google Play services.
+ * Several features (overlay, CoT) share one tracker: each calls [start] and [stop] with its own
+ * holder key, and the sensors run while any holder needs them.
+ */
 class PositionTracker(context: Context) : LocationListener, SensorEventListener {
     private val ctx = context.applicationContext
     private val lm = ctx.getSystemService(LocationManager::class.java)
     private val sm = ctx.getSystemService(SensorManager::class.java)
 
     @Volatile var location: Location? = null; private set
-    /** Degrees 0–360 from magnetic north, or null without a rotation sensor. */
+    /** Degrees true (0–360) the top of the phone points to, or null without a rotation sensor. */
     @Volatile var headingDeg: Float? = null; private set
+    /**
+     * Degrees true (0–360) the back camera looks to, in any phone orientation, or null when the
+     * camera points almost straight up or down.
+     */
+    @Volatile var cameraBearingDeg: Float? = null; private set
 
     private val rot = FloatArray(9)
     private val orient = FloatArray(3)
+    private val holders = mutableSetOf<String>()
     private var running = false
 
     fun hasPermission() = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    @Synchronized
+    fun start(holder: String) {
+        holders += holder
+        if (!running) begin()
+    }
+
+    @Synchronized
+    fun stop(holder: String) {
+        holders -= holder
+        if (holders.isEmpty() && running) end()
+    }
+
+    /** Re-registers listeners, e.g. after the location permission was granted. */
+    @Synchronized
+    fun restart() {
+        if (!running) return
+        end(); begin()
+    }
+
     @SuppressLint("MissingPermission")
-    fun start() {
-        if (running) return
+    private fun begin() {
         running = true
         if (hasPermission()) {
             for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
@@ -45,8 +76,7 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
         sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
     }
 
-    fun stop() {
-        if (!running) return
+    private fun end() {
         running = false
         lm.removeUpdates(this)
         sm.unregisterListener(this)
@@ -61,8 +91,20 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
     override fun onSensorChanged(e: SensorEvent) {
         SensorManager.getRotationMatrixFromVector(rot, e.values)
         SensorManager.getOrientation(rot, orient)
-        headingDeg = ((Math.toDegrees(orient[0].toDouble()) + 360) % 360).toFloat()
+        val decl = declination()
+        headingDeg = norm(Math.toDegrees(orient[0].toDouble()) + decl)
+        // Back camera looks along the device's −Z axis; its world direction is −(third column).
+        val east = -rot[2].toDouble()
+        val north = -rot[5].toDouble()
+        cameraBearingDeg = if (hypot(east, north) < 0.2) null else norm(Math.toDegrees(atan2(east, north)) + decl)
     }
+
+    private fun declination(): Float {
+        val l = location ?: return 0f
+        return GeomagneticField(l.latitude.toFloat(), l.longitude.toFloat(), l.altitude.toFloat(), System.currentTimeMillis()).declination
+    }
+
+    private fun norm(d: Double) = (((d % 360) + 360) % 360).toFloat()
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 }

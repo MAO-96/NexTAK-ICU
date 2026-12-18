@@ -12,4 +12,29 @@ data class StreamSettings(
     val frontCamera: Boolean = false,
     /** Wanted frame rate; lowered to what the camera supports at the chosen size. */
     val fps: Int = 30,
+    /** When set, send to the local network instead of the server (no server needed). */
+    val localOutput: LocalOutput? = null,
+    /** Callsign for CoT reports to ATAK on the LAN; null turns them off. */
+    val cotCallsign: String? = null,
 )
+
+/** MPEG-TS over UDP to a multicast group (or one viewer's address) on the local network. */
+data class LocalOutput(val host: String, val port: Int) {
+    val url: String get() = "udp://$host:$port"
+
+    companion object {
+        const val DEFAULT_GROUP = "239.255.0.10"
+        const val DEFAULT_PORT = 5600
+
+        /** Parses "group:port" or "group"; null when it is not an IPv4 address. */
+        fun parse(text: String): LocalOutput? {
+            val t = text.trim().removePrefix("udp://").removePrefix("@")
+            val host = t.substringBefore(':')
+            val port = if (':' in t) t.substringAfter(':').toIntOrNull() ?: return null else DEFAULT_PORT
+            if (port !in 1..65535) return null
+            val parts = host.split('.')
+            if (parts.size != 4 || parts.any { p -> p.toIntOrNull()?.let { it in 0..255 } != true }) return null
+            return LocalOutput(host, port)
+        }
+    }
+}

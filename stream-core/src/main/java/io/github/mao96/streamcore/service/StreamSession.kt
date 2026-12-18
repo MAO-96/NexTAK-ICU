@@ -103,7 +103,9 @@ class StreamSession(
 
     // ---- route ----
 
-    override fun openRoute(url: String, candidate: Candidate) {
+    override val localUrl: String? get() = settings.localOutput?.url
+
+    override fun openRoute(url: String, candidate: Candidate?) {
         // SRT latency: GenericStream does not expose it yet; RootEncoder's default is 1500 ms.
         stream.startStream(url)
     }
@@ -174,6 +176,28 @@ class StreamSession(
         return if (cam.isExposureLockEnabled()) { cam.disableExposureLock(); false } else { cam.enableExposureLock() }
     }
 
+    /** Horizontal and vertical field of view of the active camera at the current zoom, in degrees. */
+    fun cameraFovDeg(): Pair<Double, Double>? = runCatching {
+        val cam = camera() ?: return null
+        val ch = appContext.getSystemService(android.hardware.camera2.CameraManager::class.java)
+            .getCameraCharacteristics(cam.getCurrentCameraId())
+        val size = ch.get(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE) ?: return null
+        val focal = ch.get(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: return null
+        val zoom = cam.getZoom().toDouble()
+        val long = maxOf(size.width, size.height).toDouble()
+        val short = minOf(size.width, size.height).toDouble()
+        io.github.mao96.streamcore.cot.CotEvent.fovDeg(long, focal.toDouble(), zoom) to
+            io.github.mao96.streamcore.cot.CotEvent.fovDeg(short, focal.toDouble(), zoom)
+    }.getOrNull()
+
+    /** Bearing (degrees true) the active camera looks to, or null when unknown or not a phone camera. */
+    fun cameraBearingDeg(): Double? {
+        val cam = camera() ?: return null
+        val back = position.cameraBearingDeg ?: return null
+        val front = runCatching { cam.getCameraFacing() == com.pedro.encoder.input.video.CameraHelper.Facing.FRONT }.getOrDefault(false)
+        return if (front) (back + 180.0) % 360 else back.toDouble()
+    }
+
     // ---- audio ----
 
     val hasAudio: Boolean get() = settings.audioEnabled
@@ -195,15 +219,15 @@ class StreamSession(
         val gl = stream.getGlInterface()
         if (!settings.enabled) {
             overlayFilter?.let { gl.removeFilter(it) }; overlayFilter = null
-            position.stop()
+            position.stop(HOLDER_OVERLAY)
             return
         }
-        position.start()
+        position.start(HOLDER_OVERLAY)
         val f = overlayFilter ?: TextObjectFilterRender().also { overlayFilter = it; gl.addFilter(it) }
         overlayJob = scope.launch {
             while (isActive) {
                 val loc = position.location
-                val text = OverlayText.build(overlay, System.currentTimeMillis(), loc?.latitude, loc?.longitude, position.headingDeg)
+                val text = OverlayText.build(overlay, System.currentTimeMillis(), loc?.latitude, loc?.longitude, position.cameraBearingDeg ?: position.headingDeg)
                 f.setText(text, 22f, Color.WHITE, Color.argb(140, 0, 0, 0), Typeface.MONOSPACE)
                 f.setScale(text.length * 1.6f, 4.5f)
                 f.setPosition(TranslateTo.BOTTOM_LEFT)
@@ -228,7 +252,7 @@ class StreamSession(
 
     fun release() {
         overlayJob?.cancel()
-        position.stop()
+        position.stop(HOLDER_OVERLAY)
         stopRecording()
         stop()
         if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermalListener)
@@ -244,4 +268,6 @@ class StreamSession(
         if (hot) stream.setVideoBitrateOnFly(maxBitrate())
         _status.update { it.copy(thermalThrottled = hot) }
     }
+
+    private companion object { const val HOLDER_OVERLAY = "overlay" }
 }

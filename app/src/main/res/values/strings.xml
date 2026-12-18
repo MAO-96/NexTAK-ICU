@@ -138,4 +138,12 @@
     <string name="quality_fallback">這支手機無法用 %1$s，已改用 %2$s</string>
     <string name="tile_label">推流</string>
     <string name="tile_live">推流中</string>
+    <string name="lan_title">區網與 ATAK</string>
+    <string name="lan_cot">在附近 ATAK 地圖上顯示我、鏡頭方向與視角（區網 CoT）</string>
+    <string name="lan_cot_hint">每 5 秒送出位置到同一個 Wi‑Fi 的 ATAK（239.2.3.1:6969）。不加密，只在區網內。呼號用上面「畫面疊字」的呼號。</string>
+    <string name="lan_video">不經伺服器，直接在區網群播影像（UDP）</string>
+    <string name="lan_video_addr">群播位址:埠（預設 239.255.0.10:5600）</string>
+    <string name="lan_video_hint">同一個 Wi‑Fi 的 ATAK 或 VLC 開 udp://@位址:埠 就能看。不加密；開啟時不會推到伺服器。</string>
+    <string name="lan_video_bad">位址要是 IPv4，例如 239.255.0.10:5600</string>
+    <string name="route_lan">區網群播</string>
 </resources>
