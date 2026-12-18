@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Top: status pill -->
+    <!-- Top: status, destination, warnings; help at the end -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
@@ -21,17 +21,45 @@
         android:orientation="vertical"
         android:paddingTop="12dp">
 
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:id="@+id/statusPill"
+                style="@style/Pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginStart="64dp"
+                android:layout_marginEnd="64dp"
+                android:background="@drawable/bg_pill"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textStyle="bold" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHelp"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="12dp"
+                android:contentDescription="@string/help"
+                app:icon="@drawable/ic_help" />
+        </FrameLayout>
+
         <TextView
-            android:id="@+id/statusPill"
+            android:id="@+id/destPill"
             style="@style/Pill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
             android:background="@drawable/bg_pill"
-            android:drawablePadding="8dp"
+            android:backgroundTint="@color/health_idle"
             android:gravity="center"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textStyle="bold" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/warningPill"
@@ -98,56 +126,47 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Right side: photo and local recording -->
+    <!-- Right side: photo, local recording, mute -->
     <LinearLayout
         android:id="@+id/sideBar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="12dp"
+        android:layout_marginEnd="8dp"
         android:orientation="vertical">
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPhoto"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/photo"
-            app:icon="@drawable/ic_camera" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRecord"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:contentDescription="@string/record"
-            app:icon="@drawable/ic_record" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnMute"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:contentDescription="@string/mute"
-            app:icon="@drawable/ic_mic" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnNight"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:contentDescription="@string/night_mode"
-            app:icon="@drawable/ic_night" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDim"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:contentDescription="@string/dim_screen"
-            app:icon="@drawable/ic_dim" />
+        <LinearLayout style="@style/LabeledButton">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPhoto"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/photo_short"
+                app:icon="@drawable/ic_camera" />
+            <TextView android:id="@+id/lblPhoto" style="@style/ButtonLabel" android:text="@string/photo_short" />
+        </LinearLayout>
+        <LinearLayout style="@style/LabeledButton">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRecord"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/record_short"
+                app:icon="@drawable/ic_record" />
+            <TextView android:id="@+id/lblRecord" style="@style/ButtonLabel" android:text="@string/record_short" />
+        </LinearLayout>
+        <LinearLayout style="@style/LabeledButton">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMute"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/mute"
+                app:icon="@drawable/ic_mic" />
+            <TextView android:id="@+id/lblMute" style="@style/ButtonLabel" android:text="@string/mute" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Bottom controls -->
+    <!-- Bottom controls: the big button in the middle, everything labelled -->
     <LinearLayout
         android:id="@+id/bottomBar"
         android:layout_width="match_parent"
@@ -156,51 +175,57 @@
         android:background="@color/scrim"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingTop="20dp"
+        android:paddingTop="16dp"
         android:paddingBottom="28dp">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTorch"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/torch"
-            app:icon="@drawable/ic_torch" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFlip"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:contentDescription="@string/switch_camera"
-            app:icon="@drawable/ic_flip" />
-
-        <ImageButton
-            android:id="@+id/btnLive"
-            android:layout_width="88dp"
-            android:layout_height="88dp"
-            android:layout_marginStart="28dp"
-            android:layout_marginEnd="28dp"
-            android:background="@drawable/bg_live_button"
-            android:contentDescription="@string/start" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSettings"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/settings"
-            app:icon="@drawable/ic_settings" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSource"
-            style="@style/RoundIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:contentDescription="@string/source"
-            app:icon="@drawable/ic_source" />
+        <LinearLayout style="@style/LabeledButton">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSource"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/source"
+                app:icon="@drawable/ic_source" />
+            <TextView android:id="@+id/lblSource" style="@style/ButtonLabel" android:text="@string/source" />
+        </LinearLayout>
+        <LinearLayout style="@style/LabeledButton">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFlip"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/switch_camera"
+                app:icon="@drawable/ic_flip" />
+            <TextView android:id="@+id/lblFlip" style="@style/ButtonLabel" android:text="@string/switch_camera_short" />
+        </LinearLayout>
+        <LinearLayout style="@style/LabeledButton" android:layout_marginStart="12dp" android:layout_marginEnd="12dp">
+            <ImageButton
+                android:id="@+id/btnLive"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:background="@drawable/bg_live_button"
+                android:contentDescription="@string/start" />
+            <TextView android:id="@+id/lblLive" style="@style/ButtonLabel" android:text="@string/start" android:textStyle="bold" android:textSize="14sp" />
+        </LinearLayout>
+        <LinearLayout style="@style/LabeledButton">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTools"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/tools"
+                app:icon="@drawable/ic_tools" />
+            <TextView android:id="@+id/lblTools" style="@style/ButtonLabel" android:text="@string/tools" />
+        </LinearLayout>
+        <LinearLayout style="@style/LabeledButton">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSettings"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/settings"
+                app:icon="@drawable/ic_settings" />
+            <TextView android:id="@+id/lblSettings" style="@style/ButtonLabel" android:text="@string/settings" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Night mode: red tint over everything, touches pass through -->

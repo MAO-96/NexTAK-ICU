@@ -8,7 +8,6 @@
     <string name="settings">設定</string>
     <string name="mute">靜音</string>
 
-    <string name="status_idle">待命 · %1$s</string>
     <string name="status_not_configured">尚未匯入伺服器設定</string>
     <string name="status_connecting">連線中 · %1$s</string>
     <string name="status_streaming">推流中 · %1$s · %2$s</string>
@@ -190,4 +189,32 @@
     <string name="codec_g711">G.711</string>
     <string name="settings_acodec_hint">AAC 相容最好；網頁（WebRTC）觀看要有聲音請選 Opus；G.711 給無線電閘道或舊系統。</string>
     <string name="detail_format">格式：%1$s</string>
+    <string name="status_ready">準備好了</string>
+    <string name="help">說明</string>
+    <string name="help_hint">每個按鈕是做什麼的</string>
+    <string name="tools">工具</string>
+    <string name="photo_short">拍照</string>
+    <string name="record_short">錄影</string>
+    <string name="record_stop">停止錄影</string>
+    <string name="switch_camera_short">切鏡頭</string>
+    <string name="source_camera_hint">手機後鏡頭或前鏡頭</string>
+    <string name="torch_hint">打開手機的閃光燈照明（只有手機相機能用）</string>
+    <string name="night_hint">畫面變暗紅色，夜間不刺眼、不暴露位置</string>
+    <string name="dim_tool_hint">螢幕全黑省電，推流繼續；點兩下恢復</string>
+    <string name="dest_server">伺服器（%1$s）</string>
+    <string name="dest_auto">自動選最佳方式</string>
+    <string name="dest_lan">區網群播 %1$s</string>
+    <string name="dest_line">按下開始會推到：%1$s · %2$s · 畫面名稱 %3$s</string>
+    <string name="help_title">怎麼用</string>
+    <string name="help_ok">知道了</string>
+    <string name="help_source">來源：選要推哪個畫面（手機相機、USB 攝影機／擷取卡、手機螢幕、網路攝影機）。推流中也能換。</string>
+    <string name="help_flip">切鏡頭：前後鏡頭互換。</string>
+    <string name="help_live">中間的大紅鈕：開始推流。推流中變成方塊，再按一次停止。上方會先寫出會推到哪裡。</string>
+    <string name="help_tools">工具：補光燈、夜間紅光、暗螢幕、轉推網路設備、連接其他設備的教學。</string>
+    <string name="help_settings">設定：畫質、聲音、畫面名稱、疊字、區網與 ATAK、伺服器。</string>
+    <string name="help_photo">拍照：存一張目前畫面到相簿（含位置）。</string>
+    <string name="help_record">錄影：同時在手機上錄一份備份，不影響推流。</string>
+    <string name="help_mute">靜音：只關掉聲音，畫面繼續推。</string>
+    <string name="help_status">最上面的狀態：綠色＝順利、黃色＝網路差自動降畫質、紅色＝斷線自動重連。點它看詳細。</string>
+    <string name="help_gestures">在畫面上：兩指縮放、點一下對焦、長按鎖定曝光。</string>
 </resources>
