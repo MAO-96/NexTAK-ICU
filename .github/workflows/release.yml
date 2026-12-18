@@ -70,7 +70,7 @@ jobs:
             export RELEASE_KEY_PASSWORD="$RELEASE_KEYSTORE_PASSWORD"
           fi
           export RELEASE_KEYSTORE="$RUNNER_TEMP/release.p12"
-          ./gradlew :stream-core:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease
+          ./gradlew :app:assembleRelease  # tests already ran on the pull request
           rm -f "$RUNNER_TEMP/release.p12"
       - name: Publish release
         if: steps.gate.outputs.skip == 'false'
