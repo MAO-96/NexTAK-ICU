@@ -125,4 +125,17 @@
     <string name="overlay_mgrs">位置用 MGRS（關閉則用經緯度）</string>
     <string name="overlay_utc">時間用 UTC（Z）</string>
     <string name="perm_location">疊字與照片位置需要定位權限</string>
+    <string name="night_mode">夜間紅光模式</string>
+    <string name="dim_screen">暗螢幕（推流不中斷）</string>
+    <string name="dim_hint">推流持續中\n點兩下恢復畫面</string>
+    <string name="unmute">取消靜音</string>
+    <string name="muted">已靜音</string>
+    <string name="exposure_locked">曝光已鎖定（再長按解除）</string>
+    <string name="exposure_unlocked">曝光已解除鎖定</string>
+    <string name="quality_uhd">4K · 2160p · 12 Mbps（手機支援才會顯示）</string>
+    <string name="settings_fps">每秒畫格（FPS）</string>
+    <string name="settings_fps_hint">60 FPS 動作較順但較耗流量與電；相機不支援時自動改用 30</string>
+    <string name="quality_fallback">這支手機無法用 %1$s，已改用 %2$s</string>
+    <string name="tile_label">推流</string>
+    <string name="tile_live">推流中</string>
 </resources>

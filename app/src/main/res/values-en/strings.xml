@@ -124,4 +124,17 @@
     <string name="overlay_mgrs">Position as MGRS (off: latitude/longitude)</string>
     <string name="overlay_utc">Time in UTC (Z)</string>
     <string name="perm_location">Overlay and photo location need location access</string>
+    <string name="night_mode">Red night mode</string>
+    <string name="dim_screen">Dark screen (keeps streaming)</string>
+    <string name="dim_hint">Still streaming\nDouble tap to wake</string>
+    <string name="unmute">Unmute</string>
+    <string name="muted">Muted</string>
+    <string name="exposure_locked">Exposure locked (long press again to unlock)</string>
+    <string name="exposure_unlocked">Exposure unlocked</string>
+    <string name="quality_uhd">4K · 2160p · 12 Mbps (shown only when supported)</string>
+    <string name="settings_fps">Frame rate (FPS)</string>
+    <string name="settings_fps_hint">60 FPS is smoother but uses more data and battery; falls back to 30 when the camera cannot do it</string>
+    <string name="quality_fallback">This phone cannot do %1$s, using %2$s instead</string>
+    <string name="tile_label">Stream</string>
+    <string name="tile_live">Streaming</string>
 </resources>

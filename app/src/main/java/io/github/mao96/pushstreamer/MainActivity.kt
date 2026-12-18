@@ -10,7 +10,10 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.WindowManager
 import android.view.ScaleGestureDetector
 import android.view.SurfaceHolder
 import android.view.View
@@ -54,6 +57,8 @@ class MainActivity : AppCompatActivity() {
     private var surfaceReady = false
     private var torchOn = false
     private var zoom = 1f
+    private var autoStartPending = false
+    private var fallbackShownFor: String? = null
 
     private val permissions = buildList {
         add(Manifest.permission.CAMERA)
@@ -88,6 +93,7 @@ class MainActivity : AppCompatActivity() {
                 repeatOnLifecycle(Lifecycle.State.STARTED) { s.status.collect { render(it) } }
             }
             prepareIfIdle()
+            maybeAutoStart()
             lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { s.relayStatus.collect { renderRelays(it) } } }
         }
         override fun onServiceDisconnected(name: ComponentName) { service = null }
@@ -122,7 +128,21 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         })
-        b.preview.setOnTouchListener { v, e -> scale.onTouchEvent(e); if (e.action == android.view.MotionEvent.ACTION_UP) v.performClick(); true }
+        val taps = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapUp(e: MotionEvent): Boolean = service?.currentSession?.tapToFocus(b.preview, e) ?: false
+            override fun onLongPress(e: MotionEvent) {
+                val locked = service?.currentSession?.toggleExposureLock() ?: return
+                b.preview.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                Snackbar.make(b.root, if (locked) R.string.exposure_locked else R.string.exposure_unlocked, Snackbar.LENGTH_SHORT).show()
+            }
+        })
+        b.preview.setOnTouchListener { v, e ->
+            scale.onTouchEvent(e)
+            if (!scale.isInProgress && e.pointerCount == 1) taps.onTouchEvent(e)
+            if (e.action == MotionEvent.ACTION_UP) v.performClick()
+            true
+        }
 
         b.btnLive.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); toggleLive() }
         b.btnFlip.setOnClickListener { service?.currentSession?.switchCamera(); prefs.frontCamera = !prefs.frontCamera; zoom = 1f }
@@ -130,6 +150,16 @@ class MainActivity : AppCompatActivity() {
         b.btnSource.setOnClickListener { showSourcePicker() }
         b.btnPhoto.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); takePhoto() }
         b.btnRecord.setOnClickListener { toggleRecord() }
+        b.btnMute.setOnClickListener { service?.toggleMute() }
+        b.btnNight.setOnClickListener { prefs.nightMode = !prefs.nightMode; applyNight() }
+        b.btnDim.setOnClickListener { setDimmed(true) }
+        val wake = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onDoubleTap(e: MotionEvent): Boolean { setDimmed(false); return true }
+        })
+        b.dimCover.setOnTouchListener { v, e -> wake.onTouchEvent(e); if (e.action == MotionEvent.ACTION_UP) v.performClick(); true }
+        applyNight()
+        autoStartPending = intent?.getBooleanExtra(EXTRA_AUTO_START, false) == true && savedInstanceState == null
         b.relayPill.setOnClickListener { startActivity(Intent(this, RelayActivity::class.java)) }
         b.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         b.statusPill.setOnClickListener { showDetails() }
@@ -139,6 +169,35 @@ class MainActivity : AppCompatActivity() {
             updateCheckedThisRun = true
             UpdateFlow(this, b.root).check(silent = true)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_AUTO_START, false)) { autoStartPending = true; maybeAutoStart() }
+    }
+
+    /** Started from the Quick Settings tile: go live as soon as the session is ready. */
+    private fun maybeAutoStart() {
+        if (!autoStartPending) return
+        val s = service ?: return
+        autoStartPending = false
+        if (!isLive(s.status.value)) toggleLive()
+    }
+
+    private fun applyNight() {
+        val on = prefs.nightMode
+        b.nightTint.visibility = if (on) View.VISIBLE else View.GONE
+        b.btnNight.isChecked = on
+        if (b.dimCover.visibility != View.VISIBLE) setBrightness(if (on) 0.08f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+    }
+
+    private fun setDimmed(dim: Boolean) {
+        b.dimCover.visibility = if (dim) View.VISIBLE else View.GONE
+        if (dim) setBrightness(0.01f) else applyNight()
+    }
+
+    private fun setBrightness(v: Float) {
+        window.attributes = window.attributes.also { it.screenBrightness = v }
     }
 
     override fun onStart() {
@@ -204,14 +263,21 @@ class MainActivity : AppCompatActivity() {
     private fun render(st: StreamStatus) {
         val live = isLive(st)
         b.btnLive.isActivated = live
+        if (live) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        b.btnMute.visibility = if (prefs.audio) View.VISIBLE else View.GONE
+        b.btnMute.setIconResource(if (st.muted) R.drawable.ic_mic_off else R.drawable.ic_mic)
+        b.btnMute.isChecked = st.muted
+        b.btnMute.contentDescription = getString(if (st.muted) R.string.unmute else R.string.mute)
+        if (!live && b.dimCover.visibility == View.VISIBLE) setDimmed(false)
+        showFallbackOnce(st.videoSize)
         b.btnLive.contentDescription = getString(if (live) R.string.stop else R.string.start)
 
         val route = st.candidate?.protocol?.name ?: ""
         b.statusPill.text = when (st.state) {
-            State.IDLE -> getString(R.string.status_idle, prefs.quality.name.lowercase().let { "${prefs.quality.height}p" })
+            State.IDLE -> getString(R.string.status_idle, st.videoSize ?: "${prefs.quality.height}p${prefs.fps}")
             State.NOT_CONFIGURED -> getString(R.string.status_not_configured)
             State.CONNECTING -> getString(R.string.status_connecting, route)
-            State.STREAMING -> getString(R.string.status_streaming, route, mbps(st.bitrateBps)) + uptime(st)
+            State.STREAMING -> getString(R.string.status_streaming, route, mbps(st.bitrateBps)) + uptime(st) + if (st.muted) " · " + getString(R.string.muted) else ""
             State.RECONNECTING -> getString(R.string.status_reconnecting, ((st.retryInMs ?: 0) / 1000).toInt())
             State.WAITING_FOR_NETWORK -> getString(R.string.status_no_network)
             State.AUTH_FAILED -> getString(R.string.status_auth_failed)
@@ -235,6 +301,14 @@ class MainActivity : AppCompatActivity() {
 
         if (st.state == State.AUTH_FAILED) b.statusPill.setOnClickListener { openImport() }
         else b.statusPill.setOnClickListener { showDetails() }
+    }
+
+    /** Tells the user once when 4K or 60 fps had to be lowered on this phone. */
+    private fun showFallbackOnce(actual: String?) {
+        val wanted = "${prefs.quality.height}p${prefs.fps}"
+        if (actual == null || actual == wanted || fallbackShownFor == wanted) return
+        fallbackShownFor = wanted
+        Snackbar.make(b.root, getString(R.string.quality_fallback, wanted, actual), Snackbar.LENGTH_LONG).show()
     }
 
     private fun applyOverlay() {
@@ -345,7 +419,11 @@ class MainActivity : AppCompatActivity() {
         return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
     }
 
-    private companion object { var updateCheckedThisRun = false }
+    companion object {
+        /** Set by the Quick Settings tile: start streaming right away. */
+        const val EXTRA_AUTO_START = "auto_start"
+        private var updateCheckedThisRun = false
+    }
 
     private val Int.dp get() = (this * resources.displayMetrics.density).toInt()
 }

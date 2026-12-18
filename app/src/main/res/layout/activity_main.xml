@@ -114,6 +114,30 @@
             android:layout_marginTop="12dp"
             android:contentDescription="@string/record"
             app:icon="@drawable/ic_record" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMute"
+            style="@style/RoundIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:contentDescription="@string/mute"
+            app:icon="@drawable/ic_mic" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNight"
+            style="@style/RoundIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:contentDescription="@string/night_mode"
+            app:icon="@drawable/ic_night" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDim"
+            style="@style/RoundIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:contentDescription="@string/dim_screen"
+            app:icon="@drawable/ic_dim" />
     </LinearLayout>
 
     <!-- Bottom controls -->
@@ -171,4 +195,35 @@
             android:contentDescription="@string/source"
             app:icon="@drawable/ic_source" />
     </LinearLayout>
+
+    <!-- Night mode: red tint over everything, touches pass through -->
+    <View
+        android:id="@+id/nightTint"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/night_tint"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <!-- Dark screen: streaming continues; double tap to wake -->
+    <FrameLayout
+        android:id="@+id/dimCover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FF000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dimHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:text="@string/dim_hint"
+            android:textColor="#FF3A3A3A"
+            android:textSize="14sp" />
+    </FrameLayout>
 </FrameLayout>

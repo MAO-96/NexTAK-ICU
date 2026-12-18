@@ -10,4 +10,6 @@ data class StreamSettings(
     val lockedProtocol: Protocol? = null,
     val srtLatencyMs: Int = 1000,
     val frontCamera: Boolean = false,
+    /** Wanted frame rate; lowered to what the camera supports at the chosen size. */
+    val fps: Int = 30,
 )

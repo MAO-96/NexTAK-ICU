@@ -73,7 +73,11 @@ class StreamService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        if (intent?.action == ACTION_STOP) stopAll()
+        when (intent?.action) {
+            ACTION_STOP -> stopAll()
+            ACTION_SWITCH_CAMERA -> session?.switchCamera()
+            ACTION_TOGGLE_MUTE -> toggleMute()
+        }
         return START_NOT_STICKY
     }
 
@@ -87,7 +91,7 @@ class StreamService : LifecycleService() {
         val s = StreamSession(this, lifecycleScope, profile, settings, repo.srtPassphrase)
         session = s
         statusJob?.cancel()
-        statusJob = lifecycleScope.launch { s.status.collectLatest { st -> _status.value = st; refreshNotification() } }
+        statusJob = lifecycleScope.launch { s.status.collectLatest { st -> _status.value = st; publishLive(); refreshNotification() } }
         return true
     }
 
@@ -96,6 +100,14 @@ class StreamService : LifecycleService() {
         ensureForeground()
         s.start(monitor.current())
         watchNetwork()
+    }
+
+    /** Mutes or unmutes the microphone of the main stream; returns the new state. */
+    fun toggleMute(): Boolean {
+        val s = session ?: return false
+        s.setMuted(!s.isMuted)
+        refreshNotification()
+        return s.isMuted
     }
 
     fun stopStreaming() {
@@ -131,7 +143,7 @@ class StreamService : LifecycleService() {
         val r = RelaySession(lifecycleScope, profile, name, entry.source, srtPassphrase = repo.srtPassphrase)
         relays[name] = r
         relayJobs[name] = lifecycleScope.launch {
-            r.status.collectLatest { st -> _relayStatus.update { it + (name to st) }; refreshNotification() }
+            r.status.collectLatest { st -> _relayStatus.update { it + (name to st) }; publishLive(); refreshNotification() }
         }
         ensureForeground()
         r.start(monitor.current())
@@ -154,8 +166,14 @@ class StreamService : LifecycleService() {
         shutdown()
     }
 
+    private fun publishLive() {
+        val live = isLive(_status.value) || relays.isNotEmpty()
+        if (live != isAnyLive) { isAnyLive = live; liveListener?.invoke(applicationContext, live) }
+    }
+
     private fun shutdown() {
         netJob?.cancel(); netJob = null
+        isAnyLive = false; liveListener?.invoke(applicationContext, false)
         foregroundTypes = 0
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -204,10 +222,11 @@ class StreamService : LifecycleService() {
     }
 
     private fun buildNotification(): Notification {
-        val stopIntent = PendingIntent.getService(
-            this, 1, Intent(this, StreamService::class.java).setAction(ACTION_STOP),
+        fun action(code: Int, action: String) = PendingIntent.getService(
+            this, code, Intent(this, StreamService::class.java).setAction(action),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val stopIntent = action(1, ACTION_STOP)
         val st = _status.value
         val main = when (st.state) {
             StreamStatus.State.STREAMING -> getString(R.string.sc_notif_streaming, st.candidate?.protocol?.name ?: "", st.bitrateBps / 1000)
@@ -229,6 +248,13 @@ class StreamService : LifecycleService() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(contentIntentFactory?.invoke(this))
             .addAction(0, getString(R.string.sc_notif_stop), stopIntent)
+            .apply {
+                val s = session
+                if (s != null && isLive(st)) {
+                    if (s.input == VideoInput.CAMERA) addAction(0, getString(R.string.sc_notif_switch_camera), action(2, ACTION_SWITCH_CAMERA))
+                    if (s.hasAudio) addAction(0, getString(if (st.muted) R.string.sc_notif_unmute else R.string.sc_notif_mute), action(3, ACTION_TOGGLE_MUTE))
+                }
+            }
             .build()
     }
 
@@ -239,6 +265,15 @@ class StreamService : LifecycleService() {
 
     companion object {
         const val ACTION_STOP = "io.github.mao96.streamcore.STOP"
+        const val ACTION_SWITCH_CAMERA = "io.github.mao96.streamcore.SWITCH_CAMERA"
+        const val ACTION_TOGGLE_MUTE = "io.github.mao96.streamcore.TOGGLE_MUTE"
+
+        /** True while the main stream or any relay is live. */
+        @Volatile var isAnyLive: Boolean = false
+            private set
+
+        /** Set by the host app to hear about live changes, e.g. to refresh a Quick Settings tile. */
+        var liveListener: ((Context, Boolean) -> Unit)? = null
         private const val CHANNEL_ID = "stream"
         private const val NOTIFICATION_ID = 7001
 

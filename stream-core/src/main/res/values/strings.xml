@@ -9,4 +9,7 @@
     <string name="sc_notif_auth_failed">金鑰已失效，請重新掃描 QR</string>
     <string name="sc_notif_stop">停止</string>
     <string name="sc_notif_relays">轉推 %1$d/%2$d 路</string>
+    <string name="sc_notif_switch_camera">切鏡頭</string>
+    <string name="sc_notif_mute">靜音</string>
+    <string name="sc_notif_unmute">取消靜音</string>
 </resources>
