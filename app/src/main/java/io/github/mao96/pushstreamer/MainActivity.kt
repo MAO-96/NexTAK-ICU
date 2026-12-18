@@ -388,6 +388,7 @@ class MainActivity : AppCompatActivity() {
             screenLauncher.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
         }
         option(R.string.source_relay, R.string.source_relay_hint, false) { startActivity(Intent(this, RelayActivity::class.java)) }
+        option(R.string.source_guide, R.string.source_guide_hint, false) { startActivity(Intent(this, GuideActivity::class.java)) }
         sheet.setContentView(box)
         sheet.show()
     }
