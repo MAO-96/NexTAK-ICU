@@ -24,6 +24,20 @@ object UrlBuilder {
         }
     }
 
+    /**
+     * Splits an RTMP(S) publish URL into the "server URL" and "stream key" fields that encoders
+     * such as OBS, DJI or GoPro apps ask for separately. Null for other schemes.
+     */
+    fun splitRtmp(url: String): Pair<String, String>? {
+        if (!url.startsWith("rtmp://") && !url.startsWith("rtmps://")) return null
+        val query = url.substringAfter('?', "")
+        val base = url.substringBefore('?')
+        val slash = base.lastIndexOf('/')
+        if (slash <= base.indexOf("://") + 2) return null
+        val key = base.substring(slash + 1) + if (query.isNotEmpty()) "?$query" else ""
+        return base.substring(0, slash) to key
+    }
+
     /** Replaces credentials in a URL with *** so it can be logged or shown. */
     fun redact(url: String): String = url
         .replace(Regex("(://[^:/@]+:)[^@]+@"), "$1***@")
