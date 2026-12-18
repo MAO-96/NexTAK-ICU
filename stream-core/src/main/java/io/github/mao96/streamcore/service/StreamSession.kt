@@ -17,6 +17,8 @@ import android.os.Build
 import android.os.PowerManager
 import android.view.SurfaceView
 import com.pedro.common.StreamingStatsReport
+import com.pedro.common.AudioCodec
+import com.pedro.common.VideoCodec
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.video.Camera2Source
 import android.util.Size
@@ -56,6 +58,10 @@ class StreamSession(
     private var overlayFilter: TextObjectFilterRender? = null
     private var overlayJob: Job? = null
 
+    // Declared before anything that runs prepareEncoders() or maxBitrate() during construction.
+    private var videoFormat = settings.videoFormat
+    private var audioFormat = settings.audioFormat
+
     private val bitrateAdapter = BitrateAdapter { bitrate ->
         stream.setVideoBitrateOnFly(bitrate)
         _status.update { it.copy(targetBitrateBps = bitrate) }
@@ -70,17 +76,44 @@ class StreamSession(
     }
 
     private fun camera() = stream.videoSource as? Camera2Source
-    private fun maxBitrate() = if (thermalThrottled) settings.quality.lower().videoBitrate else settings.quality.videoBitrate
+    private fun bitrateFor(q: io.github.mao96.streamcore.config.QualityPreset) =
+        if (videoFormat == VideoFormat.H265) q.videoBitrate * 2 / 3 else q.videoBitrate
+    private fun maxBitrate() = bitrateFor(if (thermalThrottled) settings.quality.lower() else settings.quality)
 
     /**
      * Prepares the encoders at the wanted size and frame rate, stepping down (4K → 1080p → …,
      * 60 → 30 fps) when the device cannot do it, so a too-ambitious setting never blocks streaming.
      */
     private fun prepareEncoders(): Boolean {
+        if (!prepareVideo()) {
+            if (videoFormat == VideoFormat.H264) return false
+            videoFormat = VideoFormat.H264 // no usable HEVC encoder: fall back
+            if (!prepareVideo()) return false
+        }
+        val audio = !settings.audioEnabled || prepareAudio(audioFormat) || (audioFormat != AudioFormat.AAC && prepareAudio(AudioFormat.AAC))
+        _status.update { it.copy(codecs = listOfNotNull(videoFormat.label, if (settings.audioEnabled) audioFormat.label else null).joinToString(" · ")) }
+        return audio
+    }
+
+    private fun prepareAudio(format: AudioFormat): Boolean {
+        val ok = runCatching {
+            stream.setAudioCodec(when (format) { AudioFormat.AAC -> AudioCodec.AAC; AudioFormat.OPUS -> AudioCodec.OPUS; AudioFormat.G711 -> AudioCodec.G711 })
+            when (format) {
+                AudioFormat.AAC -> stream.prepareAudio(sampleRate = 44100, isStereo = false, bitrate = 96_000, echoCanceler = true, noiseSuppressor = true)
+                AudioFormat.OPUS -> stream.prepareAudio(sampleRate = 48000, isStereo = false, bitrate = 64_000, echoCanceler = true, noiseSuppressor = true)
+                AudioFormat.G711 -> stream.prepareAudio(sampleRate = 8000, isStereo = false, bitrate = 64_000, echoCanceler = true, noiseSuppressor = true)
+            }
+        }.getOrDefault(false)
+        if (ok) audioFormat = format
+        return ok
+    }
+
+    private fun prepareVideo(): Boolean {
+        stream.setVideoCodec(if (videoFormat == VideoFormat.H265) VideoCodec.H265 else VideoCodec.H264)
         var q = settings.quality
         while (true) {
             val fps = supportedFps(q, settings.fps)
-            if (stream.prepareVideo(width = q.width, height = q.height, bitrate = q.videoBitrate, fps = fps, iFrameInterval = q.keyframeIntervalSec)) {
+            if (runCatching { stream.prepareVideo(width = q.width, height = q.height, bitrate = bitrateFor(q), fps = fps, iFrameInterval = q.keyframeIntervalSec) }.getOrDefault(false)) {
                 if (q != settings.quality) settings = settings.copy(quality = q)
                 bitrateAdapter.setMaxBitrate(maxBitrate())
                 _status.update { it.copy(videoSize = "${q.height}p$fps") }
@@ -90,9 +123,7 @@ class StreamSession(
             if (lower == q) return false
             q = lower
         }
-        return if (settings.audioEnabled) {
-            stream.prepareAudio(sampleRate = 44100, isStereo = false, bitrate = 96_000, echoCanceler = true, noiseSuppressor = true)
-        } else true
+        return true
     }
 
     private fun supportedFps(q: io.github.mao96.streamcore.config.QualityPreset, wanted: Int): Int {

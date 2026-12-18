@@ -13,4 +13,16 @@ object CodecCaps {
                     ?.areSizeAndRateSupported(3840, 2160, 30.0) == true
         }
     }.getOrDefault(false)
+
+    /** True when a hardware-capable H.265 (HEVC) encoder exists. */
+    fun supportsHevc(): Boolean = hasEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC)
+
+    /** True when an Opus audio encoder exists (Android 10+). */
+    fun supportsOpus(): Boolean = hasEncoder(MediaFormat.MIMETYPE_AUDIO_OPUS)
+
+    private fun hasEncoder(mime: String) = runCatching {
+        MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+            info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
+        }
+    }.getOrDefault(false)
 }

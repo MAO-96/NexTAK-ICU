@@ -180,4 +180,14 @@
     <string name="guide_stream_key">串流金鑰（分開填時）</string>
     <string name="guide_copy">複製</string>
     <string name="guide_copied">已複製（含金鑰，貼完請清除剪貼簿）</string>
+    <string name="settings_vcodec">影像編碼</string>
+    <string name="codec_h264">H.264（相容）</string>
+    <string name="codec_h265">H.265（省流量）</string>
+    <string name="settings_vcodec_hint">H.265 同畫質約省 1/3 流量，但舊版 ATAK 與部分瀏覽器看不到。手機不支援時自動用 H.264。</string>
+    <string name="settings_acodec">聲音編碼</string>
+    <string name="codec_aac">AAC</string>
+    <string name="codec_opus">Opus</string>
+    <string name="codec_g711">G.711</string>
+    <string name="settings_acodec_hint">AAC 相容最好；網頁（WebRTC）觀看要有聲音請選 Opus；G.711 給無線電閘道或舊系統。</string>
+    <string name="detail_format">格式：%1$s</string>
 </resources>

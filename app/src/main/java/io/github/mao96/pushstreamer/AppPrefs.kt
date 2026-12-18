@@ -3,7 +3,9 @@ package io.github.mao96.pushstreamer
 import android.content.Context
 import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
+import io.github.mao96.streamcore.service.AudioFormat
 import io.github.mao96.streamcore.service.LocalOutput
+import io.github.mao96.streamcore.service.VideoFormat
 import io.github.mao96.streamcore.service.OverlaySettings
 import io.github.mao96.streamcore.service.StreamSettings
 
@@ -50,6 +52,13 @@ class AppPrefs(context: Context) {
     /** Callsign for overlay and CoT: the one typed in, else the stream name. */
     val callsign: String get() = overlay.callsign.ifBlank { streamName }
 
+    var videoFormat: VideoFormat
+        get() = runCatching { VideoFormat.valueOf(p.getString("vcodec", null)!!) }.getOrDefault(VideoFormat.H264)
+        set(v) = p.edit().putString("vcodec", v.name).apply()
+    var audioFormat: AudioFormat
+        get() = runCatching { AudioFormat.valueOf(p.getString("acodec", null)!!) }.getOrDefault(AudioFormat.AAC)
+        set(v) = p.edit().putString("acodec", v.name).apply()
+
     var autoCheckUpdates: Boolean
         get() = p.getBoolean("auto_update_check", true)
         set(v) = p.edit().putBoolean("auto_update_check", v).apply()
@@ -67,5 +76,6 @@ class AppPrefs(context: Context) {
         lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, frontCamera = frontCamera, fps = fps,
         localOutput = if (localMode) LocalOutput.parse(localAddr) else null,
         cotCallsign = if (cot) callsign else null,
+        videoFormat = videoFormat, audioFormat = audioFormat,
     )
 }

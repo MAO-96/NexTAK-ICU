@@ -69,7 +69,7 @@ abstract class RoutedSession(
         retryJob?.cancel()
         if (isRouteOpen) closeRoute()
         // Keep local facts (mute, video size, heat) that do not depend on the connection.
-        _status.value = _status.value.let { StreamStatus(state = StreamStatus.State.IDLE, muted = it.muted, videoSize = it.videoSize, thermalThrottled = it.thermalThrottled) }
+        _status.value = _status.value.let { StreamStatus(state = StreamStatus.State.IDLE, muted = it.muted, videoSize = it.videoSize, codecs = it.codecs, thermalThrottled = it.thermalThrottled) }
     }
 
     fun onNetworkChanged(net: NetworkState) {
