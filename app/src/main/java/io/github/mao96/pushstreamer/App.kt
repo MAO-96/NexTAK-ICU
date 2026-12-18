@@ -15,5 +15,6 @@ class App : Application() {
                 PendingIntent.FLAG_IMMUTABLE,
             )
         }
+        StreamService.liveListener = { ctx, _ -> StreamTileService.requestRefresh(ctx) }
     }
 }

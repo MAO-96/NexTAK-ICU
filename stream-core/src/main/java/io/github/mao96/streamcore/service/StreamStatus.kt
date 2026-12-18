@@ -13,6 +13,10 @@ data class StreamStatus(
     val retryInMs: Long? = null,
     val lastError: String? = null,
     val thermalThrottled: Boolean = false,
+    /** Microphone muted (audio track keeps running with silence). */
+    val muted: Boolean = false,
+    /** Size and frame rate actually used, e.g. after a 4K or 60 fps fallback. */
+    val videoSize: String? = null,
     /** Every failure on the way, newest last, already redacted. */
     val log: List<String> = emptyList(),
 ) {

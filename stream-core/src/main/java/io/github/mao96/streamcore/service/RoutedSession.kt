@@ -64,7 +64,8 @@ abstract class RoutedSession(
         wantStreaming = false
         retryJob?.cancel()
         if (isRouteOpen) closeRoute()
-        _status.value = StreamStatus(state = StreamStatus.State.IDLE)
+        // Keep local facts (mute, video size, heat) that do not depend on the connection.
+        _status.value = _status.value.let { StreamStatus(state = StreamStatus.State.IDLE, muted = it.muted, videoSize = it.videoSize, thermalThrottled = it.thermalThrottled) }
     }
 
     fun onNetworkChanged(net: NetworkState) {

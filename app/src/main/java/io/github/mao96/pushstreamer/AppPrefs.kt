@@ -29,6 +29,13 @@ class AppPrefs(context: Context) {
         get() = p.getBoolean("front", false)
         set(v) = p.edit().putBoolean("front", v).apply()
 
+    var fps: Int
+        get() = p.getInt("fps", 30)
+        set(v) = p.edit().putInt("fps", v).apply()
+    var nightMode: Boolean
+        get() = p.getBoolean("night", false)
+        set(v) = p.edit().putBoolean("night", v).apply()
+
     var autoCheckUpdates: Boolean
         get() = p.getBoolean("auto_update_check", true)
         set(v) = p.edit().putBoolean("auto_update_check", v).apply()
@@ -43,6 +50,6 @@ class AppPrefs(context: Context) {
 
     fun toSettings() = StreamSettings(
         streamName = streamName, quality = quality, audioEnabled = audio,
-        lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, frontCamera = frontCamera,
+        lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, frontCamera = frontCamera, fps = fps,
     )
 }

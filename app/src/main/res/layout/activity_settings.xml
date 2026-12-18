@@ -24,7 +24,29 @@
                 android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_standard" />
             <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qHigh"
                 android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_high" />
+            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qUhd"
+                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_uhd" />
         </RadioGroup>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="@string/settings_fps"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/fps"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/fps24"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="24" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/fps30"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="30" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/fps60"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="60" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/settings_fps_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
 
         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/audio"
             android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/settings_audio" />

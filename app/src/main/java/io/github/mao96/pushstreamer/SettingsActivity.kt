@@ -2,6 +2,7 @@ package io.github.mao96.pushstreamer
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
@@ -25,9 +26,16 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(b.root)
         prefs = AppPrefs(this)
 
-        b.quality.check(when (prefs.quality) { QualityPreset.LOW -> R.id.qLow; QualityPreset.STANDARD -> R.id.qStd; QualityPreset.HIGH -> R.id.qHigh })
+        b.qUhd.visibility = if (CodecCaps.supportsUhd() || prefs.quality == QualityPreset.UHD) View.VISIBLE else View.GONE
+        b.quality.check(when (prefs.quality) {
+            QualityPreset.LOW -> R.id.qLow; QualityPreset.STANDARD -> R.id.qStd; QualityPreset.HIGH -> R.id.qHigh; QualityPreset.UHD -> R.id.qUhd
+        })
         b.quality.setOnCheckedChangeListener { _, id ->
-            prefs.quality = when (id) { R.id.qLow -> QualityPreset.LOW; R.id.qHigh -> QualityPreset.HIGH; else -> QualityPreset.STANDARD }
+            prefs.quality = when (id) { R.id.qLow -> QualityPreset.LOW; R.id.qHigh -> QualityPreset.HIGH; R.id.qUhd -> QualityPreset.UHD; else -> QualityPreset.STANDARD }
+        }
+        b.fps.check(when (prefs.fps) { 24 -> R.id.fps24; 60 -> R.id.fps60; else -> R.id.fps30 })
+        b.fps.addOnButtonCheckedListener { _, id, checked ->
+            if (checked) prefs.fps = when (id) { R.id.fps24 -> 24; R.id.fps60 -> 60; else -> 30 }
         }
         b.audio.isChecked = prefs.audio
         b.audio.setOnCheckedChangeListener { _, v -> prefs.audio = v }

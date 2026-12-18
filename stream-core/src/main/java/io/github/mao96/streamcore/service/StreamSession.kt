@@ -17,7 +17,11 @@ import android.os.Build
 import android.os.PowerManager
 import android.view.SurfaceView
 import com.pedro.common.StreamingStatsReport
+import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.video.Camera2Source
+import android.util.Size
+import android.view.MotionEvent
+import android.view.View
 import com.pedro.encoder.input.sources.video.ScreenSource
 import com.pedro.extrasources.CameraUvcSource
 import com.pedro.library.generic.GenericStream
@@ -68,13 +72,33 @@ class StreamSession(
     private fun camera() = stream.videoSource as? Camera2Source
     private fun maxBitrate() = if (thermalThrottled) settings.quality.lower().videoBitrate else settings.quality.videoBitrate
 
+    /**
+     * Prepares the encoders at the wanted size and frame rate, stepping down (4K → 1080p → …,
+     * 60 → 30 fps) when the device cannot do it, so a too-ambitious setting never blocks streaming.
+     */
     private fun prepareEncoders(): Boolean {
-        val q = settings.quality
-        val video = stream.prepareVideo(width = q.width, height = q.height, bitrate = q.videoBitrate, fps = q.fps, iFrameInterval = q.keyframeIntervalSec)
-        val audio = if (settings.audioEnabled) {
+        var q = settings.quality
+        while (true) {
+            val fps = supportedFps(q, settings.fps)
+            if (stream.prepareVideo(width = q.width, height = q.height, bitrate = q.videoBitrate, fps = fps, iFrameInterval = q.keyframeIntervalSec)) {
+                if (q != settings.quality) settings = settings.copy(quality = q)
+                bitrateAdapter.setMaxBitrate(maxBitrate())
+                _status.update { it.copy(videoSize = "${q.height}p$fps") }
+                break
+            }
+            val lower = q.lower()
+            if (lower == q) return false
+            q = lower
+        }
+        return if (settings.audioEnabled) {
             stream.prepareAudio(sampleRate = 44100, isStereo = false, bitrate = 96_000, echoCanceler = true, noiseSuppressor = true)
         } else true
-        return video && audio
+    }
+
+    private fun supportedFps(q: io.github.mao96.streamcore.config.QualityPreset, wanted: Int): Int {
+        if (wanted <= 30) return wanted
+        val max = runCatching { camera()?.getMaxSupportedFps(Size(q.width, q.height)) }.getOrNull() ?: return 30
+        return if (max >= wanted) wanted else 30
     }
 
     // ---- route ----
@@ -136,6 +160,31 @@ class StreamSession(
     fun setTorch(on: Boolean) = camera()?.let { if (on) it.enableLantern() else it.disableLantern() }
     fun setZoom(level: Float) = camera()?.setZoom(level)
     fun zoomRange() = camera()?.getZoomRange()
+
+    /** Focuses (and meters exposure) where the preview [view] was tapped. */
+    fun tapToFocus(view: View, event: MotionEvent): Boolean {
+        val cam = camera() ?: return false
+        runCatching { cam.tapToMeterExposure(view, event) }
+        return runCatching { cam.tapToFocus(view, event) }.getOrDefault(false)
+    }
+
+    /** Locks or unlocks exposure; returns the new state, or null without a camera. */
+    fun toggleExposureLock(): Boolean? {
+        val cam = camera() ?: return null
+        return if (cam.isExposureLockEnabled()) { cam.disableExposureLock(); false } else { cam.enableExposureLock() }
+    }
+
+    // ---- audio ----
+
+    val hasAudio: Boolean get() = settings.audioEnabled
+
+    val isMuted: Boolean get() = (stream.audioSource as? MicrophoneSource)?.isMuted() ?: false
+
+    fun setMuted(muted: Boolean) {
+        val mic = stream.audioSource as? MicrophoneSource ?: return
+        if (muted) mic.mute() else mic.unMute()
+        _status.update { it.copy(muted = mic.isMuted()) }
+    }
 
     // ---- overlay, photo, local recording ----
 
