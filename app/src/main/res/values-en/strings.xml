@@ -7,7 +7,6 @@
     <string name="settings">Settings</string>
     <string name="mute">Mute</string>
 
-    <string name="status_idle">Ready · %1$s</string>
     <string name="status_not_configured">No server set up yet</string>
     <string name="status_connecting">Connecting · %1$s</string>
     <string name="status_streaming">Live · %1$s · %2$s</string>
@@ -189,4 +188,32 @@
     <string name="codec_g711">G.711</string>
     <string name="settings_acodec_hint">AAC is the most compatible; choose Opus for sound in browsers (WebRTC); G.711 for radio gateways and older systems.</string>
     <string name="detail_format">Format: %1$s</string>
+    <string name="status_ready">Ready</string>
+    <string name="help">Help</string>
+    <string name="help_hint">What each button does</string>
+    <string name="tools">Tools</string>
+    <string name="photo_short">Photo</string>
+    <string name="record_short">Record</string>
+    <string name="record_stop">Stop rec.</string>
+    <string name="switch_camera_short">Flip</string>
+    <string name="source_camera_hint">Back or front camera</string>
+    <string name="torch_hint">Turn on the phone\'s flash light (phone camera only)</string>
+    <string name="night_hint">Dim red screen: easy on night vision, less visible</string>
+    <string name="dim_tool_hint">Black screen to save power; streaming continues. Double tap to wake</string>
+    <string name="dest_server">server (%1$s)</string>
+    <string name="dest_auto">best route automatically</string>
+    <string name="dest_lan">LAN multicast %1$s</string>
+    <string name="dest_line">Start sends to: %1$s · %2$s · stream %3$s</string>
+    <string name="help_title">How to use</string>
+    <string name="help_ok">Got it</string>
+    <string name="help_source">Source: what to stream (phone camera, USB camera / capture card, phone screen, network camera). Can change while live.</string>
+    <string name="help_flip">Flip: switch between back and front camera.</string>
+    <string name="help_live">Big red button: start streaming. While live it shows a square; tap again to stop. The line at the top says where it will go.</string>
+    <string name="help_tools">Tools: flash light, red night mode, dark screen, relay network devices, guides for other devices.</string>
+    <string name="help_settings">Settings: quality, sound, stream name, overlay, LAN and ATAK, server.</string>
+    <string name="help_photo">Photo: save the current picture to the gallery (with location).</string>
+    <string name="help_record">Record: keep a backup recording on the phone; streaming is not affected.</string>
+    <string name="help_mute">Mute: turn off sound only; video keeps going.</string>
+    <string name="help_status">Status at the top: green = good, amber = weak network, quality lowered, red = disconnected, reconnecting. Tap it for details.</string>
+    <string name="help_gestures">On the picture: pinch to zoom, tap to focus, long press to lock exposure.</string>
 </resources>

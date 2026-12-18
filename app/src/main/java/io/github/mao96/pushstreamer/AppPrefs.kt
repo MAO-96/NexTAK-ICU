@@ -59,6 +59,10 @@ class AppPrefs(context: Context) {
         get() = runCatching { AudioFormat.valueOf(p.getString("acodec", null)!!) }.getOrDefault(AudioFormat.AAC)
         set(v) = p.edit().putString("acodec", v.name).apply()
 
+    var helpShown: Boolean
+        get() = p.getBoolean("help_shown", false)
+        set(v) = p.edit().putBoolean("help_shown", v).apply()
+
     var autoCheckUpdates: Boolean
         get() = p.getBoolean("auto_update_check", true)
         set(v) = p.edit().putBoolean("auto_update_check", v).apply()

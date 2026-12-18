@@ -38,6 +38,7 @@ import io.github.mao96.streamcore.service.StreamStatus.State
 import io.github.mao96.streamcore.service.VideoInput
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,6 +95,7 @@ class MainActivity : AppCompatActivity() {
             }
             prepareIfIdle()
             maybeAutoStart()
+            if (!prefs.helpShown && (prefs.localMode || ProfileRepository(this@MainActivity).load() != null)) showHelp()
             lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { s.relayStatus.collect { renderRelays(it) } } }
         }
         override fun onServiceDisconnected(name: ComponentName) { service = null }
@@ -146,13 +148,12 @@ class MainActivity : AppCompatActivity() {
 
         b.btnLive.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); toggleLive() }
         b.btnFlip.setOnClickListener { service?.currentSession?.switchCamera(); prefs.frontCamera = !prefs.frontCamera; zoom = 1f }
-        b.btnTorch.setOnClickListener { torchOn = !torchOn; service?.currentSession?.setTorch(torchOn); b.btnTorch.isChecked = torchOn }
+        b.btnTools.setOnClickListener { showTools() }
+        b.btnHelp.setOnClickListener { showHelp() }
         b.btnSource.setOnClickListener { showSourcePicker() }
         b.btnPhoto.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); takePhoto() }
         b.btnRecord.setOnClickListener { toggleRecord() }
         b.btnMute.setOnClickListener { service?.toggleMute() }
-        b.btnNight.setOnClickListener { prefs.nightMode = !prefs.nightMode; applyNight() }
-        b.btnDim.setOnClickListener { setDimmed(true) }
         val wake = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onDoubleTap(e: MotionEvent): Boolean { setDimmed(false); return true }
@@ -192,7 +193,6 @@ class MainActivity : AppCompatActivity() {
     private fun applyNight() {
         val on = prefs.nightMode
         b.nightTint.visibility = if (on) View.VISIBLE else View.GONE
-        b.btnNight.isChecked = on
         if (b.dimCover.visibility != View.VISIBLE) setBrightness(if (on) 0.08f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
     }
 
@@ -277,10 +277,15 @@ class MainActivity : AppCompatActivity() {
         if (!live && b.dimCover.visibility == View.VISIBLE) setDimmed(false)
         showFallbackOnce(st.videoSize)
         b.btnLive.contentDescription = getString(if (live) R.string.stop else R.string.start)
+        b.lblLive.setText(if (live) R.string.stop else R.string.start)
+        b.lblMute.setText(if (st.muted) R.string.unmute else R.string.mute)
+        b.lblMute.visibility = b.btnMute.visibility
+        b.destPill.visibility = if (live || st.state == State.NOT_CONFIGURED) View.GONE else View.VISIBLE
+        if (!live) b.destPill.text = destination(st)
 
         val route = st.candidate?.protocol?.name ?: if (st.localUrl != null) getString(R.string.route_lan) else ""
         b.statusPill.text = when (st.state) {
-            State.IDLE -> getString(R.string.status_idle, st.videoSize ?: "${prefs.quality.height}p${prefs.fps}")
+            State.IDLE -> getString(R.string.status_ready)
             State.NOT_CONFIGURED -> getString(R.string.status_not_configured)
             State.CONNECTING -> getString(R.string.status_connecting, route)
             State.STREAMING -> getString(R.string.status_streaming, route, mbps(st.bitrateBps)) + uptime(st) + if (st.muted) " · " + getString(R.string.muted) else ""
@@ -307,6 +312,16 @@ class MainActivity : AppCompatActivity() {
 
         if (st.state == State.AUTH_FAILED) b.statusPill.setOnClickListener { openImport() }
         else b.statusPill.setOnClickListener { showDetails() }
+    }
+
+    /** "Press start to send to: server (auto) · 720p30 · stream cam" — what will happen, before it happens. */
+    private fun destination(st: StreamStatus): String {
+        val where = when {
+            prefs.localMode -> getString(R.string.dest_lan, prefs.localAddr)
+            else -> getString(R.string.dest_server, prefs.lockedProtocol?.name ?: getString(R.string.dest_auto))
+        }
+        val size = st.videoSize ?: "${prefs.quality.height}p${prefs.fps}"
+        return getString(R.string.dest_line, where, size, prefs.streamName)
     }
 
     /** Tells the user once when 4K or 60 fps had to be lowered on this phone. */
@@ -350,9 +365,11 @@ class MainActivity : AppCompatActivity() {
                 when (st) {
                     RecordController.Status.STARTED, RecordController.Status.RECORDING -> {
                         b.btnRecord.iconTint = ColorStateList.valueOf(getColor(R.color.live_red))
+                        b.lblRecord.setText(R.string.record_stop)
                     }
                     RecordController.Status.STOPPED -> {
                         b.btnRecord.iconTint = null
+                        b.lblRecord.setText(R.string.record_short)
                         val file = recordingFile ?: return@runOnUiThread
                         recordingFile = null
                         lifecycleScope.launch {
@@ -367,35 +384,84 @@ class MainActivity : AppCompatActivity() {
         Snackbar.make(b.root, R.string.record_started, Snackbar.LENGTH_SHORT).show()
     }
 
-    private fun showSourcePicker() {
+    /** One row of a bottom-sheet menu: a title, an optional plain-language hint, and a tick when selected. */
+    private class SheetOption(val title: String, val hint: String? = null, val selected: Boolean = false, val enabled: Boolean = true, val action: () -> Unit)
+
+    private fun showSheet(title: Int, options: List<SheetOption>) {
         val sheet = BottomSheetDialog(this)
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24.dp, 16.dp, 24.dp, 32.dp) }
-        box.addView(TextView(this).apply { setText(R.string.source_title); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium); setPadding(0, 0, 0, 12.dp) })
-        fun option(title: Int, hint: Int?, selected: Boolean, action: () -> Unit) {
+        box.addView(TextView(this).apply { setText(title); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium); setPadding(0, 0, 0, 12.dp) })
+        for (o in options) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; minimumHeight = 64.dp; setPadding(8.dp, 12.dp, 8.dp, 12.dp)
-                isClickable = true; background = getDrawable(android.R.drawable.list_selector_background)
-                setOnClickListener { sheet.dismiss(); action() }
+                isClickable = o.enabled; isEnabled = o.enabled; alpha = if (o.enabled) 1f else 0.4f
+                background = getDrawable(android.R.drawable.list_selector_background)
+                setOnClickListener { sheet.dismiss(); o.action() }
             }
-            row.addView(TextView(this).apply { text = (if (selected) "● " else "") + getString(title); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge) })
-            hint?.let { row.addView(TextView(this).apply { setText(it); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall) }) }
+            row.addView(TextView(this).apply { text = (if (o.selected) "✓ " else "") + o.title; setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge) })
+            o.hint?.let { h -> row.addView(TextView(this).apply { text = h; setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall) }) }
             box.addView(row)
         }
-        val cur = service?.currentSession?.input ?: VideoInput.CAMERA
-        option(R.string.source_camera, null, cur == VideoInput.CAMERA) { service?.currentSession?.useCamera(); renderSourceButton() }
-        option(R.string.source_usb, R.string.source_usb_hint, cur == VideoInput.USB) { service?.currentSession?.useUsb(); renderSourceButton() }
-        option(R.string.source_screen, R.string.source_screen_hint, cur == VideoInput.SCREEN) {
-            screenLauncher.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
-        }
-        option(R.string.source_relay, R.string.source_relay_hint, false) { startActivity(Intent(this, RelayActivity::class.java)) }
-        option(R.string.source_guide, R.string.source_guide_hint, false) { startActivity(Intent(this, GuideActivity::class.java)) }
-        sheet.setContentView(box)
+        sheet.setContentView(ScrollView(this).apply { addView(box) })
         sheet.show()
+    }
+
+    private fun showSourcePicker() {
+        val cur = service?.currentSession?.input ?: VideoInput.CAMERA
+        showSheet(R.string.source_title, listOf(
+            SheetOption(getString(R.string.source_camera), getString(R.string.source_camera_hint), cur == VideoInput.CAMERA) { service?.currentSession?.useCamera(); renderSourceButton() },
+            SheetOption(getString(R.string.source_usb), getString(R.string.source_usb_hint), cur == VideoInput.USB) { service?.currentSession?.useUsb(); renderSourceButton() },
+            SheetOption(getString(R.string.source_screen), getString(R.string.source_screen_hint), cur == VideoInput.SCREEN) {
+                screenLauncher.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+            },
+            SheetOption(getString(R.string.source_relay), getString(R.string.source_relay_hint)) { startActivity(Intent(this, RelayActivity::class.java)) },
+            SheetOption(getString(R.string.source_guide), getString(R.string.source_guide_hint)) { startActivity(Intent(this, GuideActivity::class.java)) },
+        ))
+    }
+
+    private fun showTools() {
+        val cam = (service?.currentSession?.input ?: VideoInput.CAMERA) == VideoInput.CAMERA
+        showSheet(R.string.tools, listOf(
+            SheetOption(getString(R.string.torch), getString(R.string.torch_hint), torchOn, enabled = cam) {
+                torchOn = !torchOn; service?.currentSession?.setTorch(torchOn)
+            },
+            SheetOption(getString(R.string.night_mode), getString(R.string.night_hint), prefs.nightMode) { prefs.nightMode = !prefs.nightMode; applyNight() },
+            SheetOption(getString(R.string.dim_screen), getString(R.string.dim_tool_hint)) { setDimmed(true) },
+            SheetOption(getString(R.string.source_relay), getString(R.string.source_relay_hint)) { startActivity(Intent(this, RelayActivity::class.java)) },
+            SheetOption(getString(R.string.source_guide), getString(R.string.source_guide_hint)) { startActivity(Intent(this, GuideActivity::class.java)) },
+            SheetOption(getString(R.string.help), getString(R.string.help_hint)) { showHelp() },
+        ))
+    }
+
+    /** Plain-language map of every control; shown once on first use and from the ? button. */
+    private fun showHelp() {
+        prefs.helpShown = true
+        val items = listOf(
+            R.drawable.ic_source to R.string.help_source, R.drawable.ic_flip to R.string.help_flip,
+            0 to R.string.help_live, R.drawable.ic_tools to R.string.help_tools, R.drawable.ic_settings to R.string.help_settings,
+            R.drawable.ic_camera to R.string.help_photo, R.drawable.ic_record to R.string.help_record, R.drawable.ic_mic to R.string.help_mute,
+            0 to R.string.help_status, 0 to R.string.help_gestures,
+        )
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24.dp, 8.dp, 24.dp, 0) }
+        for ((icon, text) in items) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, 8.dp, 0, 8.dp) }
+            row.addView(android.widget.ImageView(this).apply {
+                if (icon != 0) setImageResource(icon) else setImageResource(R.drawable.ic_dot)
+                layoutParams = LinearLayout.LayoutParams(28.dp, 28.dp).apply { marginEnd = 16.dp }
+            })
+            row.addView(TextView(this).apply { setText(text); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium) })
+            box.addView(row)
+        }
+        MaterialAlertDialogBuilder(this).setTitle(R.string.help_title)
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton(R.string.help_ok, null).show()
     }
 
     private fun renderSourceButton() {
         val cam = (service?.currentSession?.input ?: VideoInput.CAMERA) == VideoInput.CAMERA
-        b.btnFlip.isEnabled = cam; b.btnTorch.isEnabled = cam
+        b.btnFlip.isEnabled = cam
+        b.btnFlip.alpha = if (cam) 1f else 0.4f; b.lblFlip.alpha = b.btnFlip.alpha
+        if (!cam) torchOn = false
     }
 
     private fun renderRelays(map: Map<String, StreamStatus>) {
