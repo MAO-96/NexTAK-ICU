@@ -15,6 +15,7 @@ object ProtocolSelector {
 
     fun candidates(profile: ServerProfile, net: NetworkState, locked: Protocol? = null): List<Candidate> {
         if (!net.connected) return emptyList()
+        profile.customUrl?.let { return listOfNotNull(customCandidate(it)) }
         val out = mutableListOf<Candidate>()
 
         val reachablePlain = profile.hosts
@@ -48,5 +49,13 @@ object ProtocolSelector {
 
         val safe = out.filter { it.protocol.encrypted || it.hostKind != HostKind.PUBLIC }.distinct()
         return if (locked != null) safe.filter { it.protocol == locked } else safe
+    }
+
+    /** A custom server is used as typed, even unencrypted on a public host (the UI warns). */
+    private fun customCandidate(url: String): Candidate? {
+        val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+        val protocol = Protocol.fromScheme(uri.scheme ?: "") ?: return null
+        val host = uri.host ?: return null
+        return Candidate(protocol, host, HostClassifier.classify(host))
     }
 }

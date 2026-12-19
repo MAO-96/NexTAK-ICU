@@ -341,7 +341,10 @@ class MainActivity : AppCompatActivity() {
     private fun destination(st: StreamStatus): String {
         val where = when {
             prefs.localMode -> getString(R.string.dest_lan, prefs.localAddr)
-            else -> getString(R.string.dest_server, prefs.lockedProtocol?.name ?: getString(R.string.dest_auto))
+            else -> ProfileRepository(this).load()?.customUrl?.let { u ->
+                val uri = runCatching { java.net.URI(u) }.getOrNull()
+                getString(R.string.dest_custom, uri?.scheme?.uppercase().orEmpty(), uri?.host.orEmpty())
+            } ?: getString(R.string.dest_server, prefs.lockedProtocol?.name ?: getString(R.string.dest_auto))
         }
         val size = st.videoSize ?: "${prefs.quality.height}p${prefs.fps}"
         return getString(R.string.dest_line, where, size, prefs.streamName)

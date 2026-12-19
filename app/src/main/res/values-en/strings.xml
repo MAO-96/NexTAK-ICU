@@ -32,7 +32,7 @@
     <string name="import_scan">Scan QR code</string>
     <string name="import_gallery">Pick QR image from gallery</string>
     <string name="import_no_qr_in_image">No QR code found in that image. Try a clearer one</string>
-    <string name="import_paste">Paste the text copied from the server page</string>
+    <string name="import_paste">Paste the text copied from the server page, or any server\'s publish URL (rtsp://, rtmp://, srt://…; put {name} in it for several streams)</string>
     <string name="import_parse">Read</string>
     <string name="import_summary">Device: %1$s\nKey: received (hidden)\nLAN/VPN addresses: %2$d\nEncrypted public host: %3$s\nSRT: %4$s</string>
     <string name="import_none">none</string>
@@ -225,4 +225,6 @@
     <string name="usb_fell_back">USB device unplugged: using phone camera</string>
     <string name="record_no_space">Not enough storage to record (keep at least 500 MB free)</string>
     <string name="record_stopped_space">Storage almost full: recording stopped and saved</string>
+    <string name="import_summary_custom">Custom server\nAddress: %1$s\n(credentials saved, hidden)</string>
+    <string name="dest_custom">custom server (%1$s · %2$s)</string>
 </resources>

@@ -101,6 +101,7 @@ class SettingsActivity : AppCompatActivity() {
         g.setOnCheckedChangeListener(null)
         g.removeAllViews()
         val options = listOf<Protocol?>(null) + Protocol.entries
+        g.isEnabled = profile?.isCustom != true
         options.forEachIndexed { i, proto ->
             val rb = MaterialRadioButton(this).apply {
                 id = 1000 + i
@@ -110,7 +111,7 @@ class SettingsActivity : AppCompatActivity() {
                     Protocol.SRT -> if (profile?.srtEnabled == true) "SRT" else "SRT · " + getString(R.string.settings_srt_not_open)
                     else -> proto.name + if (!proto.encrypted) " · " + getString(R.string.unencrypted) else ""
                 }
-                isEnabled = proto != Protocol.SRT || profile?.srtEnabled == true
+                isEnabled = profile?.isCustom != true && (proto != Protocol.SRT || profile?.srtEnabled == true)
             }
             g.addView(rb)
             if (proto == prefs.lockedProtocol) g.check(rb.id)
@@ -120,10 +121,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showServer() {
         val p = ProfileRepository(this).load()
-        b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else getString(
-            R.string.import_summary, p.device, p.hosts.size, p.tlsHost ?: getString(R.string.import_none),
-            getString(if (p.srtEnabled) R.string.import_yes else R.string.import_no),
-        )
+        b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else ServerSummary.text(this, p)
         b.btnReimport.setOnClickListener { startActivity(Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_SCAN_NOW, true)) }
         b.btnForget.isEnabled = p != null
         b.btnForget.setOnClickListener {

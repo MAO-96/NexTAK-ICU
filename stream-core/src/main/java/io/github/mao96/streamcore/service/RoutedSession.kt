@@ -110,7 +110,8 @@ abstract class RoutedSession(
 
     private fun connect(c: Candidate) {
         if (!wantStreaming) return
-        val url = UrlBuilder.build(c.protocol, c.host, profile, streamName, srtPassphrase)
+        val url = profile.customUrl?.let { UrlBuilder.custom(it, streamName) }
+            ?: UrlBuilder.build(c.protocol, c.host, profile, streamName, srtPassphrase)
         _status.update { it.copy(state = StreamStatus.State.CONNECTING, candidate = c, retryInMs = null) }
         if (isRouteOpen) closeRoute()
         openRoute(url, c)

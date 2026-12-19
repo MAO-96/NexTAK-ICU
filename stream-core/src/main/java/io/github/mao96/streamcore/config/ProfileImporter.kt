@@ -35,6 +35,37 @@ object ProfileImporter {
         return merge(parsed)
     }
 
+    /**
+     * Typed or pasted by hand: our server's formats as in [import], or else any single publish URL
+     * for another server (MediaMTX, OpenTAKServer, Wowza, YouTube…), kept exactly as typed.
+     * A URL whose path is not ours (`dev/<device>/<name>`) is always treated as another server,
+     * so its credentials and path are never rewritten.
+     */
+    fun importManual(text: String): Result {
+        val t = text.trim()
+        if (t.isEmpty()) throw Error.Empty()
+        if (t.startsWith("{")) return fromJson(t)
+        val urls = URL_REGEX.findAll(t).map { it.value.trimEnd(',', ';', ')', '"', '\'') }.toList()
+        if (urls.isEmpty()) throw Error.Unrecognized()
+        if (urls.size == 1 && !isOurPath(urls[0])) return custom(urls[0])
+        return import(t)
+    }
+
+    /** Any publish URL for another server. */
+    fun custom(url: String): Result {
+        val uri = runCatching { URI(url.trim()) }.getOrElse { throw Error.Unrecognized() }
+        Protocol.fromScheme(uri.scheme ?: "") ?: throw Error.Unrecognized()
+        if (uri.host.isNullOrBlank()) throw Error.Unrecognized()
+        return Result(ServerProfile.custom(url.trim()), null)
+    }
+
+    private fun isOurPath(url: String): Boolean {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return false
+        val sid = parseQuery(uri.rawQuery)["streamid"].orEmpty().removePrefix("publish:")
+        val path = if (uri.scheme.equals("srt", true)) sid.substringBefore(':') else uri.path.orEmpty()
+        return path.trim('/').startsWith("dev/")
+    }
+
     private fun fromJson(t: String): Result {
         val o = JSONObject(t)
         val hostsJson = o.optJSONArray("hosts")

@@ -55,13 +55,10 @@ class ImportActivity : AppCompatActivity() {
 
     private fun handle(text: String) {
         try {
-            val r = ProfileImporter.import(text)
+            val r = ProfileImporter.importManual(text)
             result = r
             val p = r.profile
-            b.summary.text = getString(
-                R.string.import_summary, p.device, p.hosts.size, p.tlsHost ?: getString(R.string.import_none),
-                getString(if (p.srtEnabled) R.string.import_yes else R.string.import_no),
-            )
+            b.summary.text = ServerSummary.text(this, p)
             b.streamName.setText(r.streamName ?: AppPrefs(this).streamName)
             b.resultCard.visibility = View.VISIBLE
             b.pasteText.setText("")

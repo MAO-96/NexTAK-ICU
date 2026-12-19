@@ -33,7 +33,7 @@
     <string name="import_scan">掃描 QR</string>
     <string name="import_gallery">從相簿選 QR 圖片</string>
     <string name="import_no_qr_in_image">相簿裡的圖片找不到 QR，請換一張清楚一點的</string>
-    <string name="import_paste">貼上網頁「全部複製」的文字</string>
+    <string name="import_paste">貼上網頁「全部複製」的文字，或任何伺服器的推流位址（rtsp://、rtmp://、srt://…；多路時位址中可放 {name}）</string>
     <string name="import_parse">讀取</string>
     <string name="import_summary">手機名稱：%1$s\n金鑰：已取得（不顯示）\n區網／VPN 位址：%2$d 個\n加密公網位址：%3$s\nSRT：%4$s</string>
     <string name="import_none">無</string>
@@ -226,4 +226,6 @@
     <string name="usb_fell_back">USB 設備已拔除，改用手機相機</string>
     <string name="record_no_space">手機空間不足，無法錄影（至少要留 500 MB）</string>
     <string name="record_stopped_space">手機空間快滿了，已自動停止錄影並存到相簿</string>
+    <string name="import_summary_custom">自訂伺服器\n位址：%1$s\n（帳號密碼已存，不顯示）</string>
+    <string name="dest_custom">自訂伺服器（%1$s · %2$s）</string>
 </resources>
