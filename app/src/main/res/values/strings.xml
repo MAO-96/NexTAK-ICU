@@ -210,7 +210,7 @@
     <string name="help_source">來源：選要推哪個畫面（手機相機、USB 攝影機／擷取卡、手機螢幕、網路攝影機）。推流中也能換。</string>
     <string name="help_flip">切鏡頭：前後鏡頭互換。</string>
     <string name="help_live">中間的大紅鈕：開始推流。推流中變成方塊，再按一次停止。上方會先寫出會推到哪裡。</string>
-    <string name="help_tools">工具：補光燈、夜間紅光、暗螢幕、轉推網路設備、連接其他設備的教學。</string>
+    <string name="help_tools">工具：補光燈、夜間紅光、暗螢幕、影像濾鏡、轉推網路設備、連接其他設備的教學。</string>
     <string name="help_settings">設定：畫質、聲音、畫面名稱、疊字、區網與 ATAK、伺服器。</string>
     <string name="help_photo">拍照：存一張目前畫面到相簿（含位置）。</string>
     <string name="help_record">錄影：同時在手機上錄一份備份，不影響推流。</string>
@@ -251,4 +251,16 @@
     <string name="settings_bitrate_auto">自動</string>
     <string name="settings_bitrate_hint" tools:ignore="Typos">留空＝依畫質自動。填的是上限，網路差時仍會自動往下調。AV1 只走 RTSP／RTMP，且多數 ATAK 看不了。</string>
     <string name="settings_bitrate_range">請填 %1$d～%2$d</string>
+    <string name="filter_title">影像濾鏡</string>
+    <string name="filter_none">原色</string>
+    <string name="filter_mono">黑白</string>
+    <string name="filter_mono_hint">暗處雜訊較少</string>
+    <string name="filter_clear">高對比清晰</string>
+    <string name="filter_clear_hint">霧、煙、遠處細節</string>
+    <string name="filter_bright">提亮</string>
+    <string name="filter_bright_hint">黃昏、室內偏暗時</string>
+    <string name="filter_night_green">夜視綠</string>
+    <string name="filter_night_green_hint">像夜視鏡，暗處看螢幕不刺眼</string>
+    <string name="filter_inverted">反白黑白</string>
+    <string name="filter_inverted_hint">亮的變暗，紅外線照明下有時更清楚</string>
 </resources>

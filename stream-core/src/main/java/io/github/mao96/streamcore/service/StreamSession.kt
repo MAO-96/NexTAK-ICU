@@ -278,7 +278,21 @@ class StreamSession(
         _status.update { it.copy(muted = mic.isMuted()) }
     }
 
-    // ---- overlay, photo, local recording ----
+    // ---- picture filter, overlay, photo, local recording ----
+
+    private var filterRenders: List<com.pedro.encoder.input.gl.render.filters.BaseFilterRender> = emptyList()
+    var filter: VideoFilter = VideoFilter.NONE
+        private set
+
+    /** Applies [f] to what is streamed, recorded and photographed; placed before the text overlay. */
+    fun setFilter(f: VideoFilter) {
+        if (f == filter) return
+        val gl = stream.getGlInterface()
+        filterRenders.forEach { gl.removeFilter(it) }
+        filterRenders = f.renders()
+        filterRenders.forEachIndexed { i, r -> gl.addFilter(i, r) }
+        filter = f
+    }
 
     /** Burns callsign / time / position / heading into the video (and recordings). */
     fun setOverlay(settings: OverlaySettings) {

@@ -7,6 +7,7 @@ import io.github.mao96.streamcore.config.QualityPreset
 import io.github.mao96.streamcore.service.AudioFormat
 import io.github.mao96.streamcore.service.LocalOutput
 import io.github.mao96.streamcore.service.VideoFormat
+import io.github.mao96.streamcore.service.VideoFilter
 import io.github.mao96.streamcore.service.OverlaySettings
 import io.github.mao96.streamcore.service.StreamSettings
 
@@ -67,6 +68,10 @@ class AppPrefs(context: Context) {
     var audioBitrateKbps: Int?
         get() = p.getInt("abitrate", 0).takeIf { it > 0 }
         set(v) = p.edit { putInt("abitrate", v ?: 0) }
+
+    var videoFilter: VideoFilter
+        get() = runCatching { VideoFilter.valueOf(p.getString("vfilter", null)!!) }.getOrDefault(VideoFilter.NONE)
+        set(v) = p.edit { putString("vfilter", v.name) }
 
     var helpShown: Boolean
         get() = p.getBoolean("help_shown", false)

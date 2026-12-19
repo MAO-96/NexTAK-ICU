@@ -209,7 +209,7 @@
     <string name="help_source">Source: what to stream (phone camera, USB camera / capture card, phone screen, network camera). Can change while live.</string>
     <string name="help_flip">Flip: switch between back and front camera.</string>
     <string name="help_live">Big red button: start streaming. While live it shows a square; tap again to stop. The line at the top says where it will go.</string>
-    <string name="help_tools">Tools: flash light, red night mode, dark screen, relay network devices, guides for other devices.</string>
+    <string name="help_tools">Tools: flash light, red night mode, dark screen, picture filter, relay network devices, guides for other devices.</string>
     <string name="help_settings">Settings: quality, sound, stream name, overlay, LAN and ATAK, server.</string>
     <string name="help_photo">Photo: save the current picture to the gallery (with location).</string>
     <string name="help_record">Record: keep a backup recording on the phone; streaming is not affected.</string>
@@ -251,4 +251,16 @@
     <string name="settings_bitrate_auto">Auto</string>
     <string name="settings_bitrate_hint" tools:ignore="Typos">Empty = automatic from quality. The value is a ceiling; it still lowers itself on a bad network. AV1 uses RTSP/RTMP only and most ATAK builds cannot play it.</string>
     <string name="settings_bitrate_range">Enter %1$d–%2$d</string>
+    <string name="filter_title">Picture filter</string>
+    <string name="filter_none">Natural</string>
+    <string name="filter_mono">Black and white</string>
+    <string name="filter_mono_hint">Less noise in low light</string>
+    <string name="filter_clear">High contrast</string>
+    <string name="filter_clear_hint">Haze, smoke, distant detail</string>
+    <string name="filter_bright">Brighter</string>
+    <string name="filter_bright_hint">Dusk or dim rooms</string>
+    <string name="filter_night_green">Night green</string>
+    <string name="filter_night_green_hint">Like night vision; gentle on dark-adapted eyes</string>
+    <string name="filter_inverted">Inverted mono</string>
+    <string name="filter_inverted_hint">Bright becomes dark; sometimes clearer under IR light</string>
 </resources>
