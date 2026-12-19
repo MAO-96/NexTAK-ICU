@@ -17,13 +17,13 @@ class CertImportTest {
     }
 
     @Test(expected = CertImport.NeedsPassword::class)
-    fun p12AsksForPassword() { CertImport.parse(res("trust.p12")) }
+    fun p12AsksForPassword() { CertImport.parse(res("trust-p12.bin")) }
 
     @Test(expected = CertImport.WrongPassword::class)
-    fun p12WrongPassword() { CertImport.parse(res("trust.p12"), "nope".toCharArray()) }
+    fun p12WrongPassword() { CertImport.parse(res("trust-p12.bin"), "nope".toCharArray()) }
 
     @Test fun p12WithPassword() {
-        assertEquals("CN=Test CA", CertImport.parse(res("trust.p12"), "secret".toCharArray()).single().subjectX500Principal.name)
+        assertEquals("CN=Test CA", CertImport.parse(res("trust-p12.bin"), "secret".toCharArray()).single().subjectX500Principal.name)
     }
 
     @Test(expected = CertImport.NoCertificates::class)
