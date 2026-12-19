@@ -1,11 +1,13 @@
 package io.github.mao96.pushstreamer
 
+import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.location.Location
 import android.os.Build
 import android.os.Environment
+import android.os.storage.StorageManager
 import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
 import java.io.File
@@ -40,6 +42,22 @@ object MediaSaver {
     /** Where to record before moving into the gallery. */
     fun newRecordingFile(context: Context): File =
         File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES), "ICU_${stamp()}.mp4").also { it.parentFile?.mkdirs() }
+
+    /** Bytes a recording may still use, counting cache the system can clear for it. */
+    @SuppressLint("UsableSpace") // only the fallback when the allocatable query fails
+    fun freeBytes(context: Context): Long {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir
+        val sm = context.getSystemService(StorageManager::class.java)
+        return runCatching { sm.getAllocatableBytes(sm.getUuidForPath(dir)) }.getOrElse { dir.usableSpace }
+    }
+
+    /**
+     * True while a recording of [fileBytes] can keep growing with [freeBytes] left: it must still
+     * fit a second time (it is copied into the gallery when it stops) plus a safety margin.
+     */
+    fun roomToKeepRecording(fileBytes: Long, freeBytes: Long): Boolean = freeBytes > fileBytes + MIN_FREE_BYTES
+
+    const val MIN_FREE_BYTES = 500L * 1024 * 1024
 
     fun moveRecordingToGallery(context: Context, file: File): Boolean = runCatching {
         val values = ContentValues().apply {

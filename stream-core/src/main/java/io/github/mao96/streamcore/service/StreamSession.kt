@@ -13,7 +13,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import android.media.projection.MediaProjection
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.usb.UsbManager
+import android.os.BatteryManager
 import android.os.Build
+import io.github.mao96.streamcore.power.PowerPolicy
 import android.os.PowerManager
 import android.view.SurfaceView
 import com.pedro.common.StreamingStatsReport
@@ -61,6 +67,7 @@ class StreamSession(
     // Declared before anything that runs prepareEncoders() or maxBitrate() during construction.
     private var videoFormat = settings.videoFormat
     private var audioFormat = settings.audioFormat
+    private val power = PowerPolicy()
 
     private val bitrateAdapter = BitrateAdapter { bitrate ->
         stream.setVideoBitrateOnFly(bitrate)
@@ -69,16 +76,32 @@ class StreamSession(
 
     private val thermalListener = PowerManager.OnThermalStatusChangedListener { s -> onThermal(s) }
 
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) = onBattery(i)
+    }
+
+    /** Pulled-out USB camera: go back to the phone camera so the stream keeps a picture. */
+    private val usbDetachReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (input != VideoInput.USB) return
+            useCamera()
+            _status.update { it.copy(usbFellBack = true, log = (it.log + "USB: unplugged, back to phone camera").takeLast(50)) }
+        }
+    }
+
     init {
         prepareEncoders()
         if (settings.frontCamera) camera()?.switchCamera()
         if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.addThermalStatusListener(thermalListener)
+        // ACTION_BATTERY_CHANGED is a protected system broadcast; sticky, so the current level arrives at once.
+        appContext.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { onBattery(it) }
+        appContext.registerReceiver(usbDetachReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED))
     }
 
     private fun camera() = stream.videoSource as? Camera2Source
     private fun bitrateFor(q: io.github.mao96.streamcore.config.QualityPreset) =
         if (videoFormat == VideoFormat.H265) q.videoBitrate * 2 / 3 else q.videoBitrate
-    private fun maxBitrate() = bitrateFor(if (thermalThrottled) settings.quality.lower() else settings.quality)
+    private fun maxBitrate() = bitrateFor(if (thermalThrottled || power.lowBattery) settings.quality.lower() else settings.quality)
 
     /**
      * Prepares the encoders at the wanted size and frame rate, stepping down (4K → 1080p → …,
@@ -172,6 +195,7 @@ class StreamSession(
         if (input == VideoInput.USB) return
         stream.changeVideoSource(CameraUvcSource())
         releaseProjection(); input = VideoInput.USB
+        _status.update { it.copy(usbFellBack = false) }
     }
 
     /** Screen capture; [mediaProjection] comes from the consent dialog in the host activity. */
@@ -287,6 +311,8 @@ class StreamSession(
         stopRecording()
         stop()
         if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermalListener)
+        runCatching { appContext.unregisterReceiver(batteryReceiver) }
+        runCatching { appContext.unregisterReceiver(usbDetachReceiver) }
         stream.release()
         releaseProjection()
     }
@@ -295,9 +321,24 @@ class StreamSession(
         val hot = status >= PowerManager.THERMAL_STATUS_SEVERE
         if (hot == thermalThrottled) return
         thermalThrottled = hot
-        bitrateAdapter.setMaxBitrate(maxBitrate())
-        if (hot) stream.setVideoBitrateOnFly(maxBitrate())
+        applyQualityCap()
         _status.update { it.copy(thermalThrottled = hot) }
+    }
+
+    private fun onBattery(i: Intent) {
+        val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        val percent = if (level >= 0 && scale > 0) level * 100 / scale else null
+        val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        val temp = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE }?.let { it / 10f }
+        if (power.onBattery(PowerPolicy.Reading(percent, plugged, temp))) applyQualityCap()
+        _status.update { it.copy(batteryPercent = percent, charging = plugged, batteryTempC = temp, lowBatteryThrottled = power.lowBattery) }
+    }
+
+    /** Re-applies the bitrate ceiling after the heat or battery state changed. */
+    private fun applyQualityCap() {
+        bitrateAdapter.setMaxBitrate(maxBitrate())
+        if (thermalThrottled || power.lowBattery) runCatching { stream.setVideoBitrateOnFly(maxBitrate()) }
     }
 
     private companion object { const val HOLDER_OVERLAY = "overlay" }

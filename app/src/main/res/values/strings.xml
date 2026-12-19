@@ -217,4 +217,13 @@
     <string name="help_mute">靜音：只關掉聲音，畫面繼續推。</string>
     <string name="help_status">最上面的狀態：綠色＝順利、黃色＝網路差自動降畫質、紅色＝斷線自動重連。點它看詳細。</string>
     <string name="help_gestures">在畫面上：兩指縮放、點一下對焦、長按鎖定曝光。</string>
+    <string name="low_battery">電量低，已降畫質</string>
+    <string name="detail_battery">電量 %1$d%%</string>
+    <string name="charging">充電中</string>
+    <string name="share_diagnostics">分享診斷資訊</string>
+    <string name="share_diagnostics_hint">出問題時傳給協助的人；不含金鑰與密碼</string>
+    <string name="usb_switched">已切到 USB 攝影機／擷取卡</string>
+    <string name="usb_fell_back">USB 設備已拔除，改用手機相機</string>
+    <string name="record_no_space">手機空間不足，無法錄影（至少要留 500 MB）</string>
+    <string name="record_stopped_space">手機空間快滿了，已自動停止錄影並存到相簿</string>
 </resources>

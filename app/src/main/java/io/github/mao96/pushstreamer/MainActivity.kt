@@ -7,6 +7,7 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.media.projection.MediaProjectionManager
+import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -83,6 +84,8 @@ class MainActivity : AppCompatActivity() {
         service?.currentSession?.position?.restart()
     }
     private var recordingFile: File? = null
+    private var usbPending = false
+    private var usbFellBackShown = false
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { prepareIfIdle(force = true) }
 
@@ -95,6 +98,7 @@ class MainActivity : AppCompatActivity() {
             }
             prepareIfIdle()
             maybeAutoStart()
+            maybeUseUsb()
             if (!prefs.helpShown && (prefs.localMode || ProfileRepository(this@MainActivity).load() != null)) showHelp()
             lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { s.relayStatus.collect { renderRelays(it) } } }
         }
@@ -161,6 +165,7 @@ class MainActivity : AppCompatActivity() {
         b.dimCover.setOnTouchListener { v, e -> wake.onTouchEvent(e); if (e.action == MotionEvent.ACTION_UP) v.performClick(); true }
         applyNight()
         autoStartPending = intent?.getBooleanExtra(EXTRA_AUTO_START, false) == true && savedInstanceState == null
+        usbPending = intent?.action == UsbManager.ACTION_USB_DEVICE_ATTACHED && savedInstanceState == null
         b.relayPill.setOnClickListener { startActivity(Intent(this, RelayActivity::class.java)) }
         b.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         b.statusPill.setOnClickListener { showDetails() }
@@ -180,6 +185,21 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_AUTO_START, false)) { autoStartPending = true; maybeAutoStart() }
+        if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) { usbPending = true; maybeUseUsb() }
+    }
+
+    /**
+     * Opened because a USB camera or capture card was plugged in (the user picked this app in the
+     * system prompt, which also grants USB access): switch the picture to it right away.
+     */
+    private fun maybeUseUsb() {
+        if (!usbPending) return
+        val session = service?.currentSession ?: return
+        usbPending = false
+        if (session.input == VideoInput.USB) return
+        session.useUsb()
+        renderSourceButton()
+        Snackbar.make(b.root, R.string.usb_switched, Snackbar.LENGTH_LONG).show()
     }
 
     /** Started from the Quick Settings tile: go live as soon as the session is ready. */
@@ -271,6 +291,7 @@ class MainActivity : AppCompatActivity() {
         b.btnLive.isActivated = live
         if (live) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         b.btnMute.visibility = if (prefs.audio) View.VISIBLE else View.GONE
+        if (st.usbFellBack != usbFellBackShown) { usbFellBackShown = st.usbFellBack; renderSourceButton() }
         b.btnMute.setIconResource(if (st.muted) R.drawable.ic_mic_off else R.drawable.ic_mic)
         b.btnMute.isChecked = st.muted
         b.btnMute.contentDescription = getString(if (st.muted) R.string.unmute else R.string.mute)
@@ -305,6 +326,8 @@ class MainActivity : AppCompatActivity() {
         val warnings = buildList {
             if (live && (st.candidate?.showUnencryptedWarning == true || st.localUrl != null)) add(getString(R.string.unencrypted))
             if (st.thermalThrottled) add(getString(R.string.hot))
+            if (live && st.lowBatteryThrottled) add(getString(R.string.low_battery))
+            if (live && st.usbFellBack) add(getString(R.string.usb_fell_back))
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
         b.warningPill.text = warnings.joinToString(" · ")
@@ -358,8 +381,12 @@ class MainActivity : AppCompatActivity() {
     private fun toggleRecord() {
         val s = service?.currentSession ?: return
         if (s.isRecording) { s.stopRecording(); return }
+        if (!MediaSaver.roomToKeepRecording(0, MediaSaver.freeBytes(this))) {
+            Snackbar.make(b.root, R.string.record_no_space, Snackbar.LENGTH_LONG).show(); return
+        }
         val f = MediaSaver.newRecordingFile(this)
         recordingFile = f
+        watchRecordingSpace(f)
         s.startRecording(f.path) { st ->
             runOnUiThread {
                 when (st) {
@@ -382,6 +409,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
         Snackbar.make(b.root, R.string.record_started, Snackbar.LENGTH_SHORT).show()
+    }
+
+    /** Stops a recording before it fills the phone, keeping room to copy it into the gallery. */
+    private fun watchRecordingSpace(file: File) {
+        lifecycleScope.launch {
+            while (recordingFile == file) {
+                delay(10_000)
+                val s = service?.currentSession ?: break
+                if (!s.isRecording || recordingFile != file) break
+                val free = withContext(Dispatchers.IO) { MediaSaver.freeBytes(this@MainActivity) }
+                if (!MediaSaver.roomToKeepRecording(file.length(), free)) {
+                    s.stopRecording()
+                    Snackbar.make(b.root, R.string.record_stopped_space, Snackbar.LENGTH_LONG).show()
+                    break
+                }
+            }
+        }
     }
 
     /** One row of a bottom-sheet menu: a title, an optional plain-language hint, and a tick when selected. */
@@ -430,6 +474,7 @@ class MainActivity : AppCompatActivity() {
             SheetOption(getString(R.string.source_relay), getString(R.string.source_relay_hint)) { startActivity(Intent(this, RelayActivity::class.java)) },
             SheetOption(getString(R.string.source_guide), getString(R.string.source_guide_hint)) { startActivity(Intent(this, GuideActivity::class.java)) },
             SheetOption(getString(R.string.help), getString(R.string.help_hint)) { showHelp() },
+            SheetOption(getString(R.string.share_diagnostics), getString(R.string.share_diagnostics_hint)) { shareDiagnostics() },
         ))
     }
 
@@ -482,11 +527,49 @@ class MainActivity : AppCompatActivity() {
             listOfNotNull(st.videoSize, st.codecs).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { appendLine(getString(R.string.detail_format, it)) }
             appendLine(getString(R.string.detail_congestion, st.congestionPercent, st.droppedVideoFrames))
             st.connectedSinceMs?.let { appendLine(getString(R.string.detail_uptime, fmtDuration(System.currentTimeMillis() - it))) }
+            powerLine(st)?.let { appendLine(it) }
             appendLine()
             appendLine(getString(R.string.detail_log))
             if (st.log.isEmpty()) appendLine(getString(R.string.detail_none)) else st.log.takeLast(8).forEach { appendLine("• $it") }
         }
-        MaterialAlertDialogBuilder(this).setTitle(R.string.detail_title).setMessage(msg).setPositiveButton(R.string.ok, null).show()
+        MaterialAlertDialogBuilder(this).setTitle(R.string.detail_title).setMessage(msg).setPositiveButton(R.string.ok, null)
+            .setNeutralButton(R.string.share_diagnostics) { _, _ -> shareDiagnostics() }.show()
+    }
+
+    /** "Battery 62% · charging · 38 °C", or null when the phone reports nothing. */
+    private fun powerLine(st: StreamStatus): String? {
+        val parts = listOfNotNull(
+            st.batteryPercent?.let { getString(R.string.detail_battery, it) },
+            getString(R.string.charging).takeIf { st.charging },
+            st.batteryTempC?.let { "%.0f °C".format(it) },
+        )
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+
+    /**
+     * Shares a plain-text report for troubleshooting: versions, settings and recent failures.
+     * Never includes stream keys or passwords (failures are already redacted when recorded).
+     */
+    private fun shareDiagnostics() {
+        val st = service?.status?.value ?: StreamStatus()
+        val text = buildString {
+            appendLine("NexTAK ICU ${BuildConfig.VERSION_NAME}")
+            appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("state=${st.state} health=${st.health}")
+            st.candidate?.let { appendLine("route=${it.protocol.name} ${it.host}") }
+            if (st.localUrl != null) appendLine("route=LAN udp")
+            appendLine("mode=${if (prefs.localMode) "lan" else "server"} protocol=${prefs.lockedProtocol?.name ?: "auto"} srtLatency=${prefs.srtLatencyMs}ms")
+            appendLine("video=${st.videoSize ?: "${prefs.quality.height}p${prefs.fps}"} codecs=${st.codecs ?: "-"} audio=${prefs.audio}")
+            appendLine("bitrate=${st.bitrateBps} target=${st.targetBitrateBps} congestion=%.0f%% dropped=${st.droppedVideoFrames}".format(st.congestionPercent))
+            appendLine("thermal=${st.thermalThrottled} lowBattery=${st.lowBatteryThrottled} battery=${st.batteryPercent ?: "-"} charging=${st.charging} temp=${st.batteryTempC ?: "-"}")
+            appendLine("relays=${service?.runningRelays()?.size ?: 0}")
+            appendLine("failures:")
+            if (st.log.isEmpty()) appendLine("  (none)") else st.log.forEach { appendLine("  $it") }
+        }
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "NexTAK ICU diagnostics")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, getString(R.string.share_diagnostics)))
     }
 
     private fun uptime(st: StreamStatus) = st.connectedSinceMs?.let { " · " + fmtDuration(System.currentTimeMillis() - it) } ?: ""
