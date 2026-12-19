@@ -16,6 +16,8 @@ data class StreamSettings(
     val localOutput: LocalOutput? = null,
     /** Callsign for CoT reports to ATAK on the LAN; null turns them off. */
     val cotCallsign: String? = null,
+    /** Callsign for CoT reports to the imported TAK Server (optional feature); null turns them off. */
+    val takCallsign: String? = null,
     val videoFormat: VideoFormat = VideoFormat.H264,
     val audioFormat: AudioFormat = AudioFormat.AAC,
     /** Video bitrate ceiling typed by the user, kbps; null = from [quality]. */

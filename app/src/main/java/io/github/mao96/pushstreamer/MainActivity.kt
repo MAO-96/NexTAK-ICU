@@ -37,6 +37,7 @@ import io.github.mao96.streamcore.service.StreamService
 import io.github.mao96.streamcore.service.StreamStatus
 import io.github.mao96.streamcore.service.StreamStatus.State
 import io.github.mao96.streamcore.service.VideoInput
+import io.github.mao96.streamcore.cot.TakServerSender
 import io.github.mao96.streamcore.service.VideoFilter
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import android.widget.LinearLayout
@@ -273,7 +274,7 @@ class MainActivity : AppCompatActivity() {
     private fun toggleLive() {
         val s = service ?: return
         if (ProfileRepository(this).load() == null && !prefs.localMode) { openImport(); return }
-        if (prefs.cot) ensureLocationPermission()
+        if (prefs.cot || prefs.takCot) ensureLocationPermission()
         if (!hasCorePermissions()) { permLauncher.launch(permissions); return }
         if (isLive(s.status.value)) {
             s.stopStreaming()
@@ -552,6 +553,13 @@ class MainActivity : AppCompatActivity() {
             appendLine(getString(R.string.detail_congestion, st.congestionPercent, st.droppedVideoFrames))
             st.connectedSinceMs?.let { appendLine(getString(R.string.detail_uptime, fmtDuration(System.currentTimeMillis() - it))) }
             powerLine(st)?.let { appendLine(it) }
+            service?.takState?.value?.let { t ->
+                appendLine(getString(R.string.detail_tak, when (t) {
+                    is TakServerSender.State.Connecting -> getString(R.string.tak_state_connecting)
+                    is TakServerSender.State.Connected -> getString(R.string.tak_state_connected)
+                    is TakServerSender.State.Failed -> getString(R.string.tak_state_failed, t.reason, t.retryInS)
+                }))
+            }
             appendLine()
             appendLine(getString(R.string.detail_log))
             if (st.log.isEmpty()) appendLine(getString(R.string.detail_none)) else st.log.takeLast(8).forEach { appendLine("• $it") }
