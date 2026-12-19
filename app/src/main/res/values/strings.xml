@@ -263,4 +263,20 @@
     <string name="filter_night_green_hint">像夜視鏡，暗處看螢幕不刺眼</string>
     <string name="filter_inverted">反白黑白</string>
     <string name="filter_inverted_hint">亮的變暗，紅外線照明下有時更清楚</string>
+    <string name="tak_title">TAK Server（選用）</string>
+    <string name="tak_cot">也送 CoT 到 TAK Server（不在同一個區網也看得到我）</string>
+    <string name="tak_none">未設定。匯入伺服器給的資料包 .zip 或用戶端 .p12 後才能開。不用的話不影響推流與區網 CoT。</string>
+    <string name="tak_summary">伺服器：%1$s\n用戶端憑證：%2$s\n密碼存在手機金鑰庫，不會上傳</string>
+    <string name="tak_import">匯入資料包或 P12</string>
+    <string name="tak_remove">移除</string>
+    <string name="tak_failed">讀不到；請選 TAK 資料包 .zip 或用戶端 .p12</string>
+    <string name="tak_no_key">這個 .p12 沒有用戶端金鑰（可能是 truststore，請改用「匯入 CA 憑證」）</string>
+    <string name="tak_client_password">輸入用戶端 .p12 的密碼</string>
+    <string name="tak_host">TAK Server 位址</string>
+    <string name="tak_host_hint">主機名稱或 IP，可加連接埠，例如 tak.example.com:8089</string>
+    <string name="tak_saved">TAK Server 已設定，下次開始推流時連線</string>
+    <string name="tak_state_connecting">連線中</string>
+    <string name="tak_state_connected">已連線</string>
+    <string name="tak_state_failed">失敗：%1$s（%2$d 秒後重試）</string>
+    <string name="detail_tak">TAK Server：%1$s</string>
 </resources>

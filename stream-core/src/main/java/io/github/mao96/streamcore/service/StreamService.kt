@@ -22,6 +22,10 @@ import io.github.mao96.streamcore.secure.TrustRepository
 import io.github.mao96.streamcore.config.ServerProfile
 import io.github.mao96.streamcore.cot.CotBroadcaster
 import io.github.mao96.streamcore.cot.CotEvent
+import io.github.mao96.streamcore.cot.TakPackage
+import io.github.mao96.streamcore.cot.TakServerRepository
+import io.github.mao96.streamcore.cot.TakServerSender
+import io.github.mao96.streamcore.secure.CertImport
 import io.github.mao96.streamcore.config.StreamName
 import io.github.mao96.streamcore.relay.RelayRepository
 import io.github.mao96.streamcore.relay.RelaySession
@@ -56,6 +60,7 @@ class StreamService : LifecycleService() {
     private var foregroundTypes = 0
     private var settings: StreamSettings? = null
     private var cot: CotBroadcaster? = null
+    private var tak: TakServerSender? = null
 
     private val _status = MutableStateFlow(StreamStatus())
     /** Status of the main (camera / USB / screen) stream. */
@@ -116,17 +121,19 @@ class StreamService : LifecycleService() {
     // ---- CoT to ATAK on the LAN ----
 
     private fun startCot() {
-        val call = settings?.cotCallsign?.takeIf { it.isNotBlank() } ?: return
+        val lanCall = settings?.cotCallsign?.takeIf { it.isNotBlank() }
+        val takCall = settings?.takCallsign?.takeIf { it.isNotBlank() }
+        if (lanCall == null && takCall == null) return
         val s = session ?: return
         s.position.start(HOLDER_COT)
         val uid = cotUid()
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
-        cot = CotBroadcaster(this, lifecycleScope) {
-            val cur = session ?: return@CotBroadcaster null
+        fun report(call: String, videoUrl: String?): CotBroadcaster.Report? {
+            val cur = session ?: return null
             val loc = cur.position.location
             val fov = cur.cameraFovDeg()
             val bearing = cur.cameraBearingDeg()
-            CotBroadcaster.Report(
+            return CotBroadcaster.Report(
                 uid = uid, callsign = call,
                 position = loc?.let {
                     CotEvent.Position(
@@ -138,14 +145,45 @@ class StreamService : LifecycleService() {
                     )
                 },
                 sensor = if (fov != null && bearing != null) CotEvent.Sensor(bearing, fov.first, fov.second) else null,
-                videoUrl = settings?.localOutput?.url,
+                videoUrl = videoUrl,
                 appVersion = version,
             )
-        }.also { it.start() }
+        }
+        if (lanCall != null) cot = CotBroadcaster(this, lifecycleScope) { report(lanCall, settings?.localOutput?.url) }.also { it.start() }
+        if (takCall != null) startTak { report(takCall, null) }
     }
+
+    // ---- CoT to a TAK Server (optional; needs an imported client certificate) ----
+
+    private val _takState = MutableStateFlow<TakServerSender.State?>(null)
+    /** Null when the TAK Server connection is off or not set up. */
+    val takState: StateFlow<TakServerSender.State?> = _takState.asStateFlow()
+    private var takStateJob: Job? = null
+
+    private fun startTak(report: () -> CotBroadcaster.Report?) {
+        val cfg = TakServerRepository(this).load() ?: return
+        val identity = runCatching { TakPackage.identity(cfg.p12, cfg.password) }.getOrElse {
+            _takState.value = TakServerSender.State.Failed(it.message ?: "certificate", 0); return
+        }
+        val trust = TrustRepository(this).trustManager() ?: CertImport.trustManager(emptyList())
+        tak = TakServerSender(lifecycleScope, cfg.host, cfg.port, identity.keyManagers, trust) {
+            val r = report() ?: return@TakServerSender null
+            val pos = r.position ?: return@TakServerSender null
+            CotEvent.sa(
+                uid = r.uid, callsign = r.callsign, position = pos, nowMs = System.currentTimeMillis(),
+                staleSeconds = 30, batteryPercent = batteryPercent(), sensor = r.sensor, videoUrl = null, appVersion = r.appVersion,
+            )
+        }.also { t -> t.start(); takStateJob = lifecycleScope.launch { t.state.collect { _takState.value = it } } }
+    }
+
+    private fun batteryPercent(): Int? = getSystemService(android.os.BatteryManager::class.java)
+        ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
 
     private fun stopCot() {
         cot?.stop(); cot = null
+        tak?.stop(); tak = null
+        takStateJob?.cancel(); takStateJob = null
+        _takState.value = null
         session?.position?.stop(HOLDER_COT)
     }
 

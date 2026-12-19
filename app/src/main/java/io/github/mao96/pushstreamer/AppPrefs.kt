@@ -44,6 +44,10 @@ class AppPrefs(context: Context) {
     var cot: Boolean
         get() = p.getBoolean("cot", false)
         set(v) = p.edit { putBoolean("cot", v) }
+    /** Optional: also send CoT to the TAK Server whose client certificate was imported. */
+    var takCot: Boolean
+        get() = p.getBoolean("tak_cot", false)
+        set(v) = p.edit { putBoolean("tak_cot", v) }
     var localMode: Boolean
         get() = p.getBoolean("local_mode", false)
         set(v) = p.edit { putBoolean("local_mode", v) }
@@ -94,6 +98,7 @@ class AppPrefs(context: Context) {
         lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, frontCamera = frontCamera, fps = fps,
         localOutput = if (localMode) LocalOutput.parse(localAddr) else null,
         cotCallsign = if (cot) callsign else null,
+        takCallsign = if (takCot) callsign else null,
         videoFormat = videoFormat, audioFormat = audioFormat,
         videoBitrateKbps = videoBitrateKbps, audioBitrateKbps = audioBitrateKbps,
     )

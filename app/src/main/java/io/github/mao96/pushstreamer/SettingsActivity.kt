@@ -4,6 +4,8 @@ import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import io.github.mao96.streamcore.secure.CertImport
+import io.github.mao96.streamcore.cot.TakPackage
+import io.github.mao96.streamcore.cot.TakServerRepository
 import io.github.mao96.streamcore.secure.TrustRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -151,6 +153,88 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    // ---- TAK Server (optional) ----
+
+    private val pickTak = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val bytes = runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+        if (bytes == null) { toast(R.string.tak_failed); return@registerForActivityResult }
+        if (TakPackage.isZip(bytes)) importTakZip(bytes) else askText(R.string.tak_client_password, R.string.trust_p12_hint, password = true) { pw ->
+            finishTak(bytes, pw, null, null)
+        }
+    }
+
+    /** A TAK data package: server address, passwords and both .p12 files in one zip. */
+    private fun importTakZip(bytes: ByteArray) {
+        val c = runCatching { TakPackage.parseZip(bytes) }.getOrNull()
+        val client = c?.clientP12
+        if (c == null || client == null) { toast(R.string.tak_failed); return }
+        c.trustP12?.let { t ->
+            val certs = c.trustPassword?.let { pw -> runCatching { CertImport.parse(t, pw.toCharArray()) }.getOrNull() }
+            if (certs != null) TrustRepository(this).add(certs)
+            else importCertThen(t) { }
+        }
+        val pw = c.clientPassword
+        if (pw != null) finishTak(client, pw, c.host, c.port)
+        else askText(R.string.tak_client_password, R.string.trust_p12_hint, password = true) { finishTak(client, it, c.host, c.port) }
+    }
+
+    /** Checks the client certificate, asks for the server if the file did not name it, and saves. */
+    private fun finishTak(p12: ByteArray, password: String, host: String?, port: Int?) {
+        val id = try {
+            TakPackage.identity(p12, password)
+        } catch (e: TakPackage.WrongPassword) {
+            askText(R.string.trust_p12_wrong, R.string.trust_p12_hint, password = true) { finishTak(p12, it, host, port) }; return
+        } catch (e: Exception) {
+            toast(R.string.tak_no_key); return
+        }
+        if (host == null) {
+            askText(R.string.tak_host, R.string.tak_host_hint, password = false) { t ->
+                val h = t.trim().substringBefore(':')
+                val pt = t.trim().substringAfter(':', "").toIntOrNull() ?: TakPackage.DEFAULT_PORT
+                if (h.isBlank()) toast(R.string.tak_failed) else finishTak(p12, password, h, pt)
+            }
+            return
+        }
+        TakServerRepository(this).save(TakServerRepository.Config(host, port ?: TakPackage.DEFAULT_PORT, p12, password, id.subject))
+        prefs.takCot = true
+        showTak()
+        toast(R.string.tak_saved)
+    }
+
+    private fun showTak() {
+        val cfg = TakServerRepository(this).load()
+        b.takCot.setOnCheckedChangeListener(null)
+        b.takCot.isEnabled = cfg != null
+        b.takCot.isChecked = cfg != null && prefs.takCot
+        b.takCot.setOnCheckedChangeListener { _, v -> prefs.takCot = v }
+        b.takSummary.text = if (cfg == null) getString(R.string.tak_none) else getString(R.string.tak_summary, "${cfg.host}:${cfg.port}", cfg.subject)
+        b.btnTakRemove.isEnabled = cfg != null
+    }
+
+    /** One-field dialog. */
+    private fun askText(title: Int, hint: Int, password: Boolean, done: (String) -> Unit) {
+        val input = com.google.android.material.textfield.TextInputEditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                if (password) android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD else android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            val pad = (24 * resources.displayMetrics.density).toInt(); setPadding(pad, 0, pad, 0); addView(input)
+        }
+        MaterialAlertDialogBuilder(this).setTitle(title).setMessage(hint).setView(box)
+            .setPositiveButton(R.string.ok) { _, _ -> done(input.text?.toString().orEmpty()) }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    /** Imports a truststore whose password the package did not include, asking for it. */
+    private fun importCertThen(bytes: ByteArray, then: () -> Unit) {
+        askText(R.string.trust_p12_password, R.string.trust_p12_hint, password = true) { pw ->
+            runCatching { CertImport.parse(bytes, pw.toCharArray()) }.getOrNull()?.let { TrustRepository(this).add(it); showTrust() }
+                ?: toast(R.string.trust_failed)
+            then()
+        }
+    }
+
     private val pickCert = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         val bytes = runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
@@ -218,6 +302,9 @@ class SettingsActivity : AppCompatActivity() {
         val p = ProfileRepository(this).load()
         b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else ServerSummary.text(this, p)
         showTrust()
+        showTak()
+        b.btnTakImport.setOnClickListener { pickTak.launch(arrayOf("*/*")) }
+        b.btnTakRemove.setOnClickListener { TakServerRepository(this).clear(); prefs.takCot = false; showTak() }
         b.btnTrustImport.setOnClickListener { pickCert.launch(arrayOf("*/*")) }
         b.btnTrustTest.setOnClickListener { testTls() }
         b.btnTrustClear.setOnClickListener { TrustRepository(this).clear(); showTrust() }

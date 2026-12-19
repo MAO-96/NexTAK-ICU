@@ -263,4 +263,20 @@
     <string name="filter_night_green_hint">Like night vision; gentle on dark-adapted eyes</string>
     <string name="filter_inverted">Inverted mono</string>
     <string name="filter_inverted_hint">Bright becomes dark; sometimes clearer under IR light</string>
+    <string name="tak_title">TAK Server (optional)</string>
+    <string name="tak_cot">Also send CoT to the TAK Server (seen beyond the local network)</string>
+    <string name="tak_none">Not set up. Import the data package .zip or client .p12 from your server to turn it on. Streaming and LAN CoT work without it.</string>
+    <string name="tak_summary">Server: %1$s\nClient certificate: %2$s\nPassword kept in the phone\'s keystore, never uploaded</string>
+    <string name="tak_import">Import package or P12</string>
+    <string name="tak_remove">Remove</string>
+    <string name="tak_failed">Could not read it; pick a TAK data package .zip or a client .p12</string>
+    <string name="tak_no_key">This .p12 has no client key (a truststore? use Import CA certificate)</string>
+    <string name="tak_client_password">Password for the client .p12</string>
+    <string name="tak_host">TAK Server address</string>
+    <string name="tak_host_hint">Host name or IP, optionally with port, e.g. tak.example.com:8089</string>
+    <string name="tak_saved">TAK Server set up; it connects next time you go live</string>
+    <string name="tak_state_connecting">connecting</string>
+    <string name="tak_state_connected">connected</string>
+    <string name="tak_state_failed">failed: %1$s (retry in %2$d s)</string>
+    <string name="detail_tak">TAK Server: %1$s</string>
 </resources>
