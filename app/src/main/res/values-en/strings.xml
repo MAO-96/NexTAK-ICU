@@ -223,4 +223,6 @@
     <string name="share_diagnostics_hint">Send to whoever helps you; no keys or passwords</string>
     <string name="usb_switched">Switched to the USB camera / capture card</string>
     <string name="usb_fell_back">USB device unplugged: using phone camera</string>
+    <string name="record_no_space">Not enough storage to record (keep at least 500 MB free)</string>
+    <string name="record_stopped_space">Storage almost full: recording stopped and saved</string>
 </resources>

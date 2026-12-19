@@ -381,8 +381,12 @@ class MainActivity : AppCompatActivity() {
     private fun toggleRecord() {
         val s = service?.currentSession ?: return
         if (s.isRecording) { s.stopRecording(); return }
+        if (!MediaSaver.roomToKeepRecording(0, MediaSaver.freeBytes(this))) {
+            Snackbar.make(b.root, R.string.record_no_space, Snackbar.LENGTH_LONG).show(); return
+        }
         val f = MediaSaver.newRecordingFile(this)
         recordingFile = f
+        watchRecordingSpace(f)
         s.startRecording(f.path) { st ->
             runOnUiThread {
                 when (st) {
@@ -405,6 +409,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
         Snackbar.make(b.root, R.string.record_started, Snackbar.LENGTH_SHORT).show()
+    }
+
+    /** Stops a recording before it fills the phone, keeping room to copy it into the gallery. */
+    private fun watchRecordingSpace(file: File) {
+        lifecycleScope.launch {
+            while (recordingFile == file) {
+                delay(10_000)
+                val s = service?.currentSession ?: break
+                if (!s.isRecording || recordingFile != file) break
+                val free = withContext(Dispatchers.IO) { MediaSaver.freeBytes(this@MainActivity) }
+                if (!MediaSaver.roomToKeepRecording(file.length(), free)) {
+                    s.stopRecording()
+                    Snackbar.make(b.root, R.string.record_stopped_space, Snackbar.LENGTH_LONG).show()
+                    break
+                }
+            }
+        }
     }
 
     /** One row of a bottom-sheet menu: a title, an optional plain-language hint, and a tick when selected. */
