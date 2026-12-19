@@ -1,17 +1,23 @@
+<!-- Shutter-style control: hairline ring; idle = brick disc, live = small square (stop). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_activated="true">
         <layer-list>
-            <item><shape android:shape="oval"><solid android:color="#FFFFFFFF"/></shape></item>
-            <item android:top="6dp" android:bottom="6dp" android:left="6dp" android:right="6dp">
-                <shape android:shape="oval"><solid android:color="@color/live_red"/></shape></item>
-            <item android:top="30dp" android:bottom="30dp" android:left="30dp" android:right="30dp">
-                <shape android:shape="rectangle"><corners android:radius="4dp"/><solid android:color="#FFFFFFFF"/></shape></item>
+            <item><shape android:shape="oval"><solid android:color="#990B0D0C"/><stroke android:width="3dp" android:color="@color/live_red"/></shape></item>
+            <item android:top="27dp" android:bottom="27dp" android:left="27dp" android:right="27dp">
+                <shape android:shape="rectangle"><corners android:radius="5dp"/><solid android:color="@color/live_red"/></shape></item>
+        </layer-list>
+    </item>
+    <item android:state_pressed="true">
+        <layer-list>
+            <item><shape android:shape="oval"><solid android:color="#990B0D0C"/><stroke android:width="3dp" android:color="@color/hud_fg"/></shape></item>
+            <item android:top="12dp" android:bottom="12dp" android:left="12dp" android:right="12dp">
+                <shape android:shape="oval"><solid android:color="#FFA8392F"/></shape></item>
         </layer-list>
     </item>
     <item>
         <layer-list>
-            <item><shape android:shape="oval"><solid android:color="#FFFFFFFF"/></shape></item>
-            <item android:top="6dp" android:bottom="6dp" android:left="6dp" android:right="6dp">
+            <item><shape android:shape="oval"><solid android:color="#990B0D0C"/><stroke android:width="3dp" android:color="@color/hud_fg"/></shape></item>
+            <item android:top="10dp" android:bottom="10dp" android:left="10dp" android:right="10dp">
                 <shape android:shape="oval"><solid android:color="@color/live_red"/></shape></item>
         </layer-list>
     </item>

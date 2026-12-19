@@ -43,6 +43,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.annotation.ColorRes
+import androidx.appcompat.content.res.AppCompatResources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
@@ -257,6 +259,8 @@ class MainActivity : AppCompatActivity() {
         val s = service ?: return
         val configured = ProfileRepository(this).load() != null || prefs.localMode
         b.onboardCard.visibility = if (configured) View.GONE else View.VISIBLE
+        b.reticle.visibility = if (configured) View.VISIBLE else View.GONE
+        b.sideBar.visibility = b.reticle.visibility
         if (!configured || !hasCorePermissions()) return
         if (isLive(s.status.value)) { attachPreview(); applyOverlay(); return }
         if (force || s.currentSession == null) {
@@ -323,7 +327,7 @@ class MainActivity : AppCompatActivity() {
             StreamStatus.Health.BAD -> R.color.health_bad
             StreamStatus.Health.IDLE -> R.color.health_idle
         }
-        b.statusPill.backgroundTintList = ColorStateList.valueOf(getColor(color))
+        dot(b.statusPill, color)
 
         val warnings = buildList {
             if (live && (st.candidate?.showUnencryptedWarning == true || st.localUrl != null)) add(getString(R.string.unencrypted))
@@ -333,7 +337,7 @@ class MainActivity : AppCompatActivity() {
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
         b.warningPill.text = warnings.joinToString(" · ")
-        b.warningPill.backgroundTintList = ColorStateList.valueOf(getColor(R.color.health_degraded))
+        dot(b.warningPill, R.color.health_degraded)
 
         if (st.state == State.AUTH_FAILED) b.statusPill.setOnClickListener { openImport() }
         else b.statusPill.setOnClickListener { showDetails() }
@@ -539,7 +543,15 @@ class MainActivity : AppCompatActivity() {
         b.relayPill.visibility = if (total == 0) View.GONE else View.VISIBLE
         val live = map.values.count { it.state == State.STREAMING }
         b.relayPill.text = getString(R.string.relay_pill, live, total)
-        b.relayPill.backgroundTintList = ColorStateList.valueOf(getColor(if (live == total) R.color.health_good else R.color.health_degraded))
+        dot(b.relayPill, if (live == total) R.color.health_good else R.color.health_degraded)
+    }
+
+    /** Status chips stay dark glass; only a small leading dot carries the colour. */
+    private fun dot(pill: TextView, @ColorRes color: Int) {
+        val d = pill.compoundDrawablesRelative[0]
+            ?: AppCompatResources.getDrawable(this, R.drawable.status_dot)!!.mutate()
+                .also { pill.setCompoundDrawablesRelativeWithIntrinsicBounds(it, null, null, null) }
+        d.setTint(getColor(color))
     }
 
     private fun showDetails() {

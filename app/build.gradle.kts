@@ -44,6 +44,12 @@ android {
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
+// UI screenshots for design review, local only (kept out of CI to save Actions minutes):
+//   ./gradlew :app:testDebugUnitTest -Psnapshots --tests '*SnapshotTest'   → app/build/snapshots/*.png
+val snapshots = providers.gradleProperty("snapshots").isPresent
+if (snapshots) android.sourceSets["test"].java.srcDir("src/snapshotTest/java")
+android.testOptions.unitTests.isIncludeAndroidResources = snapshots
+
 dependencies {
     implementation(project(":stream-core"))
     implementation(libs.androidx.core.ktx)
@@ -54,4 +60,5 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     testImplementation(libs.junit)
     testImplementation(libs.orgjson)
+    if (snapshots) testImplementation("org.robolectric:robolectric:4.18.1")
 }
