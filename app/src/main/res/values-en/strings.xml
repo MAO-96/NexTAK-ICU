@@ -227,4 +227,22 @@
     <string name="record_stopped_space">Storage almost full: recording stopped and saved</string>
     <string name="import_summary_custom">Custom server\nAddress: %1$s\n(credentials saved, hidden)</string>
     <string name="dest_custom">custom server (%1$s · %2$s)</string>
+    <string name="trust_title">Servers with a self-signed certificate</string>
+    <string name="trust_none">Using the phone\'s built-in certificates. If your server uses a self-signed certificate, import its CA.</string>
+    <plurals name="trust_count">
+        <item quantity="one">Also trusting %1$d imported CA certificate</item>
+        <item quantity="other">Also trusting %1$d imported CA certificates</item>
+    </plurals>
+    <string name="trust_import">Import CA certificate</string>
+    <string name="trust_test">Test connection</string>
+    <string name="trust_clear">Remove imported certificates</string>
+    <string name="trust_added_title">Now trusted</string>
+    <string name="trust_failed">No certificate found; pick a .pem, .crt, .cer or .p12 file</string>
+    <string name="trust_p12_password">Password for the .p12</string>
+    <string name="trust_p12_wrong">Wrong password, try again</string>
+    <string name="trust_p12_hint">Used only to open the file and read the CA certificates. The password and any private key are not kept.</string>
+    <string name="trust_test_ok">Certificate OK</string>
+    <string name="trust_test_fail">Not trusted or unreachable</string>
+    <string name="trust_test_ok_msg">%1$s presents a trusted certificate.\nServer: %2$s</string>
+    <string name="trust_test_fail_msg">%1$s failed.\nReason: %2$s\n\nIf the server uses a self-signed certificate, import its CA (an OpenTAKServer truststore .p12 works too).</string>
 </resources>

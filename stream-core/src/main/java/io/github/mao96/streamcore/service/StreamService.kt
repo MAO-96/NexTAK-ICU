@@ -18,6 +18,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import io.github.mao96.streamcore.R
 import io.github.mao96.streamcore.config.ProfileRepository
+import io.github.mao96.streamcore.secure.TrustRepository
 import io.github.mao96.streamcore.config.ServerProfile
 import io.github.mao96.streamcore.cot.CotBroadcaster
 import io.github.mao96.streamcore.cot.CotEvent
@@ -195,7 +196,7 @@ class StreamService : LifecycleService() {
         val repo = ProfileRepository(this)
         val profile = repo.load() ?: return false
         val entry = RelayRepository(this).list().firstOrNull { it.name == name } ?: return false
-        val r = RelaySession(lifecycleScope, profile, name, entry.source, srtPassphrase = repo.srtPassphrase)
+        val r = RelaySession(lifecycleScope, profile, name, entry.source, srtPassphrase = repo.srtPassphrase, trust = TrustRepository(this).trustManager())
         relays[name] = r
         relayJobs[name] = lifecycleScope.launch {
             r.status.collectLatest { st -> _relayStatus.update { it + (name to st) }; publishLive(); refreshNotification() }

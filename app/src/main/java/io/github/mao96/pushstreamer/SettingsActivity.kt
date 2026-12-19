@@ -1,6 +1,13 @@
 package io.github.mao96.pushstreamer
 
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import io.github.mao96.streamcore.secure.CertImport
+import io.github.mao96.streamcore.secure.TrustRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -119,9 +126,76 @@ class SettingsActivity : AppCompatActivity() {
         g.setOnCheckedChangeListener { _, id -> prefs.lockedProtocol = options[id - 1000] }
     }
 
+    private val pickCert = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val bytes = runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+        if (bytes == null) { toast(R.string.trust_failed); return@registerForActivityResult }
+        importCert(bytes, null)
+    }
+
+    /** Imports CA certificates; asks for the password once if the file is a .p12 (the password is not kept). */
+    private fun importCert(bytes: ByteArray, password: CharArray?) {
+        try {
+            val certs = CertImport.parse(bytes, password)
+            TrustRepository(this).add(certs)
+            showTrust()
+            MaterialAlertDialogBuilder(this).setTitle(R.string.trust_added_title)
+                .setMessage(certs.joinToString("\n") { "• " + it.subjectX500Principal.name })
+                .setPositiveButton(R.string.trust_test) { _, _ -> testTls() }
+                .setNegativeButton(R.string.ok, null).show()
+        } catch (e: CertImport.NeedsPassword) {
+            askP12Password(bytes, R.string.trust_p12_password)
+        } catch (e: CertImport.WrongPassword) {
+            askP12Password(bytes, R.string.trust_p12_wrong)
+        } catch (e: Exception) {
+            toast(R.string.trust_failed)
+        }
+    }
+
+    private fun askP12Password(bytes: ByteArray, title: Int) {
+        val input = com.google.android.material.textfield.TextInputEditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            val pad = (24 * resources.displayMetrics.density).toInt(); setPadding(pad, 0, pad, 0); addView(input)
+        }
+        MaterialAlertDialogBuilder(this).setTitle(title).setMessage(R.string.trust_p12_hint).setView(box)
+            .setPositiveButton(R.string.ok) { _, _ -> importCert(bytes, input.text?.toString().orEmpty().toCharArray()) }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun showTrust() {
+        val n = TrustRepository(this).load().size
+        b.trustSummary.text = if (n == 0) getString(R.string.trust_none) else resources.getQuantityString(R.plurals.trust_count, n, n)
+        b.btnTrustClear.isEnabled = n > 0
+        b.btnTrustTest.isEnabled = ProfileRepository(this).load()?.let { TrustRepository.tlsTarget(it) } != null
+    }
+
+    /** Connects to the server's encrypted address with the current trust and says plainly if it is accepted. */
+    private fun testTls() {
+        val target = ProfileRepository(this).load()?.let { TrustRepository.tlsTarget(it) } ?: return
+        val tm = TrustRepository(this).trustManager() ?: CertImport.trustManager(emptyList())
+        b.btnTrustTest.isEnabled = false
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { CertImport.probe(target.first, target.second, tm) }
+            b.btnTrustTest.isEnabled = true
+            val where = "${target.first}:${target.second}"
+            MaterialAlertDialogBuilder(this@SettingsActivity)
+                .setTitle(if (r.ok) R.string.trust_test_ok else R.string.trust_test_fail)
+                .setMessage(if (r.ok) getString(R.string.trust_test_ok_msg, where, r.detail) else getString(R.string.trust_test_fail_msg, where, r.detail))
+                .setPositiveButton(R.string.ok, null).show()
+        }
+    }
+
+    private fun toast(msg: Int) = android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
+
     private fun showServer() {
         val p = ProfileRepository(this).load()
         b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else ServerSummary.text(this, p)
+        showTrust()
+        b.btnTrustImport.setOnClickListener { pickCert.launch(arrayOf("*/*")) }
+        b.btnTrustTest.setOnClickListener { testTls() }
+        b.btnTrustClear.setOnClickListener { TrustRepository(this).clear(); showTrust() }
         b.btnReimport.setOnClickListener { startActivity(Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_SCAN_NOW, true)) }
         b.btnForget.isEnabled = p != null
         b.btnForget.setOnClickListener {

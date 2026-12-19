@@ -228,4 +228,21 @@
     <string name="record_stopped_space">手機空間快滿了，已自動停止錄影並存到相簿</string>
     <string name="import_summary_custom">自訂伺服器\n位址：%1$s\n（帳號密碼已存，不顯示）</string>
     <string name="dest_custom">自訂伺服器（%1$s · %2$s）</string>
+    <string name="trust_title">自簽憑證的伺服器</string>
+    <string name="trust_none">使用手機內建的憑證（一般公開網站憑證）。伺服器用自簽憑證時，匯入它的 CA。</string>
+    <plurals name="trust_count">
+        <item quantity="other">另外信任 %1$d 個匯入的 CA 憑證</item>
+    </plurals>
+    <string name="trust_import">匯入 CA 憑證</string>
+    <string name="trust_test">測試連線</string>
+    <string name="trust_clear">移除匯入的憑證</string>
+    <string name="trust_added_title">已信任</string>
+    <string name="trust_failed">讀不到憑證；請選 .pem、.crt、.cer 或 .p12 檔</string>
+    <string name="trust_p12_password">輸入 .p12 的密碼</string>
+    <string name="trust_p12_wrong">密碼不對，再試一次</string>
+    <string name="trust_p12_hint">只用來打開檔案取出 CA 憑證，不會保存密碼，也不會匯入私鑰。</string>
+    <string name="trust_test_ok">憑證沒問題</string>
+    <string name="trust_test_fail">憑證不被信任或連不上</string>
+    <string name="trust_test_ok_msg">%1$s 的憑證可信任。\n伺服器：%2$s</string>
+    <string name="trust_test_fail_msg">%1$s 沒通過。\n原因：%2$s\n\n若伺服器用自簽憑證，請匯入它的 CA（OpenTAKServer 的 truststore .p12 也可以）。</string>
 </resources>

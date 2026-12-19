@@ -33,6 +33,8 @@ class RelaySession(
     lockedProtocol: io.github.mao96.streamcore.config.Protocol? = null,
     srtPassphrase: String? = null,
     private val srtLatencyMs: Int = 1000,
+    /** Extra CAs for servers with a private certificate (RTSPS/RTMPS), or null for system trust. */
+    private val trust: javax.net.ssl.X509TrustManager? = null,
 ) : RoutedSession(scope, profile, streamName, lockedProtocol, srtPassphrase) {
 
     private var pullJob: Job? = null
@@ -71,7 +73,7 @@ class RelaySession(
         val v = info.videoTrack ?: return
         val audio = info.audioTrack?.takeIf { source.withAudio && it.audioCodec == RtspClient.AUDIO_CODEC_AAC }
             ?.let { PushClient.AudioConfig(it.sampleRateHz, it.channels > 1) }
-        val c = PushClient(candidate.protocol, this, srtLatencyMs)
+        val c = PushClient(candidate.protocol, this, srtLatencyMs, trust)
         val sps = v.sps ?: return
         c.configure(codec, sps, v.pps, v.vps, audio)
         waitingKeyframe = true

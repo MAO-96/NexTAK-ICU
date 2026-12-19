@@ -161,6 +161,8 @@ class StreamSession(
 
     override fun openRoute(url: String, candidate: Candidate?) {
         // SRT latency: GenericStream does not expose it yet; RootEncoder's default is 1500 ms.
+        // Imported CAs (self-signed servers) are re-read on every connect so a new import applies at once.
+        io.github.mao96.streamcore.secure.TrustRepository(appContext).trustManager()?.let { stream.getStreamClient().addCertificates(it) }
         stream.startStream(url)
     }
 

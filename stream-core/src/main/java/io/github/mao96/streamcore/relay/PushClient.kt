@@ -11,9 +11,9 @@ import io.github.mao96.streamcore.config.Protocol
 import java.nio.ByteBuffer
 
 /** One protocol client from RootEncoder fed with already-encoded frames. */
-internal class PushClient(protocol: Protocol, checker: ConnectChecker, srtLatencyMs: Int) {
-    private val rtsp = if (protocol == Protocol.RTSP || protocol == Protocol.RTSPS) RtspClient(checker) else null
-    private val rtmp = if (protocol == Protocol.RTMP || protocol == Protocol.RTMPS) RtmpClient(checker) else null
+internal class PushClient(protocol: Protocol, checker: ConnectChecker, srtLatencyMs: Int, trust: javax.net.ssl.TrustManager? = null) {
+    private val rtsp = if (protocol == Protocol.RTSP || protocol == Protocol.RTSPS) RtspClient(checker).also { c -> trust?.let { c.addCertificates(it) } } else null
+    private val rtmp = if (protocol == Protocol.RTMP || protocol == Protocol.RTMPS) RtmpClient(checker).also { c -> trust?.let { c.addCertificates(it) } } else null
     private val srt = if (protocol == Protocol.SRT) SrtClient(checker).also { it.setLatency(srtLatencyMs) } else null
 
     fun configure(codec: Nal.Codec, sps: ByteArray, pps: ByteArray?, vps: ByteArray?, audio: AudioConfig?) {
