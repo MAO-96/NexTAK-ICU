@@ -222,4 +222,6 @@
     <string name="charging">充電中</string>
     <string name="share_diagnostics">分享診斷資訊</string>
     <string name="share_diagnostics_hint">出問題時傳給協助的人；不含金鑰與密碼</string>
+    <string name="usb_switched">已切到 USB 攝影機／擷取卡</string>
+    <string name="usb_fell_back">USB 設備已拔除，改用手機相機</string>
 </resources>

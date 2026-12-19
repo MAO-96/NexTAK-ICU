@@ -16,6 +16,7 @@ import android.media.projection.MediaProjection
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.usb.UsbManager
 import android.os.BatteryManager
 import android.os.Build
 import io.github.mao96.streamcore.power.PowerPolicy
@@ -79,12 +80,22 @@ class StreamSession(
         override fun onReceive(c: Context, i: Intent) = onBattery(i)
     }
 
+    /** Pulled-out USB camera: go back to the phone camera so the stream keeps a picture. */
+    private val usbDetachReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (input != VideoInput.USB) return
+            useCamera()
+            _status.update { it.copy(usbFellBack = true, log = (it.log + "USB: unplugged, back to phone camera").takeLast(50)) }
+        }
+    }
+
     init {
         prepareEncoders()
         if (settings.frontCamera) camera()?.switchCamera()
         if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.addThermalStatusListener(thermalListener)
         // ACTION_BATTERY_CHANGED is a protected system broadcast; sticky, so the current level arrives at once.
         appContext.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { onBattery(it) }
+        appContext.registerReceiver(usbDetachReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED))
     }
 
     private fun camera() = stream.videoSource as? Camera2Source
@@ -184,6 +195,7 @@ class StreamSession(
         if (input == VideoInput.USB) return
         stream.changeVideoSource(CameraUvcSource())
         releaseProjection(); input = VideoInput.USB
+        _status.update { it.copy(usbFellBack = false) }
     }
 
     /** Screen capture; [mediaProjection] comes from the consent dialog in the host activity. */
@@ -300,6 +312,7 @@ class StreamSession(
         stop()
         if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermalListener)
         runCatching { appContext.unregisterReceiver(batteryReceiver) }
+        runCatching { appContext.unregisterReceiver(usbDetachReceiver) }
         stream.release()
         releaseProjection()
     }

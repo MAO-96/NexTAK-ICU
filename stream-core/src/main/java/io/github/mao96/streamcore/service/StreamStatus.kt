@@ -18,6 +18,8 @@ data class StreamStatus(
     /** Battery level in percent, or null if unknown. */
     val batteryPercent: Int? = null,
     val charging: Boolean = false,
+    /** The USB camera was unplugged while in use and the phone camera took over. */
+    val usbFellBack: Boolean = false,
     /** Battery temperature in °C (best proxy for how hot the phone is), or null. */
     val batteryTempC: Float? = null,
     /** Microphone muted (audio track keeps running with silence). */

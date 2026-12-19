@@ -221,4 +221,6 @@
     <string name="charging">charging</string>
     <string name="share_diagnostics">Share diagnostics</string>
     <string name="share_diagnostics_hint">Send to whoever helps you; no keys or passwords</string>
+    <string name="usb_switched">Switched to the USB camera / capture card</string>
+    <string name="usb_fell_back">USB device unplugged: using phone camera</string>
 </resources>

@@ -7,6 +7,7 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.media.projection.MediaProjectionManager
+import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -83,6 +84,8 @@ class MainActivity : AppCompatActivity() {
         service?.currentSession?.position?.restart()
     }
     private var recordingFile: File? = null
+    private var usbPending = false
+    private var usbFellBackShown = false
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { prepareIfIdle(force = true) }
 
@@ -95,6 +98,7 @@ class MainActivity : AppCompatActivity() {
             }
             prepareIfIdle()
             maybeAutoStart()
+            maybeUseUsb()
             if (!prefs.helpShown && (prefs.localMode || ProfileRepository(this@MainActivity).load() != null)) showHelp()
             lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { s.relayStatus.collect { renderRelays(it) } } }
         }
@@ -161,6 +165,7 @@ class MainActivity : AppCompatActivity() {
         b.dimCover.setOnTouchListener { v, e -> wake.onTouchEvent(e); if (e.action == MotionEvent.ACTION_UP) v.performClick(); true }
         applyNight()
         autoStartPending = intent?.getBooleanExtra(EXTRA_AUTO_START, false) == true && savedInstanceState == null
+        usbPending = intent?.action == UsbManager.ACTION_USB_DEVICE_ATTACHED && savedInstanceState == null
         b.relayPill.setOnClickListener { startActivity(Intent(this, RelayActivity::class.java)) }
         b.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         b.statusPill.setOnClickListener { showDetails() }
@@ -180,6 +185,21 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_AUTO_START, false)) { autoStartPending = true; maybeAutoStart() }
+        if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) { usbPending = true; maybeUseUsb() }
+    }
+
+    /**
+     * Opened because a USB camera or capture card was plugged in (the user picked this app in the
+     * system prompt, which also grants USB access): switch the picture to it right away.
+     */
+    private fun maybeUseUsb() {
+        if (!usbPending) return
+        val session = service?.currentSession ?: return
+        usbPending = false
+        if (session.input == VideoInput.USB) return
+        session.useUsb()
+        renderSourceButton()
+        Snackbar.make(b.root, R.string.usb_switched, Snackbar.LENGTH_LONG).show()
     }
 
     /** Started from the Quick Settings tile: go live as soon as the session is ready. */
@@ -271,6 +291,7 @@ class MainActivity : AppCompatActivity() {
         b.btnLive.isActivated = live
         if (live) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         b.btnMute.visibility = if (prefs.audio) View.VISIBLE else View.GONE
+        if (st.usbFellBack != usbFellBackShown) { usbFellBackShown = st.usbFellBack; renderSourceButton() }
         b.btnMute.setIconResource(if (st.muted) R.drawable.ic_mic_off else R.drawable.ic_mic)
         b.btnMute.isChecked = st.muted
         b.btnMute.contentDescription = getString(if (st.muted) R.string.unmute else R.string.mute)
@@ -306,6 +327,7 @@ class MainActivity : AppCompatActivity() {
             if (live && (st.candidate?.showUnencryptedWarning == true || st.localUrl != null)) add(getString(R.string.unencrypted))
             if (st.thermalThrottled) add(getString(R.string.hot))
             if (live && st.lowBatteryThrottled) add(getString(R.string.low_battery))
+            if (live && st.usbFellBack) add(getString(R.string.usb_fell_back))
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
         b.warningPill.text = warnings.joinToString(" · ")

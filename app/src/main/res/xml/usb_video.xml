@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- USB Video Class (interface class 14): webcams, thermal cameras, HDMI capture cards. -->
+<resources>
+    <usb-device class="14" />
+</resources>
