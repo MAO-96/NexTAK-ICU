@@ -37,6 +37,7 @@ import io.github.mao96.streamcore.service.StreamService
 import io.github.mao96.streamcore.service.StreamStatus
 import io.github.mao96.streamcore.service.StreamStatus.State
 import io.github.mao96.streamcore.service.VideoInput
+import io.github.mao96.streamcore.service.VideoFilter
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -341,7 +342,10 @@ class MainActivity : AppCompatActivity() {
     private fun destination(st: StreamStatus): String {
         val where = when {
             prefs.localMode -> getString(R.string.dest_lan, prefs.localAddr)
-            else -> getString(R.string.dest_server, prefs.lockedProtocol?.name ?: getString(R.string.dest_auto))
+            else -> ProfileRepository(this).load()?.customUrl?.let { u ->
+                val uri = runCatching { java.net.URI(u) }.getOrNull()
+                getString(R.string.dest_custom, uri?.scheme?.uppercase().orEmpty(), uri?.host.orEmpty())
+            } ?: getString(R.string.dest_server, prefs.lockedProtocol?.name ?: getString(R.string.dest_auto))
         }
         val size = st.videoSize ?: "${prefs.quality.height}p${prefs.fps}"
         return getString(R.string.dest_line, where, size, prefs.streamName)
@@ -359,6 +363,25 @@ class MainActivity : AppCompatActivity() {
         val ov = prefs.overlay
         if (ov.enabled) ensureLocationPermission()
         service?.currentSession?.setOverlay(ov)
+        service?.currentSession?.setFilter(prefs.videoFilter)
+    }
+
+    private fun filterName(f: VideoFilter) = getString(when (f) {
+        VideoFilter.NONE -> R.string.filter_none; VideoFilter.MONO -> R.string.filter_mono; VideoFilter.CLEAR -> R.string.filter_clear
+        VideoFilter.BRIGHT -> R.string.filter_bright; VideoFilter.NIGHT_GREEN -> R.string.filter_night_green; VideoFilter.INVERTED -> R.string.filter_inverted
+    })
+
+    private fun showFilters() {
+        val cur = prefs.videoFilter
+        val hints = mapOf(
+            VideoFilter.MONO to R.string.filter_mono_hint, VideoFilter.CLEAR to R.string.filter_clear_hint, VideoFilter.BRIGHT to R.string.filter_bright_hint,
+            VideoFilter.NIGHT_GREEN to R.string.filter_night_green_hint, VideoFilter.INVERTED to R.string.filter_inverted_hint,
+        )
+        showSheet(R.string.filter_title, VideoFilter.entries.map { f ->
+            SheetOption(filterName(f), hints[f]?.let { getString(it) }, f == cur) {
+                prefs.videoFilter = f; service?.currentSession?.setFilter(f)
+            }
+        })
     }
 
     private fun ensureLocationPermission() {
@@ -471,6 +494,7 @@ class MainActivity : AppCompatActivity() {
             },
             SheetOption(getString(R.string.night_mode), getString(R.string.night_hint), prefs.nightMode) { prefs.nightMode = !prefs.nightMode; applyNight() },
             SheetOption(getString(R.string.dim_screen), getString(R.string.dim_tool_hint)) { setDimmed(true) },
+            SheetOption(getString(R.string.filter_title), filterName(prefs.videoFilter)) { showFilters() },
             SheetOption(getString(R.string.source_relay), getString(R.string.source_relay_hint)) { startActivity(Intent(this, RelayActivity::class.java)) },
             SheetOption(getString(R.string.source_guide), getString(R.string.source_guide_hint)) { startActivity(Intent(this, GuideActivity::class.java)) },
             SheetOption(getString(R.string.help), getString(R.string.help_hint)) { showHelp() },

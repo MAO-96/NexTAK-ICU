@@ -118,6 +118,9 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/vH265"
                 style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="56dp" android:text="@string/codec_h265" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/vAv1"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_av1" android:visibility="gone" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" android:text="@string/settings_vcodec_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
@@ -141,6 +144,26 @@
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" android:text="@string/settings_acodec_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
 
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:orientation="horizontal" android:baselineAligned="false">
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/vBitrateLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp" android:hint="@string/settings_vbitrate">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/vBitrate"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/aBitrateLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:hint="@string/settings_abitrate">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/aBitrate"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/settings_bitrate_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
+
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -162,6 +185,26 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent" android:layout_height="56dp"
             android:textColor="@color/health_bad" android:text="@string/settings_forget" />
+
+        <TextView style="@style/TextAppearance.Material3.TitleSmall"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/trust_title" />
+        <TextView android:id="@+id/trustSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textAppearance="?attr/textAppearanceBodySmall" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnTrustImport"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:layout_marginEnd="8dp"
+                android:text="@string/trust_import" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnTrustTest"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
+                android:text="@string/trust_test" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnTrustClear"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent" android:layout_height="56dp"
+            android:text="@string/trust_clear" />
 
         <TextView style="@style/TextAppearance.Material3.TitleMedium"
             android:layout_width="wrap_content" android:layout_height="wrap_content"

@@ -85,6 +85,7 @@ class GuideActivity : AppCompatActivity() {
     private data class Route(val label: String, val protocol: Protocol, val host: String)
 
     private fun pickRoute(profile: ServerProfile, name: String) {
+        profile.customUrl?.let { show(UrlBuilder.custom(it, name)); return }
         val routes = buildList {
             profile.tlsHost?.let { add(Route(getString(R.string.guide_route_public, "RTMPS"), Protocol.RTMPS, it)) }
             profile.hosts.forEach { add(Route(getString(R.string.guide_route_lan, "RTMP", it), Protocol.RTMP, it)) }

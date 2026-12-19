@@ -17,6 +17,9 @@ object CodecCaps {
     /** True when a hardware-capable H.265 (HEVC) encoder exists. */
     fun supportsHevc(): Boolean = hasEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC)
 
+    /** True when an AV1 video encoder exists (few phones have one). */
+    fun supportsAv1(): Boolean = android.os.Build.VERSION.SDK_INT >= 29 && hasEncoder("video/av01")
+
     /** True when an Opus audio encoder exists (Android 10+). */
     fun supportsOpus(): Boolean = hasEncoder(MediaFormat.MIMETYPE_AUDIO_OPUS)
 

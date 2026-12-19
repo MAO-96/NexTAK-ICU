@@ -1,6 +1,13 @@
 package io.github.mao96.pushstreamer
 
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import io.github.mao96.streamcore.secure.CertImport
+import io.github.mao96.streamcore.secure.TrustRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -15,6 +22,7 @@ import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
 import io.github.mao96.streamcore.config.StreamName
 import io.github.mao96.streamcore.service.AudioFormat
+import io.github.mao96.streamcore.service.BitratePlan
 import io.github.mao96.streamcore.service.LocalOutput
 import io.github.mao96.streamcore.service.VideoFormat
 
@@ -77,8 +85,13 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         b.vH265.isEnabled = CodecCaps.supportsHevc()
-        b.vcodec.check(if (prefs.videoFormat == VideoFormat.H265) R.id.vH265 else R.id.vH264)
-        b.vcodec.addOnButtonCheckedListener { _, id, checked -> if (checked) prefs.videoFormat = if (id == R.id.vH265) VideoFormat.H265 else VideoFormat.H264 }
+        b.vAv1.visibility = if (CodecCaps.supportsAv1()) View.VISIBLE else View.GONE
+        b.vcodec.check(when (prefs.videoFormat) { VideoFormat.H265 -> R.id.vH265; VideoFormat.AV1 -> if (CodecCaps.supportsAv1()) R.id.vAv1 else R.id.vH264; else -> R.id.vH264 })
+        b.vcodec.addOnButtonCheckedListener { _, id, checked ->
+            if (checked) prefs.videoFormat = when (id) { R.id.vH265 -> VideoFormat.H265; R.id.vAv1 -> VideoFormat.AV1; else -> VideoFormat.H264 }
+        }
+        bindKbps(b.vBitrate, b.vBitrateLayout, BitratePlan.VIDEO_KBPS, prefs.videoBitrateKbps) { prefs.videoBitrateKbps = it }
+        bindKbps(b.aBitrate, b.aBitrateLayout, BitratePlan.AUDIO_KBPS, prefs.audioBitrateKbps) { prefs.audioBitrateKbps = it }
         b.aOpus.isEnabled = CodecCaps.supportsOpus()
         b.acodec.check(when (prefs.audioFormat) { AudioFormat.OPUS -> R.id.aOpus; AudioFormat.G711 -> R.id.aG711; else -> R.id.aAac })
         b.acodec.addOnButtonCheckedListener { _, id, checked ->
@@ -101,6 +114,7 @@ class SettingsActivity : AppCompatActivity() {
         g.setOnCheckedChangeListener(null)
         g.removeAllViews()
         val options = listOf<Protocol?>(null) + Protocol.entries
+        g.isEnabled = profile?.isCustom != true
         options.forEachIndexed { i, proto ->
             val rb = MaterialRadioButton(this).apply {
                 id = 1000 + i
@@ -110,7 +124,7 @@ class SettingsActivity : AppCompatActivity() {
                     Protocol.SRT -> if (profile?.srtEnabled == true) "SRT" else "SRT · " + getString(R.string.settings_srt_not_open)
                     else -> proto.name + if (!proto.encrypted) " · " + getString(R.string.unencrypted) else ""
                 }
-                isEnabled = proto != Protocol.SRT || profile?.srtEnabled == true
+                isEnabled = profile?.isCustom != true && (proto != Protocol.SRT || profile?.srtEnabled == true)
             }
             g.addView(rb)
             if (proto == prefs.lockedProtocol) g.check(rb.id)
@@ -118,12 +132,95 @@ class SettingsActivity : AppCompatActivity() {
         g.setOnCheckedChangeListener { _, id -> prefs.lockedProtocol = options[id - 1000] }
     }
 
+    /** A kbps field: empty means automatic; out-of-range values are shown as an error and not saved. */
+    private fun bindKbps(
+        field: com.google.android.material.textfield.TextInputEditText,
+        layout: com.google.android.material.textfield.TextInputLayout,
+        range: IntRange, current: Int?, save: (Int?) -> Unit,
+    ) {
+        field.setText(current?.toString().orEmpty())
+        layout.placeholderText = getString(R.string.settings_bitrate_auto)
+        field.doAfterTextChanged {
+            val t = it?.toString().orEmpty().trim()
+            val v = t.toIntOrNull()
+            when {
+                t.isEmpty() -> { layout.error = null; save(null) }
+                v != null && v in range -> { layout.error = null; save(v) }
+                else -> layout.error = getString(R.string.settings_bitrate_range, range.first, range.last)
+            }
+        }
+    }
+
+    private val pickCert = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val bytes = runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+        if (bytes == null) { toast(R.string.trust_failed); return@registerForActivityResult }
+        importCert(bytes, null)
+    }
+
+    /** Imports CA certificates; asks for the password once if the file is a .p12 (the password is not kept). */
+    private fun importCert(bytes: ByteArray, password: CharArray?) {
+        try {
+            val certs = CertImport.parse(bytes, password)
+            TrustRepository(this).add(certs)
+            showTrust()
+            MaterialAlertDialogBuilder(this).setTitle(R.string.trust_added_title)
+                .setMessage(certs.joinToString("\n") { "• " + it.subjectX500Principal.name })
+                .setPositiveButton(R.string.trust_test) { _, _ -> testTls() }
+                .setNegativeButton(R.string.ok, null).show()
+        } catch (e: CertImport.NeedsPassword) {
+            askP12Password(bytes, R.string.trust_p12_password)
+        } catch (e: CertImport.WrongPassword) {
+            askP12Password(bytes, R.string.trust_p12_wrong)
+        } catch (e: Exception) {
+            toast(R.string.trust_failed)
+        }
+    }
+
+    private fun askP12Password(bytes: ByteArray, title: Int) {
+        val input = com.google.android.material.textfield.TextInputEditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            val pad = (24 * resources.displayMetrics.density).toInt(); setPadding(pad, 0, pad, 0); addView(input)
+        }
+        MaterialAlertDialogBuilder(this).setTitle(title).setMessage(R.string.trust_p12_hint).setView(box)
+            .setPositiveButton(R.string.ok) { _, _ -> importCert(bytes, input.text?.toString().orEmpty().toCharArray()) }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun showTrust() {
+        val n = TrustRepository(this).load().size
+        b.trustSummary.text = if (n == 0) getString(R.string.trust_none) else resources.getQuantityString(R.plurals.trust_count, n, n)
+        b.btnTrustClear.isEnabled = n > 0
+        b.btnTrustTest.isEnabled = ProfileRepository(this).load()?.let { TrustRepository.tlsTarget(it) } != null
+    }
+
+    /** Connects to the server's encrypted address with the current trust and says plainly if it is accepted. */
+    private fun testTls() {
+        val target = ProfileRepository(this).load()?.let { TrustRepository.tlsTarget(it) } ?: return
+        val tm = TrustRepository(this).trustManager() ?: CertImport.trustManager(emptyList())
+        b.btnTrustTest.isEnabled = false
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { CertImport.probe(target.first, target.second, tm) }
+            b.btnTrustTest.isEnabled = true
+            val where = "${target.first}:${target.second}"
+            MaterialAlertDialogBuilder(this@SettingsActivity)
+                .setTitle(if (r.ok) R.string.trust_test_ok else R.string.trust_test_fail)
+                .setMessage(if (r.ok) getString(R.string.trust_test_ok_msg, where, r.detail) else getString(R.string.trust_test_fail_msg, where, r.detail))
+                .setPositiveButton(R.string.ok, null).show()
+        }
+    }
+
+    private fun toast(msg: Int) = android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
+
     private fun showServer() {
         val p = ProfileRepository(this).load()
-        b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else getString(
-            R.string.import_summary, p.device, p.hosts.size, p.tlsHost ?: getString(R.string.import_none),
-            getString(if (p.srtEnabled) R.string.import_yes else R.string.import_no),
-        )
+        b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else ServerSummary.text(this, p)
+        showTrust()
+        b.btnTrustImport.setOnClickListener { pickCert.launch(arrayOf("*/*")) }
+        b.btnTrustTest.setOnClickListener { testTls() }
+        b.btnTrustClear.setOnClickListener { TrustRepository(this).clear(); showTrust() }
         b.btnReimport.setOnClickListener { startActivity(Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_SCAN_NOW, true)) }
         b.btnForget.isEnabled = p != null
         b.btnForget.setOnClickListener {

@@ -18,13 +18,19 @@ data class StreamSettings(
     val cotCallsign: String? = null,
     val videoFormat: VideoFormat = VideoFormat.H264,
     val audioFormat: AudioFormat = AudioFormat.AAC,
+    /** Video bitrate ceiling typed by the user, kbps; null = from [quality]. */
+    val videoBitrateKbps: Int? = null,
+    /** Audio bitrate typed by the user, kbps; null = codec default. */
+    val audioBitrateKbps: Int? = null,
 )
 
-enum class VideoFormat(val label: String) {
+enum class VideoFormat(val label: String, val bitrateNumerator: Int, val bitrateDenominator: Int) {
     /** Plays everywhere (ATAK, browsers, VLC). */
-    H264("H.264"),
+    H264("H.264", 1, 1),
     /** Same picture at about 2/3 of the bitrate; needs a hardware encoder and newer viewers. */
-    H265("H.265"),
+    H265("H.265", 2, 3),
+    /** About half of H.264; only phones with an AV1 hardware encoder, RTSP/RTMP only, few viewers. */
+    AV1("AV1", 1, 2),
 }
 
 enum class AudioFormat(val label: String) {

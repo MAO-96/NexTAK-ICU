@@ -24,6 +24,9 @@ object UrlBuilder {
         }
     }
 
+    /** A custom server's URL for [name]: `{name}` is replaced, otherwise the URL is used as typed. */
+    fun custom(url: String, name: String): String = url.replace("{name}", name)
+
     /**
      * Splits an RTMP(S) publish URL into the "server URL" and "stream key" fields that encoders
      * such as OBS, DJI or GoPro apps ask for separately. Null for other schemes.

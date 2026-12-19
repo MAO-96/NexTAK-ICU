@@ -1,6 +1,7 @@
 package io.github.mao96.streamcore.config
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.mao96.streamcore.secure.SecretStore
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,8 +13,9 @@ class ProfileRepository(context: Context) {
 
     fun load(): ServerProfile? {
         val json = prefs.getString(KEY_PROFILE, null) ?: return null
-        val key = secrets.get(SECRET_KEY) ?: return null
         val o = JSONObject(json)
+        if (o.optBoolean("custom")) return secrets.get(SECRET_CUSTOM)?.let { ServerProfile.custom(it) }
+        val key = secrets.get(SECRET_KEY) ?: return null
         val hosts = o.getJSONArray("hosts").let { a -> (0 until a.length()).map { a.getString(it) } }
         return ServerProfile(
             device = o.getString("dev"),
@@ -25,6 +27,12 @@ class ProfileRepository(context: Context) {
     }
 
     fun save(profile: ServerProfile) {
+        profile.customUrl?.let { url ->
+            secrets.put(SECRET_CUSTOM, url); secrets.put(SECRET_KEY, null)
+            prefs.edit { putString(KEY_PROFILE, JSONObject().put("custom", true).toString()) }
+            return
+        }
+        secrets.put(SECRET_CUSTOM, null)
         secrets.put(SECRET_KEY, profile.key)
         val o = JSONObject()
             .put("dev", profile.device)
@@ -34,7 +42,7 @@ class ProfileRepository(context: Context) {
         prefs.edit().putString(KEY_PROFILE, o.toString()).apply()
     }
 
-    fun clear() { prefs.edit().clear().apply(); secrets.put(SECRET_KEY, null) }
+    fun clear() { prefs.edit().clear().apply(); secrets.put(SECRET_KEY, null); secrets.put(SECRET_CUSTOM, null) }
 
     var srtPassphrase: String?
         get() = secrets.get(SECRET_SRT)
@@ -44,5 +52,6 @@ class ProfileRepository(context: Context) {
         const val KEY_PROFILE = "profile"
         const val SECRET_KEY = "push_key"
         const val SECRET_SRT = "srt_passphrase"
+        const val SECRET_CUSTOM = "custom_url"
     }
 }

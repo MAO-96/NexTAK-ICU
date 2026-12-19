@@ -53,6 +53,9 @@ abstract class RoutedSession(
     protected abstract fun closeRoute()
     protected abstract val isRouteOpen: Boolean
 
+    /** Hook: whether this stream can use [c] at all (e.g. a codec the protocol cannot carry). */
+    protected open fun usable(c: Candidate): Boolean = true
+
     /** Hook: connection established (e.g. reset bitrate adapter). */
     protected open fun onRouteUp() {}
 
@@ -60,7 +63,7 @@ abstract class RoutedSession(
         wantStreaming = true
         network = net
         localUrl?.let { connectLocal(it); return }
-        candidates = ProtocolSelector.candidates(profile, net, lockedProtocol)
+        candidates = ProtocolSelector.candidates(profile, net, lockedProtocol).filter(::usable)
         act(policy.first(candidates.size))
     }
 
@@ -77,7 +80,7 @@ abstract class RoutedSession(
         network = net
         if (!wantStreaming || _status.value.state == StreamStatus.State.AUTH_FAILED) return
         localUrl?.let { if (isRouteOpen) closeRoute(); connectLocal(it); return }
-        candidates = ProtocolSelector.candidates(profile, net, lockedProtocol)
+        candidates = ProtocolSelector.candidates(profile, net, lockedProtocol).filter(::usable)
         if (isRouteOpen) closeRoute()
         act(policy.onNetworkChanged(candidates.size))
     }
@@ -110,7 +113,8 @@ abstract class RoutedSession(
 
     private fun connect(c: Candidate) {
         if (!wantStreaming) return
-        val url = UrlBuilder.build(c.protocol, c.host, profile, streamName, srtPassphrase)
+        val url = profile.customUrl?.let { UrlBuilder.custom(it, streamName) }
+            ?: UrlBuilder.build(c.protocol, c.host, profile, streamName, srtPassphrase)
         _status.update { it.copy(state = StreamStatus.State.CONNECTING, candidate = c, retryInMs = null) }
         if (isRouteOpen) closeRoute()
         openRoute(url, c)
