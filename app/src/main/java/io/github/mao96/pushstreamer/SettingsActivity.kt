@@ -22,6 +22,7 @@ import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
 import io.github.mao96.streamcore.config.StreamName
 import io.github.mao96.streamcore.service.AudioFormat
+import io.github.mao96.streamcore.service.BitratePlan
 import io.github.mao96.streamcore.service.LocalOutput
 import io.github.mao96.streamcore.service.VideoFormat
 
@@ -84,8 +85,13 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         b.vH265.isEnabled = CodecCaps.supportsHevc()
-        b.vcodec.check(if (prefs.videoFormat == VideoFormat.H265) R.id.vH265 else R.id.vH264)
-        b.vcodec.addOnButtonCheckedListener { _, id, checked -> if (checked) prefs.videoFormat = if (id == R.id.vH265) VideoFormat.H265 else VideoFormat.H264 }
+        b.vAv1.visibility = if (CodecCaps.supportsAv1()) View.VISIBLE else View.GONE
+        b.vcodec.check(when (prefs.videoFormat) { VideoFormat.H265 -> R.id.vH265; VideoFormat.AV1 -> if (CodecCaps.supportsAv1()) R.id.vAv1 else R.id.vH264; else -> R.id.vH264 })
+        b.vcodec.addOnButtonCheckedListener { _, id, checked ->
+            if (checked) prefs.videoFormat = when (id) { R.id.vH265 -> VideoFormat.H265; R.id.vAv1 -> VideoFormat.AV1; else -> VideoFormat.H264 }
+        }
+        bindKbps(b.vBitrate, b.vBitrateLayout, BitratePlan.VIDEO_KBPS, prefs.videoBitrateKbps) { prefs.videoBitrateKbps = it }
+        bindKbps(b.aBitrate, b.aBitrateLayout, BitratePlan.AUDIO_KBPS, prefs.audioBitrateKbps) { prefs.audioBitrateKbps = it }
         b.aOpus.isEnabled = CodecCaps.supportsOpus()
         b.acodec.check(when (prefs.audioFormat) { AudioFormat.OPUS -> R.id.aOpus; AudioFormat.G711 -> R.id.aG711; else -> R.id.aAac })
         b.acodec.addOnButtonCheckedListener { _, id, checked ->
@@ -124,6 +130,25 @@ class SettingsActivity : AppCompatActivity() {
             if (proto == prefs.lockedProtocol) g.check(rb.id)
         }
         g.setOnCheckedChangeListener { _, id -> prefs.lockedProtocol = options[id - 1000] }
+    }
+
+    /** A kbps field: empty means automatic; out-of-range values are shown as an error and not saved. */
+    private fun bindKbps(
+        field: com.google.android.material.textfield.TextInputEditText,
+        layout: com.google.android.material.textfield.TextInputLayout,
+        range: IntRange, current: Int?, save: (Int?) -> Unit,
+    ) {
+        field.setText(current?.toString().orEmpty())
+        layout.placeholderText = getString(R.string.settings_bitrate_auto)
+        field.doAfterTextChanged {
+            val t = it?.toString().orEmpty().trim()
+            val v = t.toIntOrNull()
+            when {
+                t.isEmpty() -> { layout.error = null; save(null) }
+                v != null && v in range -> { layout.error = null; save(v) }
+                else -> layout.error = getString(R.string.settings_bitrate_range, range.first, range.last)
+            }
+        }
     }
 
     private val pickCert = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

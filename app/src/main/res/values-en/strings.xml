@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="start">Go live</string>
     <string name="stop">Stop</string>
     <string name="switch_camera">Switch camera</string>
@@ -245,4 +245,10 @@
     <string name="trust_test_fail">Not trusted or unreachable</string>
     <string name="trust_test_ok_msg">%1$s presents a trusted certificate.\nServer: %2$s</string>
     <string name="trust_test_fail_msg">%1$s failed.\nReason: %2$s\n\nIf the server uses a self-signed certificate, import its CA (an OpenTAKServer truststore .p12 works too).</string>
+    <string name="codec_av1" tools:ignore="Typos">AV1 (smallest)</string>
+    <string name="settings_vbitrate">Video kbps</string>
+    <string name="settings_abitrate">Audio kbps</string>
+    <string name="settings_bitrate_auto">Auto</string>
+    <string name="settings_bitrate_hint" tools:ignore="Typos">Empty = automatic from quality. The value is a ceiling; it still lowers itself on a bad network. AV1 uses RTSP/RTMP only and most ATAK builds cannot play it.</string>
+    <string name="settings_bitrate_range">Enter %1$d–%2$d</string>
 </resources>

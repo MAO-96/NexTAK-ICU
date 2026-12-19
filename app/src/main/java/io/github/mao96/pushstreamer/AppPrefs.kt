@@ -1,6 +1,7 @@
 package io.github.mao96.pushstreamer
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
 import io.github.mao96.streamcore.service.AudioFormat
@@ -15,57 +16,65 @@ class AppPrefs(context: Context) {
 
     var streamName: String
         get() = p.getString("name", "cam") ?: "cam"
-        set(v) = p.edit().putString("name", v).apply()
+        set(v) = p.edit { putString("name", v) }
     var quality: QualityPreset
         get() = runCatching { QualityPreset.valueOf(p.getString("quality", null)!!) }.getOrDefault(QualityPreset.STANDARD)
-        set(v) = p.edit().putString("quality", v.name).apply()
+        set(v) = p.edit { putString("quality", v.name) }
     var audio: Boolean
         get() = p.getBoolean("audio", true)
-        set(v) = p.edit().putBoolean("audio", v).apply()
+        set(v) = p.edit { putBoolean("audio", v) }
     var lockedProtocol: Protocol?
         get() = p.getString("protocol", null)?.let { runCatching { Protocol.valueOf(it) }.getOrNull() }
-        set(v) = p.edit().putString("protocol", v?.name).apply()
+        set(v) = p.edit { putString("protocol", v?.name) }
     var srtLatencyMs: Int
         get() = p.getInt("srt_latency", 1000)
-        set(v) = p.edit().putInt("srt_latency", v).apply()
+        set(v) = p.edit { putInt("srt_latency", v) }
     var frontCamera: Boolean
         get() = p.getBoolean("front", false)
-        set(v) = p.edit().putBoolean("front", v).apply()
+        set(v) = p.edit { putBoolean("front", v) }
 
     var fps: Int
         get() = p.getInt("fps", 30)
-        set(v) = p.edit().putInt("fps", v).apply()
+        set(v) = p.edit { putInt("fps", v) }
     var nightMode: Boolean
         get() = p.getBoolean("night", false)
-        set(v) = p.edit().putBoolean("night", v).apply()
+        set(v) = p.edit { putBoolean("night", v) }
 
     var cot: Boolean
         get() = p.getBoolean("cot", false)
-        set(v) = p.edit().putBoolean("cot", v).apply()
+        set(v) = p.edit { putBoolean("cot", v) }
     var localMode: Boolean
         get() = p.getBoolean("local_mode", false)
-        set(v) = p.edit().putBoolean("local_mode", v).apply()
+        set(v) = p.edit { putBoolean("local_mode", v) }
     var localAddr: String
         get() = p.getString("local_addr", null) ?: "${LocalOutput.DEFAULT_GROUP}:${LocalOutput.DEFAULT_PORT}"
-        set(v) = p.edit().putString("local_addr", v).apply()
+        set(v) = p.edit { putString("local_addr", v) }
 
     /** Callsign for overlay and CoT: the one typed in, else the stream name. */
     val callsign: String get() = overlay.callsign.ifBlank { streamName }
 
     var videoFormat: VideoFormat
         get() = runCatching { VideoFormat.valueOf(p.getString("vcodec", null)!!) }.getOrDefault(VideoFormat.H264)
-        set(v) = p.edit().putString("vcodec", v.name).apply()
+        set(v) = p.edit { putString("vcodec", v.name) }
     var audioFormat: AudioFormat
         get() = runCatching { AudioFormat.valueOf(p.getString("acodec", null)!!) }.getOrDefault(AudioFormat.AAC)
-        set(v) = p.edit().putString("acodec", v.name).apply()
+        set(v) = p.edit { putString("acodec", v.name) }
+
+    /** Typed bitrates in kbps; null means automatic (from quality / codec). */
+    var videoBitrateKbps: Int?
+        get() = p.getInt("vbitrate", 0).takeIf { it > 0 }
+        set(v) = p.edit { putInt("vbitrate", v ?: 0) }
+    var audioBitrateKbps: Int?
+        get() = p.getInt("abitrate", 0).takeIf { it > 0 }
+        set(v) = p.edit { putInt("abitrate", v ?: 0) }
 
     var helpShown: Boolean
         get() = p.getBoolean("help_shown", false)
-        set(v) = p.edit().putBoolean("help_shown", v).apply()
+        set(v) = p.edit { putBoolean("help_shown", v) }
 
     var autoCheckUpdates: Boolean
         get() = p.getBoolean("auto_update_check", true)
-        set(v) = p.edit().putBoolean("auto_update_check", v).apply()
+        set(v) = p.edit { putBoolean("auto_update_check", v) }
 
     var overlay: OverlaySettings
         get() = OverlaySettings(
@@ -81,5 +90,6 @@ class AppPrefs(context: Context) {
         localOutput = if (localMode) LocalOutput.parse(localAddr) else null,
         cotCallsign = if (cot) callsign else null,
         videoFormat = videoFormat, audioFormat = audioFormat,
+        videoBitrateKbps = videoBitrateKbps, audioBitrateKbps = audioBitrateKbps,
     )
 }
