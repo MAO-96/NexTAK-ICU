@@ -13,6 +13,13 @@ data class StreamStatus(
     val retryInMs: Long? = null,
     val lastError: String? = null,
     val thermalThrottled: Boolean = false,
+    /** Battery low and not charging: quality lowered one step to last longer. */
+    val lowBatteryThrottled: Boolean = false,
+    /** Battery level in percent, or null if unknown. */
+    val batteryPercent: Int? = null,
+    val charging: Boolean = false,
+    /** Battery temperature in °C (best proxy for how hot the phone is), or null. */
+    val batteryTempC: Float? = null,
     /** Microphone muted (audio track keeps running with silence). */
     val muted: Boolean = false,
     /** Size and frame rate actually used, e.g. after a 4K or 60 fps fallback. */
@@ -28,7 +35,7 @@ data class StreamStatus(
 
     /** Green/amber/red health for the status bar. */
     val health: Health get() = when (state) {
-        State.STREAMING -> if (thermalThrottled || congestionPercent > 20f) Health.DEGRADED else Health.GOOD
+        State.STREAMING -> if (thermalThrottled || lowBatteryThrottled || congestionPercent > 20f) Health.DEGRADED else Health.GOOD
         State.CONNECTING -> Health.DEGRADED
         State.IDLE, State.NOT_CONFIGURED -> Health.IDLE
         else -> Health.BAD

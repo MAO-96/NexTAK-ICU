@@ -305,6 +305,7 @@ class MainActivity : AppCompatActivity() {
         val warnings = buildList {
             if (live && (st.candidate?.showUnencryptedWarning == true || st.localUrl != null)) add(getString(R.string.unencrypted))
             if (st.thermalThrottled) add(getString(R.string.hot))
+            if (live && st.lowBatteryThrottled) add(getString(R.string.low_battery))
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
         b.warningPill.text = warnings.joinToString(" · ")
@@ -430,6 +431,7 @@ class MainActivity : AppCompatActivity() {
             SheetOption(getString(R.string.source_relay), getString(R.string.source_relay_hint)) { startActivity(Intent(this, RelayActivity::class.java)) },
             SheetOption(getString(R.string.source_guide), getString(R.string.source_guide_hint)) { startActivity(Intent(this, GuideActivity::class.java)) },
             SheetOption(getString(R.string.help), getString(R.string.help_hint)) { showHelp() },
+            SheetOption(getString(R.string.share_diagnostics), getString(R.string.share_diagnostics_hint)) { shareDiagnostics() },
         ))
     }
 
@@ -482,11 +484,49 @@ class MainActivity : AppCompatActivity() {
             listOfNotNull(st.videoSize, st.codecs).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { appendLine(getString(R.string.detail_format, it)) }
             appendLine(getString(R.string.detail_congestion, st.congestionPercent, st.droppedVideoFrames))
             st.connectedSinceMs?.let { appendLine(getString(R.string.detail_uptime, fmtDuration(System.currentTimeMillis() - it))) }
+            powerLine(st)?.let { appendLine(it) }
             appendLine()
             appendLine(getString(R.string.detail_log))
             if (st.log.isEmpty()) appendLine(getString(R.string.detail_none)) else st.log.takeLast(8).forEach { appendLine("• $it") }
         }
-        MaterialAlertDialogBuilder(this).setTitle(R.string.detail_title).setMessage(msg).setPositiveButton(R.string.ok, null).show()
+        MaterialAlertDialogBuilder(this).setTitle(R.string.detail_title).setMessage(msg).setPositiveButton(R.string.ok, null)
+            .setNeutralButton(R.string.share_diagnostics) { _, _ -> shareDiagnostics() }.show()
+    }
+
+    /** "Battery 62% · charging · 38 °C", or null when the phone reports nothing. */
+    private fun powerLine(st: StreamStatus): String? {
+        val parts = listOfNotNull(
+            st.batteryPercent?.let { getString(R.string.detail_battery, it) },
+            getString(R.string.charging).takeIf { st.charging },
+            st.batteryTempC?.let { "%.0f °C".format(it) },
+        )
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+
+    /**
+     * Shares a plain-text report for troubleshooting: versions, settings and recent failures.
+     * Never includes stream keys or passwords (failures are already redacted when recorded).
+     */
+    private fun shareDiagnostics() {
+        val st = service?.status?.value ?: StreamStatus()
+        val text = buildString {
+            appendLine("NexTAK ICU ${BuildConfig.VERSION_NAME}")
+            appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("state=${st.state} health=${st.health}")
+            st.candidate?.let { appendLine("route=${it.protocol.name} ${it.host}") }
+            if (st.localUrl != null) appendLine("route=LAN udp")
+            appendLine("mode=${if (prefs.localMode) "lan" else "server"} protocol=${prefs.lockedProtocol?.name ?: "auto"} srtLatency=${prefs.srtLatencyMs}ms")
+            appendLine("video=${st.videoSize ?: "${prefs.quality.height}p${prefs.fps}"} codecs=${st.codecs ?: "-"} audio=${prefs.audio}")
+            appendLine("bitrate=${st.bitrateBps} target=${st.targetBitrateBps} congestion=%.0f%% dropped=${st.droppedVideoFrames}".format(st.congestionPercent))
+            appendLine("thermal=${st.thermalThrottled} lowBattery=${st.lowBatteryThrottled} battery=${st.batteryPercent ?: "-"} charging=${st.charging} temp=${st.batteryTempC ?: "-"}")
+            appendLine("relays=${service?.runningRelays()?.size ?: 0}")
+            appendLine("failures:")
+            if (st.log.isEmpty()) appendLine("  (none)") else st.log.forEach { appendLine("  $it") }
+        }
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "NexTAK ICU diagnostics")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, getString(R.string.share_diagnostics)))
     }
 
     private fun uptime(st: StreamStatus) = st.connectedSinceMs?.let { " · " + fmtDuration(System.currentTimeMillis() - it) } ?: ""

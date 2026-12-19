@@ -216,4 +216,9 @@
     <string name="help_mute">Mute: turn off sound only; video keeps going.</string>
     <string name="help_status">Status at the top: green = good, amber = weak network, quality lowered, red = disconnected, reconnecting. Tap it for details.</string>
     <string name="help_gestures">On the picture: pinch to zoom, tap to focus, long press to lock exposure.</string>
+    <string name="low_battery">Battery low: quality lowered</string>
+    <string name="detail_battery">Battery %1$d%%</string>
+    <string name="charging">charging</string>
+    <string name="share_diagnostics">Share diagnostics</string>
+    <string name="share_diagnostics_hint">Send to whoever helps you; no keys or passwords</string>
 </resources>
