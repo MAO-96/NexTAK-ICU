@@ -27,7 +27,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGallery"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Button.Tac.Tonal"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="8dp"
@@ -52,7 +52,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnParse"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Button.Tac.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"

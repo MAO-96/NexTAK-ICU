@@ -2,27 +2,122 @@
 <resources>
     <style name="Theme.App" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">#FF00210F</item>
-        <item name="colorSecondary">@color/accent</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/accent_container</item>
+        <item name="colorOnPrimaryContainer">@color/on_accent_container</item>
+        <item name="colorSecondary">@color/sage</item>
+        <item name="colorOnSecondary">@color/on_accent</item>
+        <item name="colorSecondaryContainer">@color/sage_container</item>
+        <item name="colorOnSecondaryContainer">@color/on_sage_container</item>
+        <item name="colorTertiary">@color/amber</item>
+        <item name="colorTertiaryContainer">@color/amber_container</item>
+        <item name="colorOnTertiaryContainer">#FFF6DDA9</item>
+        <item name="colorError">@color/brick</item>
+        <item name="colorErrorContainer">@color/brick_container</item>
         <item name="android:colorBackground">@color/bg</item>
+        <item name="colorOnBackground">@color/on_surface</item>
         <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/bg</item>
+        <item name="colorSurfaceContainerLow">@color/surface_low</item>
+        <item name="colorSurfaceContainer">@color/surface_mid</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_highest</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/outline_variant</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- Squarer, quieter shapes than stock Material: tactical, not playful -->
+        <item name="shapeAppearanceSmallComponent">@style/Shape.Tac.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/Shape.Tac.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/Shape.Tac.Large</item>
+        <item name="shapeAppearanceCornerSmall">@style/Shape.Tac.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/Shape.Tac.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/Shape.Tac.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/Shape.Tac.Large</item>
+        <item name="materialButtonStyle">@style/Button.Tac</item>
+        <item name="materialButtonOutlinedStyle">@style/Button.Tac.Outlined</item>
+        <item name="materialCardViewStyle">@style/Card.Tac</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Tac.BottomSheet</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Tac.Dialog</item>
     </style>
     <style name="Theme.App.Settings" parent="Theme.App" />
-    <style name="Pill" parent="">
-        <item name="android:textColor">#FFFFFFFF</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:paddingStart">14dp</item>
-        <item name="android:paddingEnd">14dp</item>
-        <item name="android:paddingTop">8dp</item>
-        <item name="android:paddingBottom">8dp</item>
+
+    <style name="Shape.Tac.Small" parent=""><item name="cornerFamily">rounded</item><item name="cornerSize">6dp</item></style>
+    <style name="Shape.Tac.Medium" parent=""><item name="cornerFamily">rounded</item><item name="cornerSize">10dp</item></style>
+    <style name="Shape.Tac.Large" parent=""><item name="cornerFamily">rounded</item><item name="cornerSize">14dp</item></style>
+    <style name="Shape.Tac.Sheet" parent=""><item name="cornerFamily">rounded</item><item name="cornerSizeTopLeft">14dp</item><item name="cornerSizeTopRight">14dp</item><item name="cornerSizeBottomLeft">0dp</item><item name="cornerSizeBottomRight">0dp</item></style>
+
+    <style name="Button.Tac" parent="Widget.Material3.Button">
+        <item name="shapeAppearance">@style/Shape.Tac.Small</item>
+        <item name="android:letterSpacing">0.04</item>
     </style>
-    <style name="RoundIcon" parent="Widget.Material3.Button.IconButton.Filled.Tonal">
-        <item name="iconSize">26dp</item>
-        <item name="android:minWidth">56dp</item>
-        <item name="android:minHeight">56dp</item>
+    <style name="Button.Tac.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="shapeAppearance">@style/Shape.Tac.Small</item>
+        <item name="strokeColor">@color/outline</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+    <style name="Button.Tac.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="shapeAppearance">@style/Shape.Tac.Small</item>
+    </style>
+    <style name="Button.Tac.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="shapeAppearance">@style/Shape.Tac.Small</item>
+        <item name="strokeColor">@color/outline</item>
+    </style>
+    <style name="Card.Tac" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/surface_mid</item>
+        <item name="shapeAppearance">@style/Shape.Tac.Large</item>
+        <item name="strokeColor">@color/outline_variant</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+    <style name="ThemeOverlay.Tac.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Sheet.Tac</item>
+    </style>
+    <style name="Sheet.Tac" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/surface_mid</item>
+        <item name="shapeAppearance">@style/Shape.Tac.Sheet</item>
+    </style>
+    <style name="ThemeOverlay.Tac.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/Shape.Tac.Large</item>
+        <item name="backgroundTint">@color/surface_mid</item>
+    </style>
+
+    <!-- Section header in settings: small, spaced, muted accent -->
+    <style name="SectionHeader">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">32dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <!-- On-video status chips: dark glass, hairline, monospace readout -->
+    <style name="Pill" parent="">
+        <item name="android:textColor">@color/hud_fg</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:paddingBottom">7dp</item>
+        <item name="android:drawablePadding">8dp</item>
+    </style>
+    <!-- On-video controls: squared glass buttons with a hairline edge -->
+    <style name="RoundIcon" parent="Widget.Material3.Button.IconButton.Outlined">
+        <item name="iconSize">24dp</item>
+        <item name="android:minWidth">54dp</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="iconTint">@color/hud_button_fg</item>
+        <item name="backgroundTint">@color/hud_button_bg</item>
+        <item name="strokeColor">@color/hud_button_stroke</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="shapeAppearance">@style/Shape.Tac.Large</item>
     </style>
     <style name="LabeledButton">
         <item name="android:layout_width">wrap_content</item>
@@ -36,12 +131,14 @@
     <style name="ButtonLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">2dp</item>
-        <item name="android:textColor">#FFFFFFFF</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:layout_marginTop">3dp</item>
+        <item name="android:textColor">@color/hud_label</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:maxLines">1</item>
-        <item name="android:shadowColor">#CC000000</item>
-        <item name="android:shadowRadius">4</item>
+        <item name="android:shadowColor">#E6000000</item>
+        <item name="android:shadowRadius">3</item>
         <item name="android:shadowDy">1</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
