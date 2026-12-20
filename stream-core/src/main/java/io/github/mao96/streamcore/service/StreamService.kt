@@ -234,7 +234,8 @@ class StreamService : LifecycleService() {
         val repo = ProfileRepository(this)
         val profile = repo.load() ?: return false
         val entry = RelayRepository(this).list().firstOrNull { it.name == name } ?: return false
-        val r = RelaySession(lifecycleScope, profile, name, entry.source, srtPassphrase = repo.srtPassphrase, trust = TrustRepository(this).trustManager())
+        val r = RelaySession(lifecycleScope, profile, name, entry.source, srtPassphrase = repo.srtPassphrase,
+            srtLatencyMs = settings?.srtLatencyMs ?: 1000, trust = TrustRepository(this).trustManager(), rtspUdp = settings?.rtspUdp == true)
         relays[name] = r
         relayJobs[name] = lifecycleScope.launch {
             r.status.collectLatest { st -> _relayStatus.update { it + (name to st) }; publishLive(); refreshNotification() }

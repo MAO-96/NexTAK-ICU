@@ -8,11 +8,15 @@ import com.pedro.rtmp.rtmp.RtmpClient
 import com.pedro.rtsp.rtsp.RtspClient
 import com.pedro.srt.srt.SrtClient
 import io.github.mao96.streamcore.config.Protocol
+import io.github.mao96.streamcore.config.RtspTransport
 import java.nio.ByteBuffer
 
 /** One protocol client from RootEncoder fed with already-encoded frames. */
-internal class PushClient(protocol: Protocol, checker: ConnectChecker, srtLatencyMs: Int, trust: javax.net.ssl.TrustManager? = null) {
-    private val rtsp = if (protocol == Protocol.RTSP || protocol == Protocol.RTSPS) RtspClient(checker).also { c -> trust?.let { c.addCertificates(it) } } else null
+internal class PushClient(protocol: Protocol, checker: ConnectChecker, srtLatencyMs: Int, trust: javax.net.ssl.TrustManager? = null, rtspUdp: Boolean = false) {
+    private val rtsp = if (protocol == Protocol.RTSP || protocol == Protocol.RTSPS) RtspClient(checker).also { c ->
+        trust?.let { c.addCertificates(it) }
+        if (RtspTransport.useUdp(protocol, rtspUdp)) c.setProtocol(com.pedro.rtsp.rtsp.Protocol.UDP)
+    } else null
     private val rtmp = if (protocol == Protocol.RTMP || protocol == Protocol.RTMPS) RtmpClient(checker).also { c -> trust?.let { c.addCertificates(it) } } else null
     private val srt = if (protocol == Protocol.SRT) SrtClient(checker).also { it.setLatency(srtLatencyMs) } else null
 

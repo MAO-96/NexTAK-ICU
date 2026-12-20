@@ -173,6 +173,8 @@ class StreamSession(
         // SRT latency: GenericStream does not expose it yet; RootEncoder's default is 1500 ms.
         // Imported CAs (self-signed servers) are re-read on every connect so a new import applies at once.
         io.github.mao96.streamcore.secure.TrustRepository(appContext).trustManager()?.let { stream.getStreamClient().addCertificates(it) }
+        val udp = io.github.mao96.streamcore.config.RtspTransport.useUdp(candidate?.protocol, settings.rtspUdp)
+        stream.getStreamClient().setProtocol(if (udp) com.pedro.rtsp.rtsp.Protocol.UDP else com.pedro.rtsp.rtsp.Protocol.TCP)
         stream.startStream(url)
     }
 

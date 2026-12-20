@@ -43,6 +43,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.mao96.streamcore.config.RtspTransport
 import androidx.annotation.ColorRes
 import androidx.appcompat.content.res.AppCompatResources
 import kotlinx.coroutines.Dispatchers
@@ -310,7 +311,9 @@ class MainActivity : AppCompatActivity() {
         b.destPill.visibility = if (live || st.state == State.NOT_CONFIGURED) View.GONE else View.VISIBLE
         if (!live) b.destPill.text = destination(st)
 
-        val route = st.candidate?.protocol?.name ?: if (st.localUrl != null) getString(R.string.route_lan) else ""
+        val proto = st.candidate?.protocol
+        val route = proto?.let { if (RtspTransport.useUdp(it, prefs.rtspUdp)) "${it.name}/UDP" else it.name }
+            ?: if (st.localUrl != null) getString(R.string.route_lan) else ""
         b.statusPill.text = when (st.state) {
             State.IDLE -> getString(R.string.status_ready)
             State.NOT_CONFIGURED -> getString(R.string.status_not_configured)

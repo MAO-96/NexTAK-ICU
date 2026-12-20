@@ -30,6 +30,10 @@ class AppPrefs(context: Context) {
     var srtLatencyMs: Int
         get() = p.getInt("srt_latency", 1000)
         set(v) = p.edit { putInt("srt_latency", v) }
+    /** RTSP media over UDP (LAN, lower latency) instead of the default TCP. */
+    var rtspUdp: Boolean
+        get() = p.getBoolean("rtsp_udp", false)
+        set(v) = p.edit { putBoolean("rtsp_udp", v) }
     var frontCamera: Boolean
         get() = p.getBoolean("front", false)
         set(v) = p.edit { putBoolean("front", v) }
@@ -95,7 +99,7 @@ class AppPrefs(context: Context) {
 
     fun toSettings() = StreamSettings(
         streamName = streamName, quality = quality, audioEnabled = audio,
-        lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, frontCamera = frontCamera, fps = fps,
+        lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, rtspUdp = rtspUdp, frontCamera = frontCamera, fps = fps,
         localOutput = if (localMode) LocalOutput.parse(localAddr) else null,
         cotCallsign = if (cot) callsign else null,
         takCallsign = if (takCot) callsign else null,
