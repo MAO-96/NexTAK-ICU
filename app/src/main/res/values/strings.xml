@@ -58,6 +58,8 @@
     <string name="settings_stream_name">畫面名稱</string>
     <string name="settings_protocol">推流方式</string>
     <string name="protocol_auto">自動（建議）</string>
+    <string name="settings_rtsp_udp">RTSP 改用 UDP 傳送</string>
+    <string name="settings_rtsp_udp_hint">預設走 TCP，最穩，穿得過 4G、NAT 與防火牆。UDP 在同一個區網延遲稍低，但跨網路常收不到畫面，連不上請關掉。只對未加密的 RTSP 有效，RTSPS 一律走 TCP。</string>
     <string name="settings_srt_latency">SRT 延遲（毫秒；4G／無線電建議 2000）</string>
     <string name="settings_server">伺服器</string>
     <string name="settings_reimport">重新匯入（掃 QR）</string>

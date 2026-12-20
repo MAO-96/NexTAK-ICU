@@ -24,6 +24,8 @@ data class StreamSettings(
     val videoBitrateKbps: Int? = null,
     /** Audio bitrate typed by the user, kbps; null = codec default. */
     val audioBitrateKbps: Int? = null,
+    /** Send RTSP media over UDP instead of TCP (plain RTSP only; see RtspTransport). */
+    val rtspUdp: Boolean = false,
 )
 
 enum class VideoFormat(val label: String, val bitrateNumerator: Int, val bitrateDenominator: Int) {

@@ -35,6 +35,8 @@ class RelaySession(
     private val srtLatencyMs: Int = 1000,
     /** Extra CAs for servers with a private certificate (RTSPS/RTMPS), or null for system trust. */
     private val trust: javax.net.ssl.X509TrustManager? = null,
+    /** Push over RTSP/UDP instead of TCP (plain RTSP only). Pulling the camera always uses TCP. */
+    private val rtspUdp: Boolean = false,
 ) : RoutedSession(scope, profile, streamName, lockedProtocol, srtPassphrase) {
 
     private var pullJob: Job? = null
@@ -73,7 +75,7 @@ class RelaySession(
         val v = info.videoTrack ?: return
         val audio = info.audioTrack?.takeIf { source.withAudio && it.audioCodec == RtspClient.AUDIO_CODEC_AAC }
             ?.let { PushClient.AudioConfig(it.sampleRateHz, it.channels > 1) }
-        val c = PushClient(candidate.protocol, this, srtLatencyMs, trust)
+        val c = PushClient(candidate.protocol, this, srtLatencyMs, trust, rtspUdp)
         val sps = v.sps ?: return
         c.configure(codec, sps, v.pps, v.vps, audio)
         waitingKeyframe = true

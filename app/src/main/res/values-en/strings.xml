@@ -57,6 +57,8 @@
     <string name="settings_stream_name">Stream name</string>
     <string name="settings_protocol">Protocol</string>
     <string name="protocol_auto">Automatic (recommended)</string>
+    <string name="settings_rtsp_udp">Send RTSP over UDP</string>
+    <string name="settings_rtsp_udp_hint">TCP is the default and the most reliable: it gets through 4G, NAT and firewalls. UDP has slightly lower latency on one LAN but often loses the picture across networks; turn it off if you cannot connect. Plain RTSP only; RTSPS always uses TCP.</string>
     <string name="settings_srt_latency">SRT latency (ms; 2000 for 4G or radio links)</string>
     <string name="settings_server">Server</string>
     <string name="settings_reimport">Import again (scan QR)</string>

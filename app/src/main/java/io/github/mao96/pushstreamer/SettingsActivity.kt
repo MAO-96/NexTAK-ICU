@@ -100,6 +100,8 @@ class SettingsActivity : AppCompatActivity() {
             if (checked) prefs.audioFormat = when (id) { R.id.aOpus -> AudioFormat.OPUS; R.id.aG711 -> AudioFormat.G711; else -> AudioFormat.AAC }
         }
 
+        b.rtspUdp.isChecked = prefs.rtspUdp
+        b.rtspUdp.setOnCheckedChangeListener { _, v -> prefs.rtspUdp = v }
         b.srtLatency.setText(prefs.srtLatencyMs.toString())
         b.srtLatency.doAfterTextChanged { it?.toString()?.toIntOrNull()?.coerceIn(120, 8000)?.let { v -> prefs.srtLatencyMs = v } }
     }
