@@ -16,6 +16,7 @@ class App : Application() {
                 PendingIntent.FLAG_IMMUTABLE,
             )
         }
+        StreamService.recordingStoreFactory = { ctx -> MediaSaver.store(ctx.applicationContext) }
         StreamService.liveListener = { ctx, _ -> StreamTileService.requestRefresh(ctx); StreamWidget.refresh(ctx) }
     }
 }

@@ -143,6 +143,11 @@
     <string name="lan_cot">在附近 ATAK 地圖上顯示我、鏡頭方向與視角（區網 CoT）</string>
     <string name="klv_title">影像內嵌位置與鏡頭方向（KLV／MISB 0601）</string>
     <string name="klv_hint">走 SRT 或區網模式時，每秒在影像裡附上位置、高度、鏡頭方位、俯仰與視角，ATAK 等支援 KLV 的播放器可直接在地圖上標出鏡頭看的方向。RTSP／RTMP 沒有資料軌，不會帶。需要定位權限。</string>
+    <string name="settings_gap_recording">斷線時自動本機錄影</string>
+    <string name="settings_gap_recording_hint">直播中斷線時，手機自動開始錄影，連線恢復 5 秒後停止並存到相簿，斷線那段畫面不會遺失。手機空間不足時不會錄。</string>
+    <string name="gap_record_started">連線中斷，已自動開始本機錄影</string>
+    <string name="gap_record_saved">斷線期間的畫面已存到相簿</string>
+    <string name="gap_recording">斷線補錄中</string>
     <string name="lan_cot_hint">每 5 秒送出位置到同一個 Wi‑Fi 的 ATAK（239.2.3.1:6969）。不加密，只在區網內。呼號用上面「畫面疊字」的呼號。</string>
     <string name="lan_video">不經伺服器，直接在區網群播影像（UDP）</string>
     <string name="lan_video_addr">群播位址:埠（預設 239.255.0.10:5600）</string>

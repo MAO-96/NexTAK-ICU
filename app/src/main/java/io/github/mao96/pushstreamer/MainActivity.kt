@@ -340,6 +340,7 @@ class MainActivity : AppCompatActivity() {
             if (st.thermalThrottled) add(getString(R.string.hot))
             if (live && st.lowBatteryThrottled) add(getString(R.string.low_battery))
             if (live && st.usbFellBack) add(getString(R.string.usb_fell_back))
+            if (service?.isGapRecording == true) add(getString(R.string.gap_recording))
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
         b.warningPill.text = warnings.joinToString(" · ")
@@ -429,6 +430,8 @@ class MainActivity : AppCompatActivity() {
             StreamService.RecordingEvent.FAILED -> R.string.record_failed to true
             StreamService.RecordingEvent.STOPPED_FOR_SPACE -> R.string.record_stopped_space to true
             StreamService.RecordingEvent.NO_SPACE -> R.string.record_no_space to true
+            StreamService.RecordingEvent.GAP_STARTED -> R.string.gap_record_started to true
+            StreamService.RecordingEvent.GAP_SAVED -> R.string.gap_record_saved to true
         }
         Snackbar.make(b.root, msg, if (long) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT).show()
     }
