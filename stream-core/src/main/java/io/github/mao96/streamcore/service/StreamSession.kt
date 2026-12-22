@@ -170,12 +170,23 @@ class StreamSession(
     override val localUrl: String? get() = settings.localOutput?.url
 
     override fun openRoute(url: String, candidate: Candidate?) {
-        // SRT latency: GenericStream does not expose it yet; RootEncoder's default is 1500 ms.
+        if (candidate?.protocol == io.github.mao96.streamcore.config.Protocol.SRT) applySrtLatency(settings.srtLatencyMs)
         // Imported CAs (self-signed servers) are re-read on every connect so a new import applies at once.
         io.github.mao96.streamcore.secure.TrustRepository(appContext).trustManager()?.let { stream.getStreamClient().addCertificates(it) }
         val udp = io.github.mao96.streamcore.config.RtspTransport.useUdp(candidate?.protocol, settings.rtspUdp)
         stream.getStreamClient().setProtocol(if (udp) com.pedro.rtsp.rtsp.Protocol.UDP else com.pedro.rtsp.rtsp.Protocol.TCP)
         stream.startStream(url)
+    }
+
+    /**
+     * GenericStream's client has no public SRT latency setter (RootEncoder 2.8.2), only its private
+     * SrtStreamClient does. Reach it by name; if a library update renames it, the default stays.
+     */
+    private fun applySrtLatency(ms: Int) {
+        runCatching {
+            val f = stream.getStreamClient().javaClass.getDeclaredField("srtClient").apply { isAccessible = true }
+            (f.get(stream.getStreamClient()) as com.pedro.library.util.streamclient.SrtStreamClient).setLatency(ms)
+        }.onFailure { android.util.Log.w("StreamSession", "SRT latency not applied", it) }
     }
 
     override fun closeRoute() { stream.stopStream() }
@@ -310,7 +321,7 @@ class StreamSession(
         val f = overlayFilter ?: TextObjectFilterRender().also { overlayFilter = it; gl.addFilter(it) }
         overlayJob = scope.launch {
             while (isActive) {
-                val loc = position.location
+                val loc = position.freshLocation()
                 val text = OverlayText.build(overlay, System.currentTimeMillis(), loc?.latitude, loc?.longitude, position.cameraBearingDeg ?: position.headingDeg)
                 f.setText(text, 22f, Color.WHITE, Color.argb(140, 0, 0, 0), Typeface.MONOSPACE)
                 f.setScale(text.length * 1.6f, 4.5f)

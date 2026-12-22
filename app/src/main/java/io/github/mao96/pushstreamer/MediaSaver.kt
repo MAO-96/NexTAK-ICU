@@ -59,6 +59,30 @@ object MediaSaver {
 
     const val MIN_FREE_BYTES = 500L * 1024 * 1024
 
+    /** The service-side hooks for local recording; holds only the application context. */
+    fun store(app: Context) = object : io.github.mao96.streamcore.service.StreamService.RecordingStore {
+        override fun newFile() = newRecordingFile(app)
+        override fun freeBytes() = freeBytes(app)
+        override fun roomToKeep(fileBytes: Long, freeBytes: Long) = roomToKeepRecording(fileBytes, freeBytes)
+        override fun keep(file: File) = moveRecordingToGallery(app, file)
+    }
+
+    /**
+     * Moves recordings left in the app folder (the app was killed before filing them) into the
+     * gallery. [busy] marks files a recording still owns. Empty files are dropped.
+     */
+    fun recoverLeftovers(context: Context, busy: (File) -> Boolean): Int {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: return 0
+        val left = dir.listFiles { f -> f.isFile && f.name.startsWith("ICU_") && f.name.endsWith(".mp4") }.orEmpty()
+        return left.count { f ->
+            when {
+                busy(f) -> false
+                f.length() == 0L -> { f.delete(); false }
+                else -> moveRecordingToGallery(context, f)
+            }
+        }
+    }
+
     fun moveRecordingToGallery(context: Context, file: File): Boolean = runCatching {
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, file.name)

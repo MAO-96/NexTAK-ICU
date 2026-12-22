@@ -13,6 +13,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -40,6 +41,13 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
     private val orient = FloatArray(3)
     private val holders = mutableSetOf<String>()
     private var running = false
+
+    /**
+     * The last fix if it is at most [maxAgeMs] old, else null. A fix that old must not be sent as the
+     * current position: ATAK would show a place the phone left long ago as live.
+     */
+    fun freshLocation(maxAgeMs: Long = MAX_FIX_AGE_MS): Location? =
+        location?.takeIf { isFresh(it.elapsedRealtimeNanos, SystemClock.elapsedRealtimeNanos(), maxAgeMs) }
 
     fun hasPermission() = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
@@ -69,7 +77,8 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
             for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
                 if (lm.isProviderEnabled(p)) {
                     lm.getLastKnownLocation(p)?.let { if (location == null) location = it }
-                    lm.requestLocationUpdates(p, 1000L, 1f, this, Looper.getMainLooper())
+                    // minDistance 0: a phone standing still must keep getting fixes, or they would age out.
+                    lm.requestLocationUpdates(p, 1000L, 0f, this, Looper.getMainLooper())
                 }
             }
         }
@@ -107,4 +116,12 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
     private fun norm(d: Double) = (((d % 360) + 360) % 360).toFloat()
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
+    companion object {
+        /** Older fixes are not reported as the current position. */
+        const val MAX_FIX_AGE_MS = 30_000L
+
+        fun isFresh(fixElapsedNs: Long, nowElapsedNs: Long, maxAgeMs: Long): Boolean =
+            fixElapsedNs > 0 && nowElapsedNs - fixElapsedNs in 0..maxAgeMs * 1_000_000
+    }
 }

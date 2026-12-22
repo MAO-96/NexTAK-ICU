@@ -8,6 +8,7 @@ import io.github.mao96.streamcore.service.StreamService
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        io.github.mao96.streamcore.diag.EventLog.init(this)
         StreamService.contentIntentFactory = { ctx ->
             PendingIntent.getActivity(
                 ctx, 0,

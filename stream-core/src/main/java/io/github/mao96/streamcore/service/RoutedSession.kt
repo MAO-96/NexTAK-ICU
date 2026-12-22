@@ -1,5 +1,6 @@
 package io.github.mao96.streamcore.service
 
+import io.github.mao96.streamcore.diag.EventLog
 import com.pedro.common.ConnectChecker
 import com.pedro.common.StreamingStatsReport
 import io.github.mao96.streamcore.config.ServerProfile
@@ -64,10 +65,15 @@ abstract class RoutedSession(
         network = net
         localUrl?.let { connectLocal(it); return }
         candidates = ProtocolSelector.candidates(profile, net, lockedProtocol).filter(::usable)
+        EventLog.log("[$streamName] start: ${candidates.size} route(s), ${describe(net)}")
         act(policy.first(candidates.size))
     }
 
+    private fun describe(n: NetworkState) =
+        "net=${if (!n.connected) "none" else if (n.onLocalNetwork) "wifi/lan" else "mobile"}${if (n.vpnActive) "+vpn" else ""}"
+
     open fun stop() {
+        if (wantStreaming) EventLog.log("[$streamName] stop")
         wantStreaming = false
         retryJob?.cancel()
         if (isRouteOpen) closeRoute()
@@ -78,6 +84,7 @@ abstract class RoutedSession(
     fun onNetworkChanged(net: NetworkState) {
         if (net == network) return
         network = net
+        if (wantStreaming) EventLog.log("[$streamName] network changed: ${describe(net)}")
         if (!wantStreaming || _status.value.state == StreamStatus.State.AUTH_FAILED) return
         localUrl?.let { if (isRouteOpen) closeRoute(); connectLocal(it); return }
         candidates = ProtocolSelector.candidates(profile, net, lockedProtocol).filter(::usable)
@@ -102,6 +109,7 @@ abstract class RoutedSession(
                 } else connect(c)
             }
             ReconnectPolicy.Action.StopAuthFailed -> {
+                EventLog.log("[$streamName] rejected by the server ${ReconnectPolicy.AUTH_STRIKES} times: stopped, key changed or revoked?")
                 wantStreaming = false
                 if (isRouteOpen) closeRoute()
                 _status.update { it.copy(state = StreamStatus.State.AUTH_FAILED, retryInMs = null) }
@@ -132,6 +140,7 @@ abstract class RoutedSession(
         val local = localUrl
         if (local != null) {
             _status.update { it.copy(state = StreamStatus.State.RECONNECTING, lastError = reason, connectedSinceMs = null, retryInMs = LOCAL_RETRY_MS, log = (it.log + "UDP: $reason").takeLast(50)) }
+            EventLog.log("[$streamName] LAN output failed: $reason")
             if (isRouteOpen) closeRoute()
             retryJob?.cancel()
             retryJob = scope.launch { delay(LOCAL_RETRY_MS); connectLocal(local) }
@@ -140,6 +149,7 @@ abstract class RoutedSession(
         val c = candidates.getOrNull(currentIndex)
         val clean = UrlBuilder.redact(reason)
         _status.update { it.copy(lastError = clean, connectedSinceMs = null, log = (it.log + "${c?.protocol}@${c?.host}: $clean").takeLast(50)) }
+        EventLog.log("[$streamName] failed ${c?.protocol}@${c?.host}: $clean")
         if (isRouteOpen) closeRoute()
         act(policy.onFailure(candidates.size, auth || ReconnectPolicy.looksLikeAuthFailure(reason)))
     }
@@ -151,6 +161,7 @@ abstract class RoutedSession(
 
     override fun onConnectionSuccess() { scope.launch {
         policy.onConnected()
+        EventLog.log("[$streamName] connected ${_status.value.candidate?.protocol ?: "LAN"}")
         onRouteUp()
         _status.update { it.copy(state = StreamStatus.State.STREAMING, connectedSinceMs = System.currentTimeMillis(), lastError = null) }
     } }

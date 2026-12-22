@@ -7,6 +7,7 @@
     <string name="sc_notif_reconnecting">斷線，重新連線中…</string>
     <string name="sc_notif_no_network">沒有網路，等待連線</string>
     <string name="sc_notif_auth_failed">金鑰已失效，請重新掃描 QR</string>
+    <string name="sc_notif_recording">本機錄影中</string>
     <string name="sc_notif_stop">停止</string>
     <string name="sc_notif_relays">轉推 %1$d/%2$d 路</string>
     <string name="sc_notif_switch_camera">切鏡頭</string>
