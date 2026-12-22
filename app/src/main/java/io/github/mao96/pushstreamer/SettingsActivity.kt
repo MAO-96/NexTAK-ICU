@@ -52,6 +52,8 @@ class SettingsActivity : AppCompatActivity() {
         }
         b.audio.isChecked = prefs.audio
         b.audio.setOnCheckedChangeListener { _, v -> prefs.audio = v }
+        b.gapRecording.isChecked = prefs.gapRecording
+        b.gapRecording.setOnCheckedChangeListener { _, v -> prefs.gapRecording = v }
 
         b.streamName.setText(prefs.streamName)
         b.streamName.doAfterTextChanged {

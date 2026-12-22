@@ -142,6 +142,11 @@
     <string name="lan_cot">Show me, camera direction and field of view on nearby ATAK maps (LAN CoT)</string>
     <string name="klv_title">Embed position and camera direction (KLV / MISB 0601)</string>
     <string name="klv_hint">Over SRT or in LAN mode, adds position, altitude, camera bearing, tilt and field of view to the video once a second, so ATAK and other KLV-aware players can show where the camera looks. RTSP/RTMP have no data track and carry none. Needs location permission.</string>
+    <string name="settings_gap_recording">Record locally when the link drops</string>
+    <string name="settings_gap_recording_hint">If a live stream is cut off, the phone starts recording on its own and stops 5 s after the link is back, saving the clip to the gallery so the gap is not lost. Skipped when storage is low.</string>
+    <string name="gap_record_started">Link lost: recording locally</string>
+    <string name="gap_record_saved">The footage from while the link was down is in the gallery</string>
+    <string name="gap_recording">Recording the gap</string>
     <string name="lan_cot_hint">Sends position every 5 s to ATAK on the same Wi‑Fi (239.2.3.1:6969). Unencrypted, LAN only. Uses the callsign from the overlay section.</string>
     <string name="lan_video">Send video straight to the LAN without a server (UDP multicast)</string>
     <string name="lan_video_addr">Multicast address:port (default 239.255.0.10:5600)</string>

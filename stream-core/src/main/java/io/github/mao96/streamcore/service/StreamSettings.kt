@@ -20,6 +20,8 @@ data class StreamSettings(
     val takCallsign: String? = null,
     /** Platform name for MISB 0601 KLV in the video (SRT and LAN output); null turns KLV off. */
     val klvCallsign: String? = null,
+    /** Record locally while a live stream is cut off, and file it when the link is back. */
+    val gapRecording: Boolean = false,
     val videoFormat: VideoFormat = VideoFormat.H264,
     val audioFormat: AudioFormat = AudioFormat.AAC,
     /** Video bitrate ceiling typed by the user, kbps; null = from [quality]. */

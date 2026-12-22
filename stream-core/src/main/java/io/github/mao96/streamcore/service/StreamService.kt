@@ -120,7 +120,8 @@ class StreamService : LifecycleService() {
         val s = StreamSession(this, lifecycleScope, profile, settings, repo.srtPassphrase)
         session = s
         statusJob?.cancel()
-        statusJob = lifecycleScope.launch { s.status.collectLatest { st -> _status.value = st; publishLive(); refreshNotification() } }
+        gapPolicy = GapRecordPolicy()
+        statusJob = lifecycleScope.launch { s.status.collectLatest { st -> _status.value = st; onGapState(st.state); publishLive(); refreshNotification() } }
         return true
     }
 
@@ -251,7 +252,7 @@ class StreamService : LifecycleService() {
         fun keep(file: File): Boolean
     }
 
-    enum class RecordingEvent { STARTED, SAVED, FAILED, STOPPED_FOR_SPACE, NO_SPACE }
+    enum class RecordingEvent { STARTED, SAVED, FAILED, STOPPED_FOR_SPACE, NO_SPACE, GAP_STARTED, GAP_SAVED }
 
     private val _recording = MutableStateFlow(false)
     /** True while the main session records locally. */
@@ -265,6 +266,37 @@ class StreamService : LifecycleService() {
     fun ownsRecordingFile(f: File): Boolean = f == recordingFile || f == filingFile
     private var spaceJob: Job? = null
     private var stoppedForSpace = false
+
+    // Automatic recording while a live stream is cut off (see GapRecordPolicy).
+    private var gapPolicy = GapRecordPolicy()
+    private var gapFile: File? = null
+    private var gapStopJob: Job? = null
+    private var lastGapState: StreamStatus.State? = null
+
+    private fun onGapState(state: StreamStatus.State) {
+        if (state == lastGapState) return
+        lastGapState = state
+        when (gapPolicy.onState(state)) {
+            GapRecordPolicy.Action.START -> {
+                gapStopJob?.cancel(); gapStopJob = null
+                if (settings?.gapRecording != true || _recording.value || recordingFile != null) return
+                val store = recordingStoreFactory?.invoke(applicationContext) ?: return
+                if (startRecording(store)) {
+                    gapFile = recordingFile
+                    EventLog.log("link lost: recording the gap locally")
+                }
+            }
+            GapRecordPolicy.Action.STOP_SOON -> if (gapFile != null && gapStopJob == null) {
+                gapStopJob = lifecycleScope.launch {
+                    delay(GapRecordPolicy.OVERLAP_MS)
+                    gapStopJob = null
+                    if (gapFile != null) stopRecording()
+                }
+            }
+            GapRecordPolicy.Action.STOP_NOW -> { gapStopJob?.cancel(); gapStopJob = null; if (gapFile != null) stopRecording() }
+            GapRecordPolicy.Action.NONE -> {}
+        }
+    }
 
     /**
      * Records the main session locally, streaming or not. The service owns the recording: it keeps
@@ -295,11 +327,15 @@ class StreamService : LifecycleService() {
 
     fun stopRecording() { session?.stopRecording() }
 
+    /** True while the current recording was started automatically for a dropped link. */
+    val isGapRecording: Boolean get() = gapFile != null
+
     private suspend fun onRecordStatus(st: RecordController.Status, f: File, store: RecordingStore) {
         when (st) {
             RecordController.Status.STARTED, RecordController.Status.RECORDING -> if (!_recording.value && recordingFile == f) {
                 _recording.value = true
-                _recordingEvents.tryEmit(RecordingEvent.STARTED)
+                // Runs after startRecording returned, so gapFile is already set for an automatic one.
+                _recordingEvents.tryEmit(if (gapFile == f) RecordingEvent.GAP_STARTED else RecordingEvent.STARTED)
                 refreshNotification()
             }
             RecordController.Status.STOPPED -> {
@@ -309,7 +345,10 @@ class StreamService : LifecycleService() {
                 _recording.value = false
                 filingFile = f
                 val ok = try { withContext(Dispatchers.IO) { store.keep(f) } } finally { filingFile = null }
-                val ev = if (!ok) RecordingEvent.FAILED else if (stoppedForSpace) RecordingEvent.STOPPED_FOR_SPACE else RecordingEvent.SAVED
+                val gap = gapFile == f
+                if (gap) { gapFile = null; gapStopJob?.cancel(); gapStopJob = null }
+                val ev = if (!ok) RecordingEvent.FAILED else if (stoppedForSpace) RecordingEvent.STOPPED_FOR_SPACE
+                    else if (gap) RecordingEvent.GAP_SAVED else RecordingEvent.SAVED
                 EventLog.log("recording ${ev.name.lowercase()} (${f.length() / 1_048_576} MB)")
                 _recordingEvents.tryEmit(ev)
                 if (relays.isEmpty() && !isLive(_status.value)) shutdown() else refreshNotification()
@@ -493,5 +532,8 @@ class StreamService : LifecycleService() {
 
         /** Set by the host app: opens its UI when the notification is tapped. */
         var contentIntentFactory: ((Context) -> PendingIntent)? = null
+
+        /** Where automatic (dropped-link) recordings go; set by the host app. Null turns them off. */
+        var recordingStoreFactory: ((Context) -> RecordingStore)? = null
     }
 }
