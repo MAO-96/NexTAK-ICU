@@ -7,7 +7,7 @@
 
 授權：Apache-2.0（見 `LICENSE`、`NOTICE`）。與 TAK 協定互通，但不是官方 TAK 產品。
 
-## 功能（0.9.0）
+## 功能（0.10.0）
 
 完整版本紀錄見 `CHANGELOG.md`。
 
@@ -19,7 +19,7 @@
 | 畫質 | 480p～4K、最高 60fps；H.264／H.265／AV1；手動或自動位元率；過熱、低電量自動降畫質；影像濾鏡 |
 | 連線 | 失敗自動換方式、退避重試；換網路（含換 Wi-Fi）立即重連；認證連續被拒才停止；直播中保持 CPU 與 Wi-Fi 喚醒 |
 | 區網模式 | 不需伺服器，MPEG-TS over UDP 多播到區網 |
-| ATAK | 區網 CoT 多播；選用 TAK Server（匯入資料包或用戶端 P12，雙向 TLS）；背景持續定位，過期位置不送 |
+| ATAK | 影像內嵌 KLV（MISB ST 0601：位置、高度、鏡頭方位、俯仰、視角），走 SRT 與區網模式；區網 CoT 多播；選用 TAK Server（匯入資料包或用戶端 P12，雙向 TLS）；背景持續定位，過期位置不送 |
 | 現場操作 | 畫面疊字（呼號、時間、MGRS／經緯度、方位）、拍照（含 GPS EXIF）、本機錄影（由背景服務負責，空間不足自動停止）、快速設定方塊、桌面小工具、夜間模式 |
 | 安全 | 推流金鑰以 Android Keystore 加密；紀錄與畫面遮蔽金鑰；匯入與設定頁禁止截圖 |
 | 診斷 | 連線事件、失敗與當機紀錄存在手機（金鑰遮蔽、不上傳），可由使用者分享 |
@@ -37,7 +37,7 @@
 ./gradlew :app:assembleDebug               # 產生 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-RootEncoder 由 JitPack 發佈，建置時需要能連到 `jitpack.io`。
+RootEncoder 由 JitPack 發佈，建置時需要能連到 `jitpack.io`。它的 `srt`、`udp` 模組改用 `third_party/` 裡加了 KLV 資料軌的版本（見 `third_party/README.md`）。
 
 ## 伺服器位址格式
 

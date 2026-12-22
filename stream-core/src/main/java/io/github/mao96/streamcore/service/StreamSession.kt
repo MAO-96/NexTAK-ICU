@@ -171,11 +171,53 @@ class StreamSession(
 
     override fun openRoute(url: String, candidate: Candidate?) {
         if (candidate?.protocol == io.github.mao96.streamcore.config.Protocol.SRT) applySrtLatency(settings.srtLatencyMs)
+        applyKlv()
         // Imported CAs (self-signed servers) are re-read on every connect so a new import applies at once.
         io.github.mao96.streamcore.secure.TrustRepository(appContext).trustManager()?.let { stream.getStreamClient().addCertificates(it) }
         val udp = io.github.mao96.streamcore.config.RtspTransport.useUdp(candidate?.protocol, settings.rtspUdp)
         stream.getStreamClient().setProtocol(if (udp) com.pedro.rtsp.rtsp.Protocol.UDP else com.pedro.rtsp.rtsp.Protocol.TCP)
         stream.startStream(url)
+    }
+
+    // ---- KLV (MISB ST 0601) ----
+
+    private val klvProvider = com.pedro.srt.mpeg2ts.MetadataProvider { klvPacket() }
+
+    /** Puts the KLV track on the MPEG-TS outputs (SRT, LAN UDP) when it is on; RTSP/RTMP have no such track. */
+    private fun applyKlv() {
+        val on = !settings.klvCallsign.isNullOrBlank()
+        if (on) position.start(HOLDER_KLV) else position.stop(HOLDER_KLV)
+        val provider = if (on) klvProvider else null
+        runCatching {
+            val client = stream.getStreamClient()
+            fun inner(outer: String, inner: String): Any? {
+                val o = client.javaClass.getDeclaredField(outer).apply { isAccessible = true }.get(client) ?: return null
+                return o.javaClass.getDeclaredField(inner).apply { isAccessible = true }.get(o)
+            }
+            (inner("srtClient", "srtClient") as com.pedro.srt.srt.SrtClient).setMetadataProvider(provider)
+            (inner("udpClient", "udpClient") as com.pedro.udp.UdpClient).setMetadataProvider(provider)
+        }.onFailure { android.util.Log.w("StreamSession", "KLV not available", it) }
+    }
+
+    /** The current MISB 0601 packet, or null without a fresh position fix. */
+    internal fun klvPacket(): ByteArray? {
+        val loc = position.freshLocation() ?: return null
+        val cam = input == VideoInput.CAMERA
+        val front = cam && runCatching { camera()?.getCameraFacing() == com.pedro.encoder.input.video.CameraHelper.Facing.FRONT }.getOrDefault(false)
+        val fov = if (cam) cameraFovDeg() else null
+        val elevation = if (cam) position.cameraElevationDeg?.toDouble()?.let { if (front) -it else it } else null
+        val msl = if (Build.VERSION.SDK_INT >= 34 && loc.hasMslAltitude()) loc.mslAltitudeMeters else null
+        return io.github.mao96.streamcore.klv.Misb0601.encode(
+            io.github.mao96.streamcore.klv.Misb0601.Frame(
+                timeUs = System.currentTimeMillis() * 1000,
+                latDeg = loc.latitude, lonDeg = loc.longitude,
+                haeM = if (loc.hasAltitude()) loc.altitude else null, mslM = msl,
+                headingDeg = if (cam) cameraBearingDeg() else null, elevationDeg = elevation,
+                hfovDeg = fov?.first, vfovDeg = fov?.second,
+                missionId = streamName, platform = settings.klvCallsign,
+                sensor = when (input) { VideoInput.CAMERA -> "Phone camera"; VideoInput.USB -> "USB camera"; VideoInput.SCREEN -> "Screen" },
+            ),
+        )
     }
 
     /**
@@ -348,6 +390,7 @@ class StreamSession(
     fun release() {
         overlayJob?.cancel()
         position.stop(HOLDER_OVERLAY)
+        position.stop(HOLDER_KLV)
         stopRecording()
         stop()
         if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermalListener)
@@ -381,5 +424,5 @@ class StreamSession(
         if (thermalThrottled || power.lowBattery) runCatching { stream.setVideoBitrateOnFly(maxBitrate()) }
     }
 
-    private companion object { const val HOLDER_OVERLAY = "overlay" }
+    private companion object { const val HOLDER_OVERLAY = "overlay"; const val HOLDER_KLV = "klv" }
 }

@@ -64,6 +64,11 @@
             android:text="@string/lan_cot" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="@string/lan_cot_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/klv"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+            android:layout_marginTop="8dp" android:text="@string/klv_title" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/klv_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
 
         <TextView style="@style/TextAppearance.Material3.TitleSmall"
             android:layout_width="wrap_content" android:layout_height="wrap_content"

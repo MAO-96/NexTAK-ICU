@@ -15,6 +15,7 @@ import android.location.LocationManager
 import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -36,6 +37,8 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
      * camera points almost straight up or down.
      */
     @Volatile var cameraBearingDeg: Float? = null; private set
+    /** Degrees the back camera looks above (+) or below (−) the horizon. */
+    @Volatile var cameraElevationDeg: Float? = null; private set
 
     private val rot = FloatArray(9)
     private val orient = FloatArray(3)
@@ -106,6 +109,7 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
         val east = -rot[2].toDouble()
         val north = -rot[5].toDouble()
         cameraBearingDeg = if (hypot(east, north) < 0.2) null else norm(Math.toDegrees(atan2(east, north)) + decl)
+        cameraElevationDeg = Math.toDegrees(asin((-rot[8].toDouble()).coerceIn(-1.0, 1.0))).toFloat()
     }
 
     private fun declination(): Float {

@@ -282,7 +282,7 @@ class MainActivity : AppCompatActivity() {
     private fun toggleLive() {
         val s = service ?: return
         if (ProfileRepository(this).load() == null && !prefs.localMode) { openImport(); return }
-        if (prefs.cot || prefs.takCot) ensureLocationPermission()
+        if (prefs.cot || prefs.takCot || prefs.klv) ensureLocationPermission()
         if (!hasCorePermissions()) { permLauncher.launch(permissions); return }
         if (isLive(s.status.value)) {
             s.stopStreaming()

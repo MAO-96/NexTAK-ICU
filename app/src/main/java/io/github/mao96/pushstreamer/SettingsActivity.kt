@@ -75,6 +75,8 @@ class SettingsActivity : AppCompatActivity() {
 
         b.cot.isChecked = prefs.cot
         b.cot.setOnCheckedChangeListener { _, v -> prefs.cot = v }
+        b.klv.isChecked = prefs.klv
+        b.klv.setOnCheckedChangeListener { _, v -> prefs.klv = v }
         b.localMode.isChecked = prefs.localMode
         b.localMode.setOnCheckedChangeListener { _, v -> prefs.localMode = v; b.localAddrLayout.isEnabled = v }
         b.localAddrLayout.isEnabled = prefs.localMode
