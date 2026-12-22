@@ -39,6 +39,7 @@ class ImportActivity : AppCompatActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         b = ActivityImportBinding.inflate(layoutInflater)
         setContentView(b.root)
+        ContentWidth.limit(b.root)
 
         b.btnScan.setOnClickListener { launchScan() }
         b.btnGallery.setOnClickListener { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }

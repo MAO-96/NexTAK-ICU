@@ -214,11 +214,11 @@
         <LinearLayout style="@style/LabeledButton" android:layout_marginStart="12dp" android:layout_marginEnd="12dp">
             <ImageButton
                 android:id="@+id/btnLive"
-                android:layout_width="84dp"
-                android:layout_height="84dp"
+                android:layout_width="@dimen/hud_live"
+                android:layout_height="@dimen/hud_live"
                 android:background="@drawable/bg_live_button"
                 android:contentDescription="@string/start" />
-            <TextView android:id="@+id/lblLive" style="@style/ButtonLabel" android:text="@string/start" android:textStyle="bold" android:textSize="14sp" />
+            <TextView android:id="@+id/lblLive" style="@style/ButtonLabel" android:text="@string/start" android:textStyle="bold" android:textSize="@dimen/hud_live_label" />
         </LinearLayout>
         <LinearLayout style="@style/LabeledButton">
             <com.google.android.material.button.MaterialButton

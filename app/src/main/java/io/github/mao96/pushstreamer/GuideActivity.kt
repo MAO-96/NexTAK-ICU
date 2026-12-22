@@ -43,7 +43,7 @@ class GuideActivity : AppCompatActivity() {
         // Generated addresses contain the push key.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24.dp, 24.dp, 24.dp, 48.dp) }
-        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(root) })
+        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(root) }.also { ContentWidth.limit(it) })
 
         title(R.string.guide_title)
         body(R.string.guide_intro)

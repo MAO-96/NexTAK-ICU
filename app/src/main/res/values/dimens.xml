@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- On-video controls; larger on tablets (values-sw600dp). -->
+    <dimen name="hud_button">54dp</dimen>
+    <dimen name="hud_icon">24dp</dimen>
+    <dimen name="hud_live">84dp</dimen>
+    <dimen name="hud_label">11sp</dimen>
+    <dimen name="hud_live_label">14sp</dimen>
+    <dimen name="hud_pill_text">13sp</dimen>
+</resources>

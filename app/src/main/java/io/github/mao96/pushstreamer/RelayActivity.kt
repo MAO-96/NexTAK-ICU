@@ -45,6 +45,7 @@ class RelayActivity : AppCompatActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         b = ActivityRelayBinding.inflate(layoutInflater)
         setContentView(b.root)
+        ContentWidth.limit(b.root)
         repo = RelayRepository(this)
         b.fabAdd.setOnClickListener { edit(null) }
     }
