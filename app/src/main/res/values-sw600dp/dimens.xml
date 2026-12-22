@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="hud_button">64dp</dimen>
+    <dimen name="hud_icon">28dp</dimen>
+    <dimen name="hud_live">100dp</dimen>
+    <dimen name="hud_label">13sp</dimen>
+    <dimen name="hud_live_label">16sp</dimen>
+    <dimen name="hud_pill_text">15sp</dimen>
+</resources>

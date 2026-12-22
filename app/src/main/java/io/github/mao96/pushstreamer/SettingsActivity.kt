@@ -37,6 +37,7 @@ class SettingsActivity : AppCompatActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         b = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(b.root)
+        ContentWidth.limit(b.root)
         prefs = AppPrefs(this)
 
         b.qUhd.visibility = if (CodecCaps.supportsUhd() || prefs.quality == QualityPreset.UHD) View.VISIBLE else View.GONE

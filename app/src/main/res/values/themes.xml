@@ -99,7 +99,7 @@
     <!-- On-video status chips: dark glass, hairline, monospace readout -->
     <style name="Pill" parent="">
         <item name="android:textColor">@color/hud_fg</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/hud_pill_text</item>
         <item name="android:fontFamily">monospace</item>
         <item name="android:letterSpacing">0.02</item>
         <item name="android:paddingStart">12dp</item>
@@ -110,9 +110,9 @@
     </style>
     <!-- On-video controls: squared glass buttons with a hairline edge -->
     <style name="RoundIcon" parent="Widget.Material3.Button.IconButton.Outlined">
-        <item name="iconSize">24dp</item>
-        <item name="android:minWidth">54dp</item>
-        <item name="android:minHeight">54dp</item>
+        <item name="iconSize">@dimen/hud_icon</item>
+        <item name="android:minWidth">@dimen/hud_button</item>
+        <item name="android:minHeight">@dimen/hud_button</item>
         <item name="iconTint">@color/hud_button_fg</item>
         <item name="backgroundTint">@color/hud_button_bg</item>
         <item name="strokeColor">@color/hud_button_stroke</item>
@@ -133,7 +133,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">3dp</item>
         <item name="android:textColor">@color/hud_label</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/hud_label</item>
         <item name="android:letterSpacing">0.06</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:maxLines">1</item>

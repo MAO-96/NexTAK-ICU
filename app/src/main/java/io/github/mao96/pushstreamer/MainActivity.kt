@@ -24,7 +24,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -112,6 +111,20 @@ class MainActivity : AppCompatActivity() {
         override fun onServiceDisconnected(name: ComponentName) { service = null }
     }
 
+    private var systemBars = androidx.core.graphics.Insets.NONE
+    private var compactHud = false
+
+    /** Bottom bar in portrait, side rail in landscape (phones sideways, tablets). */
+    private fun relayout() {
+        val c = resources.configuration
+        compactHud = HudLayout.apply(b, c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE, c.screenWidthDp, c.screenHeightDp, systemBars)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        relayout()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -120,11 +133,11 @@ class MainActivity : AppCompatActivity() {
         prefs = AppPrefs(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            b.topBar.updatePadding(top = bars.top + 12.dp)
-            b.bottomBar.updatePadding(bottom = bars.bottom + 28.dp)
+            systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            relayout()
             insets
         }
+        relayout()
 
         b.preview.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) {}
@@ -310,7 +323,7 @@ class MainActivity : AppCompatActivity() {
         b.btnLive.contentDescription = getString(if (live) R.string.stop else R.string.start)
         b.lblLive.setText(if (live) R.string.stop else R.string.start)
         b.lblMute.setText(if (st.muted) R.string.unmute else R.string.mute)
-        b.lblMute.visibility = b.btnMute.visibility
+        b.lblMute.visibility = if (compactHud) View.GONE else b.btnMute.visibility
         b.destPill.visibility = if (live || st.state == State.NOT_CONFIGURED) View.GONE else View.VISIBLE
         if (!live) b.destPill.text = destination(st)
 
