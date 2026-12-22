@@ -18,6 +18,8 @@ data class StreamSettings(
     val cotCallsign: String? = null,
     /** Callsign for CoT reports to the imported TAK Server (optional feature); null turns them off. */
     val takCallsign: String? = null,
+    /** Platform name for MISB 0601 KLV in the video (SRT and LAN output); null turns KLV off. */
+    val klvCallsign: String? = null,
     val videoFormat: VideoFormat = VideoFormat.H264,
     val audioFormat: AudioFormat = AudioFormat.AAC,
     /** Video bitrate ceiling typed by the user, kbps; null = from [quality]. */

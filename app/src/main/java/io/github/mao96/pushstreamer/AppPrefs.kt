@@ -48,6 +48,10 @@ class AppPrefs(context: Context) {
     var cot: Boolean
         get() = p.getBoolean("cot", false)
         set(v) = p.edit { putBoolean("cot", v) }
+    /** Embed MISB 0601 KLV (position, camera direction) in SRT / LAN video. */
+    var klv: Boolean
+        get() = p.getBoolean("klv", false)
+        set(v) = p.edit { putBoolean("klv", v) }
     /** Optional: also send CoT to the TAK Server whose client certificate was imported. */
     var takCot: Boolean
         get() = p.getBoolean("tak_cot", false)
@@ -103,6 +107,7 @@ class AppPrefs(context: Context) {
         localOutput = if (localMode) LocalOutput.parse(localAddr) else null,
         cotCallsign = if (cot) callsign else null,
         takCallsign = if (takCot) callsign else null,
+        klvCallsign = if (klv) callsign else null,
         videoFormat = videoFormat, audioFormat = audioFormat,
         videoBitrateKbps = videoBitrateKbps, audioBitrateKbps = audioBitrateKbps,
     )
