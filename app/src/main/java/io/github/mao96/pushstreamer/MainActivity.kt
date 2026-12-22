@@ -49,8 +49,6 @@ import androidx.appcompat.content.res.AppCompatResources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
-import com.pedro.library.base.recording.RecordController
-import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -88,7 +86,7 @@ class MainActivity : AppCompatActivity() {
     private val locationPerm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         service?.currentSession?.position?.restart()
     }
-    private var recordingFile: File? = null
+    private val boundJobs = mutableListOf<Job>()
     private var usbPending = false
     private var usbFellBackShown = false
 
@@ -105,7 +103,11 @@ class MainActivity : AppCompatActivity() {
             maybeAutoStart()
             maybeUseUsb()
             if (!prefs.helpShown && (prefs.localMode || ProfileRepository(this@MainActivity).load() != null)) showHelp()
-            lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { s.relayStatus.collect { renderRelays(it) } } }
+            boundJobs += lifecycleScope.launch { s.relayStatus.collect { renderRelays(it) } }
+            boundJobs += lifecycleScope.launch { s.recording.collect { renderRecording(it) } }
+            boundJobs += lifecycleScope.launch { s.recordingEvents.collect { onRecordingEvent(it) } }
+            // Recordings the service could not file (it was killed mid-save) go to the gallery now.
+            lifecycleScope.launch(Dispatchers.IO) { MediaSaver.recoverLeftovers(applicationContext, s::ownsRecordingFile) }
         }
         override fun onServiceDisconnected(name: ComponentName) { service = null }
     }
@@ -245,6 +247,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         tickJob?.cancel()
         statusJob?.cancel()
+        boundJobs.forEach { it.cancel() }; boundJobs.clear()
         service?.currentSession?.detachPreview()
         unbindService(conn)
         service = null
@@ -400,7 +403,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun takePhoto() {
         val s = service?.currentSession ?: return
-        val loc = s.position.location
+        val loc = s.position.freshLocation()
         s.takePhoto { bmp ->
             lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) { MediaSaver.savePhoto(this@MainActivity, bmp, loc) }
@@ -410,53 +413,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleRecord() {
-        val s = service?.currentSession ?: return
-        if (s.isRecording) { s.stopRecording(); return }
-        if (!MediaSaver.roomToKeepRecording(0, MediaSaver.freeBytes(this))) {
-            Snackbar.make(b.root, R.string.record_no_space, Snackbar.LENGTH_LONG).show(); return
-        }
-        val f = MediaSaver.newRecordingFile(this)
-        recordingFile = f
-        watchRecordingSpace(f)
-        s.startRecording(f.path) { st ->
-            runOnUiThread {
-                when (st) {
-                    RecordController.Status.STARTED, RecordController.Status.RECORDING -> {
-                        b.btnRecord.iconTint = ColorStateList.valueOf(getColor(R.color.live_red))
-                        b.lblRecord.setText(R.string.record_stop)
-                    }
-                    RecordController.Status.STOPPED -> {
-                        b.btnRecord.iconTint = null
-                        b.lblRecord.setText(R.string.record_short)
-                        val file = recordingFile ?: return@runOnUiThread
-                        recordingFile = null
-                        lifecycleScope.launch {
-                            val ok = withContext(Dispatchers.IO) { MediaSaver.moveRecordingToGallery(this@MainActivity, file) }
-                            Snackbar.make(b.root, if (ok) R.string.record_saved else R.string.record_failed, Snackbar.LENGTH_SHORT).show()
-                        }
-                    }
-                    else -> {}
-                }
-            }
-        }
-        Snackbar.make(b.root, R.string.record_started, Snackbar.LENGTH_SHORT).show()
+        val s = service ?: return
+        if (s.recording.value) s.stopRecording() else s.startRecording(MediaSaver.store(applicationContext))
     }
 
-    /** Stops a recording before it fills the phone, keeping room to copy it into the gallery. */
-    private fun watchRecordingSpace(file: File) {
-        lifecycleScope.launch {
-            while (recordingFile == file) {
-                delay(10_000)
-                val s = service?.currentSession ?: break
-                if (!s.isRecording || recordingFile != file) break
-                val free = withContext(Dispatchers.IO) { MediaSaver.freeBytes(this@MainActivity) }
-                if (!MediaSaver.roomToKeepRecording(file.length(), free)) {
-                    s.stopRecording()
-                    Snackbar.make(b.root, R.string.record_stopped_space, Snackbar.LENGTH_LONG).show()
-                    break
-                }
-            }
+    private fun renderRecording(on: Boolean) {
+        b.btnRecord.iconTint = if (on) ColorStateList.valueOf(getColor(R.color.live_red)) else null
+        b.lblRecord.setText(if (on) R.string.record_stop else R.string.record_short)
+    }
+
+    private fun onRecordingEvent(e: StreamService.RecordingEvent) {
+        val (msg, long) = when (e) {
+            StreamService.RecordingEvent.STARTED -> R.string.record_started to false
+            StreamService.RecordingEvent.SAVED -> R.string.record_saved to false
+            StreamService.RecordingEvent.FAILED -> R.string.record_failed to true
+            StreamService.RecordingEvent.STOPPED_FOR_SPACE -> R.string.record_stopped_space to true
+            StreamService.RecordingEvent.NO_SPACE -> R.string.record_no_space to true
         }
+        Snackbar.make(b.root, msg, if (long) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT).show()
     }
 
     /** One row of a bottom-sheet menu: a title, an optional plain-language hint, and a tick when selected. */
@@ -610,8 +584,10 @@ class MainActivity : AppCompatActivity() {
             appendLine("bitrate=${st.bitrateBps} target=${st.targetBitrateBps} congestion=%.0f%% dropped=${st.droppedVideoFrames}".format(st.congestionPercent))
             appendLine("thermal=${st.thermalThrottled} lowBattery=${st.lowBatteryThrottled} battery=${st.batteryPercent ?: "-"} charging=${st.charging} temp=${st.batteryTempC ?: "-"}")
             appendLine("relays=${service?.runningRelays()?.size ?: 0}")
-            appendLine("failures:")
-            if (st.log.isEmpty()) appendLine("  (none)") else st.log.forEach { appendLine("  $it") }
+            // Kept on the phone across Stop and restarts (keys redacted); includes crashes.
+            val events = io.github.mao96.streamcore.diag.EventLog.tail(150)
+            appendLine("events (UTC):")
+            if (events.isEmpty()) appendLine("  (none)") else events.forEach { appendLine("  $it") }
         }
         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, "NexTAK ICU diagnostics")

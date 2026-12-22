@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjectionManager
 import android.os.Binder
@@ -14,12 +15,14 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import io.github.mao96.streamcore.R
 import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.secure.TrustRepository
 import io.github.mao96.streamcore.config.ServerProfile
+import io.github.mao96.streamcore.diag.EventLog
 import io.github.mao96.streamcore.cot.CotBroadcaster
 import io.github.mao96.streamcore.cot.CotEvent
 import io.github.mao96.streamcore.cot.TakPackage
@@ -31,7 +34,15 @@ import io.github.mao96.streamcore.relay.RelayRepository
 import io.github.mao96.streamcore.relay.RelaySession
 import io.github.mao96.streamcore.select.NetworkMonitor
 import io.github.mao96.streamcore.select.NetworkState
+import com.pedro.library.base.recording.RecordController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,6 +87,7 @@ class StreamService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
+        EventLog.init(this)
         monitor = NetworkMonitor(this)
         ensureChannel()
     }
@@ -100,6 +112,8 @@ class StreamService : LifecycleService() {
         // LAN output needs no server; the placeholder profile is never used to connect.
         val profile = repo.load() ?: settings.localOutput?.let { ServerProfile(device = "local", key = "") }
             ?: run { _status.value = StreamStatus(state = StreamStatus.State.NOT_CONFIGURED); return false }
+        // A local recording lives in the session: keep it rather than cut it for a settings change.
+        if (session?.isRecording == true) return true
         session?.release()
         stopCot()
         this.settings = settings
@@ -130,7 +144,7 @@ class StreamService : LifecycleService() {
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
         fun report(call: String, videoUrl: String?): CotBroadcaster.Report? {
             val cur = session ?: return null
-            val loc = cur.position.location
+            val loc = cur.position.freshLocation()
             val fov = cur.cameraFovDeg()
             val bearing = cur.cameraBearingDeg()
             return CotBroadcaster.Report(
@@ -206,7 +220,7 @@ class StreamService : LifecycleService() {
     fun stopStreaming() {
         stopCot()
         session?.stop()
-        if (relays.isEmpty()) shutdown() else { ensureForeground(); refreshNotification() }
+        if (relays.isEmpty() && !_recording.value) shutdown() else { ensureForeground(); refreshNotification() }
     }
 
     /**
@@ -220,6 +234,88 @@ class StreamService : LifecycleService() {
         val mp = getSystemService(MediaProjectionManager::class.java).getMediaProjection(resultCode, data) ?: return false
         s.useScreen(mp)
         return true
+    }
+
+    // ---- local recording ----
+
+    /**
+     * How the host app files a recording and judges free space. Called from the service, possibly
+     * long after the screen that started the recording is gone, so it must not hold an Activity.
+     */
+    interface RecordingStore {
+        fun newFile(): File
+        fun freeBytes(): Long
+        /** True while a recording of [fileBytes] may keep growing with [freeBytes] left. */
+        fun roomToKeep(fileBytes: Long, freeBytes: Long): Boolean
+        /** Moves a finished recording to its final place (e.g. the gallery). Runs off the main thread. */
+        fun keep(file: File): Boolean
+    }
+
+    enum class RecordingEvent { STARTED, SAVED, FAILED, STOPPED_FOR_SPACE, NO_SPACE }
+
+    private val _recording = MutableStateFlow(false)
+    /** True while the main session records locally. */
+    val recording: StateFlow<Boolean> = _recording.asStateFlow()
+    private val _recordingEvents = MutableSharedFlow<RecordingEvent>(extraBufferCapacity = 8)
+    val recordingEvents: SharedFlow<RecordingEvent> = _recordingEvents.asSharedFlow()
+    @Volatile private var recordingFile: File? = null
+    @Volatile private var filingFile: File? = null
+
+    /** True for a file the service is still writing or filing, so a leftover sweep skips it. */
+    fun ownsRecordingFile(f: File): Boolean = f == recordingFile || f == filingFile
+    private var spaceJob: Job? = null
+    private var stoppedForSpace = false
+
+    /**
+     * Records the main session locally, streaming or not. The service owns the recording: it keeps
+     * the camera alive in the background, watches free space and files the result even when the
+     * app's screen is closed.
+     */
+    fun startRecording(store: RecordingStore): Boolean {
+        val s = session ?: return false
+        if (s.isRecording) return true
+        if (!store.roomToKeep(0, store.freeBytes())) { _recordingEvents.tryEmit(RecordingEvent.NO_SPACE); return false }
+        ContextCompat.startForegroundService(this, Intent(this, StreamService::class.java))
+        ensureForeground()
+        val f = store.newFile()
+        recordingFile = f
+        stoppedForSpace = false
+        s.startRecording(f.path) { st -> lifecycleScope.launch { onRecordStatus(st, f, store) } }
+        spaceJob?.cancel()
+        spaceJob = lifecycleScope.launch {
+            while (recordingFile == f) {
+                delay(10_000)
+                if (recordingFile != f || !s.isRecording) break
+                val free = withContext(Dispatchers.IO) { store.freeBytes() }
+                if (!store.roomToKeep(f.length(), free)) { stoppedForSpace = true; s.stopRecording(); break }
+            }
+        }
+        return true
+    }
+
+    fun stopRecording() { session?.stopRecording() }
+
+    private suspend fun onRecordStatus(st: RecordController.Status, f: File, store: RecordingStore) {
+        when (st) {
+            RecordController.Status.STARTED, RecordController.Status.RECORDING -> if (!_recording.value && recordingFile == f) {
+                _recording.value = true
+                _recordingEvents.tryEmit(RecordingEvent.STARTED)
+                refreshNotification()
+            }
+            RecordController.Status.STOPPED -> {
+                if (recordingFile != f) return
+                recordingFile = null
+                spaceJob?.cancel(); spaceJob = null
+                _recording.value = false
+                filingFile = f
+                val ok = try { withContext(Dispatchers.IO) { store.keep(f) } } finally { filingFile = null }
+                val ev = if (!ok) RecordingEvent.FAILED else if (stoppedForSpace) RecordingEvent.STOPPED_FOR_SPACE else RecordingEvent.SAVED
+                EventLog.log("recording ${ev.name.lowercase()} (${f.length() / 1_048_576} MB)")
+                _recordingEvents.tryEmit(ev)
+                if (relays.isEmpty() && !isLive(_status.value)) shutdown() else refreshNotification()
+            }
+            else -> {}
+        }
     }
 
     // ---- relays ----
@@ -250,7 +346,7 @@ class StreamService : LifecycleService() {
         relays.remove(name)?.stop()
         relayJobs.remove(name)?.cancel()
         _relayStatus.update { it - name }
-        if (relays.isEmpty() && !isLive(_status.value)) shutdown() else refreshNotification()
+        if (relays.isEmpty() && !isLive(_status.value) && !_recording.value) shutdown() else refreshNotification()
     }
 
     // ---- lifecycle ----
@@ -259,17 +355,22 @@ class StreamService : LifecycleService() {
         stopCot()
         relays.keys.toList().forEach { stopRelay(it) }
         session?.stop()
+        session?.stopRecording()
         shutdown()
     }
+
+    private val keepAwake by lazy { io.github.mao96.streamcore.power.KeepAwake(this) }
 
     private fun publishLive() {
         val live = isLive(_status.value) || relays.isNotEmpty()
         if (live != isAnyLive) { isAnyLive = live; liveListener?.invoke(applicationContext, live) }
+        keepAwake.set(live)
     }
 
     private fun shutdown() {
         netJob?.cancel(); netJob = null
         isAnyLive = false; liveListener?.invoke(applicationContext, false)
+        keepAwake.set(false)
         foregroundTypes = 0
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -280,6 +381,7 @@ class StreamService : LifecycleService() {
         stopCot()
         relays.values.forEach { it.stop() }; relays.clear()
         session?.release(); session = null
+        keepAwake.set(false)
         super.onDestroy()
     }
 
@@ -308,10 +410,23 @@ class StreamService : LifecycleService() {
             if (withProjection || foregroundTypes and ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION != 0) {
                 types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
             }
+            // Keeps GPS fixes coming with the screen off or the app in the background (overlay, CoT).
+            // Only with the permission granted: Android refuses a location-type service without it.
+            if (hasLocationPermission()) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         }
+        // Android refuses some types from the background (e.g. location); keep streaming without them.
+        val ok = runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), types) }
+        if (ok.isFailure && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && types and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0) {
+            EventLog.log("foreground service without location: ${ok.exceptionOrNull()?.javaClass?.simpleName}")
+            types = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION.inv()
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), types)
+        } else ok.getOrThrow()
         foregroundTypes = types
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), types)
     }
+
+    private fun hasLocationPermission() =
+        ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     private fun refreshNotification() {
         if (foregroundTypes == 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
@@ -334,7 +449,8 @@ class StreamService : LifecycleService() {
             else -> null
         }
         val relayLive = _relayStatus.value.count { it.value.state == StreamStatus.State.STREAMING }
-        val text = listOfNotNull(main, if (relays.isNotEmpty()) getString(R.string.sc_notif_relays, relayLive, relays.size) else null)
+        val text = listOfNotNull(main, if (relays.isNotEmpty()) getString(R.string.sc_notif_relays, relayLive, relays.size) else null,
+            if (_recording.value) getString(R.string.sc_notif_recording) else null)
             .joinToString(" · ").ifEmpty { getString(R.string.sc_notif_connecting) }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.sc_ic_stream)

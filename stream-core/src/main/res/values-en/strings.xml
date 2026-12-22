@@ -7,6 +7,7 @@
     <string name="sc_notif_reconnecting">Disconnected, reconnecting…</string>
     <string name="sc_notif_no_network">No network, waiting</string>
     <string name="sc_notif_auth_failed">Key no longer valid. Scan the QR code again</string>
+    <string name="sc_notif_recording">Recording locally</string>
     <string name="sc_notif_stop">Stop</string>
     <string name="sc_notif_relays">Relays %1$d/%2$d live</string>
     <string name="sc_notif_switch_camera">Flip camera</string>

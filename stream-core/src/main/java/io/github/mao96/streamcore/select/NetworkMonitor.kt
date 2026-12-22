@@ -26,7 +26,7 @@ class NetworkMonitor(context: Context) {
             if (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) local = true
             if (c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) vpn = true
         }
-        return NetworkState(onLocalNetwork = local, vpnActive = vpn, connected = any)
+        return NetworkState(onLocalNetwork = local, vpnActive = vpn, connected = any, defaultNetworkId = cm.activeNetwork?.networkHandle)
     }
 
     fun changes(): Flow<NetworkState> = callbackFlow {
