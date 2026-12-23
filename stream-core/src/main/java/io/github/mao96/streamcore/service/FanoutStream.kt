@@ -28,6 +28,13 @@ import com.pedro.udp.UdpClient
 import java.nio.ByteBuffer
 
 /**
+ * An SRT server acknowledges data every few ms. If nothing at all comes back for this long, the
+ * session is dead even though sending still "works" (seen locally: after a 15 s dead zone the
+ * server had dropped the session and the app kept streaming into nothing, forever).
+ */
+const val SRT_SERVER_SILENCE_MS = 6_000L
+
+/**
  * GenericStream (RTMP, RTSP, SRT, UDP) with an optional mirror output. Without a mirror it
  * behaves exactly like GenericStream.
  */
@@ -42,7 +49,7 @@ class FanoutStream(context: Context, connectChecker: ConnectChecker) :
     inner class Output(private val checker: ConnectChecker) {
         val rtmp = RtmpClient(checker)
         val rtsp = RtspClient(checker)
-        val srt = SrtClient(checker)
+        val srt = SrtClient(checker).apply { setServerSilenceTimeout(SRT_SERVER_SILENCE_MS) }
         val udp = UdpClient(checker)
         val srtStreamClient = SrtStreamClient(srt, keyframeListener)
         val client = GenericStreamClient(

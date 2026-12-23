@@ -14,7 +14,7 @@ class ReconnectPolicyTest {
         val delays = (1..8).map { (r.onFailure(2, false) as Action.TryCandidate).also { r.onFailure(2, false) } }
             .map { it.delayMs }
         // every other call is the wrap-around with a delay
-        assertEquals(listOf(1000L, 2000L, 4000L, 8000L, 16000L, 30000L, 30000L, 30000L), delays)
+        assertEquals(listOf(1000L, 2000L, 4000L, 8000L, 8000L, 8000L, 8000L, 8000L), delays)
     }
 
     @Test fun authStopsOnlyAfterRepeatedRejections() {

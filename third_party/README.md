@@ -15,3 +15,14 @@ Changes, all marked `// NexTAK ICU:` in the code:
 
 When upgrading RootEncoder, re-apply these changes to the new sources or drop the modules if
 upstream gains a metadata track.
+
+`rtsp-client` is the RTSP client and RTP parsers of
+[rtsp-client-android](https://github.com/alexeyvasilyev/rtsp-client-android) 5.4.0 (Apache License
+2.0, Copyright Alexey Vasilyev), from the 5.4.0 tag. The decoders and views are left out, which
+also drops ExoPlayer, CameraX and jcodec from the app. The root build substitutes it for the JitPack
+artifact. Changes, marked `// NexTAK ICU:`:
+
+- `AacParser` returns every AAC frame of an RTP packet (RFC 3640 multi-AU), taken from upstream
+  master. 5.4.0 returned empty frames for such packets, which made SRT servers drop relays of
+  cameras with AAC audio every few seconds. Upstream releases with the fix require compileSdk 37.
+- `AudioParser` / `G711Parser` / `RtspClient` use the list API for that.
