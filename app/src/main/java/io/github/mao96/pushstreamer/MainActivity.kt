@@ -33,6 +33,7 @@ import io.github.mao96.pushstreamer.databinding.ActivityMainBinding
 import io.github.mao96.pushstreamer.update.UpdateFlow
 import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.service.StreamService
+import io.github.mao96.streamcore.service.SecondaryStatus
 import io.github.mao96.streamcore.service.StreamStatus
 import io.github.mao96.streamcore.service.StreamStatus.State
 import io.github.mao96.streamcore.service.VideoInput
@@ -359,6 +360,22 @@ class MainActivity : AppCompatActivity() {
         b.warningPill.text = warnings.joinToString(" · ")
         dot(b.warningPill, R.color.health_degraded)
 
+        val second = st.secondary
+        b.secondPill.visibility = if (second == null) View.GONE else View.VISIBLE
+        if (second != null) {
+            b.secondPill.text = when (second.state) {
+                SecondaryStatus.State.LIVE -> getString(R.string.second_pill_live, second.label.substringBefore(" ·"))
+                SecondaryStatus.State.CONNECTING -> getString(R.string.second_pill_connecting)
+                SecondaryStatus.State.RETRYING -> getString(R.string.second_pill_retrying)
+                SecondaryStatus.State.AUTH_FAILED -> getString(R.string.second_pill_auth)
+            }
+            dot(b.secondPill, when (second.state) {
+                SecondaryStatus.State.LIVE -> R.color.health_good
+                SecondaryStatus.State.AUTH_FAILED -> R.color.health_bad
+                else -> R.color.health_degraded
+            })
+        }
+
         if (st.state == State.AUTH_FAILED) b.statusPill.setOnClickListener { openImport() }
         else b.statusPill.setOnClickListener { showDetails() }
     }
@@ -558,6 +575,7 @@ class MainActivity : AppCompatActivity() {
             appendLine(getString(R.string.detail_congestion, st.congestionPercent, st.droppedVideoFrames))
             st.connectedSinceMs?.let { appendLine(getString(R.string.detail_uptime, fmtDuration(System.currentTimeMillis() - it))) }
             powerLine(st)?.let { appendLine(it) }
+            st.secondary?.let { s2 -> appendLine(getString(R.string.detail_second, s2.label, s2.lastError?.let { " · $it" }.orEmpty())) }
             service?.takState?.value?.let { t ->
                 appendLine(getString(R.string.detail_tak, when (t) {
                     is TakServerSender.State.Connecting -> getString(R.string.tak_state_connecting)

@@ -225,6 +225,16 @@
 
         <TextView style="@style/TextAppearance.Material3.TitleSmall"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/second_title" />
+        <TextView android:id="@+id/secondSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textAppearance="?attr/textAppearanceBodySmall" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnSecond"
+            style="@style/Button.Tac.Tonal"
+            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp"
+            android:text="@string/second_set" />
+
+        <TextView style="@style/TextAppearance.Material3.TitleSmall"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/trust_title" />
         <TextView android:id="@+id/trustSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" android:textAppearance="?attr/textAppearanceBodySmall" />

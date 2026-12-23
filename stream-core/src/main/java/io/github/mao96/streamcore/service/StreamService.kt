@@ -117,7 +117,7 @@ class StreamService : LifecycleService() {
         session?.release()
         stopCot()
         this.settings = settings
-        val s = StreamSession(this, lifecycleScope, profile, settings, repo.srtPassphrase)
+        val s = StreamSession(this, lifecycleScope, profile, settings, repo.srtPassphrase, repo.secondaryUrl)
         session = s
         statusJob?.cancel()
         gapPolicy = GapRecordPolicy()

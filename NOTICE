@@ -4,7 +4,8 @@ Copyright 2026 MAO-96
 This product includes software developed by third parties:
 - RootEncoder (https://github.com/pedroSG94/RootEncoder), Apache License 2.0. Its srt and udp
   modules are included in third_party/ in modified form (KLV metadata track); see
-  third_party/README.md for the changes.
+  third_party/README.md for the changes. stream-core's FanoutStream is based on its
+  GenericStream class, modified to feed a second output.
 - ZXing Android Embedded (https://github.com/journeyapps/zxing-android-embedded), Apache License 2.0
 - rtsp-client-android (https://github.com/alexeyvasilyev/rtsp-client-android), Apache License 2.0
 - UVCAndroid (https://github.com/shiyinghan/UVCAndroid), Apache License 2.0, which bundles as separate

@@ -236,6 +236,22 @@
     <string name="record_stopped_space">Storage almost full: recording stopped and saved</string>
     <string name="import_summary_custom">Custom server\nAddress: %1$s\n(credentials saved, hidden)</string>
     <string name="dest_custom">custom server (%1$s · %2$s)</string>
+    <string name="second_title">Second server (optional)</string>
+    <string name="second_off">Not set. When set, the same picture is pushed to two servers at once, e.g. a backup server or a live platform. Both use upload bandwidth.</string>
+    <string name="second_on">Also pushing to: %1$s</string>
+    <string name="second_set">Set second server</string>
+    <string name="second_change">Change second server</string>
+    <string name="second_url">Publish URL</string>
+    <string name="second_hint">Paste the full URL, e.g. srt://203.0.113.5:8890?streamid=publish:cam or rtmp://example.com/live/KEY. {name} stands for the stream name. Keys in the URL are stored encrypted on the phone.</string>
+    <string name="second_remove">Remove</string>
+    <string name="second_bad_scheme">Only srt, rtmp, rtmps, rtsp and rtsps URLs are supported</string>
+    <string name="second_bad_host">No server address found in the URL</string>
+    <string name="second_lan_note">Not used in LAN direct mode.</string>
+    <string name="second_pill_live">2nd server %1$s</string>
+    <string name="second_pill_connecting">2nd server connecting</string>
+    <string name="second_pill_retrying">2nd server retrying</string>
+    <string name="detail_second">Second server: %1$s%2$s</string>
+    <string name="second_pill_auth">2nd server refused</string>
     <string name="trust_title">Servers with a self-signed certificate</string>
     <string name="trust_none">Using the phone\'s built-in certificates. If your server uses a self-signed certificate, import its CA.</string>
     <plurals name="trust_count">

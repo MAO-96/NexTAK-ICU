@@ -48,9 +48,9 @@ class AppPrefs(context: Context) {
     var cot: Boolean
         get() = p.getBoolean("cot", false)
         set(v) = p.edit { putBoolean("cot", v) }
-    /** Record locally while a live stream is cut off (on by default: footage is not lost). */
+    /** Record locally while a live stream is cut off (off by default, Mao 2026-12-23). */
     var gapRecording: Boolean
-        get() = p.getBoolean("gap_recording", true)
+        get() = p.getBoolean("gap_recording", false)
         set(v) = p.edit { putBoolean("gap_recording", v) }
     /** Embed MISB 0601 KLV (position, camera direction) in SRT / LAN video. */
     var klv: Boolean

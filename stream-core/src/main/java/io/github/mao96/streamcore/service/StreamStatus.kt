@@ -30,6 +30,8 @@ data class StreamStatus(
     val localUrl: String? = null,
     /** Codecs actually in use, e.g. "H.265 · Opus". */
     val codecs: String? = null,
+    /** The optional second server, or null when none is set (or not streaming). */
+    val secondary: SecondaryStatus? = null,
     /** Every failure on the way, newest last, already redacted. */
     val log: List<String> = emptyList(),
 ) {
