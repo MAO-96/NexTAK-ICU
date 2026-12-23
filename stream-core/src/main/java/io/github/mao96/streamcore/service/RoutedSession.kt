@@ -57,6 +57,9 @@ abstract class RoutedSession(
     /** Hook: whether this stream can use [c] at all (e.g. a codec the protocol cannot carry). */
     protected open fun usable(c: Candidate): Boolean = true
 
+    /** Hook: the network changed (called before the main route reacts). */
+    protected open fun onNetworkChangedHook() {}
+
     /** Hook: connection established (e.g. reset bitrate adapter). */
     protected open fun onRouteUp() {}
 
@@ -85,6 +88,7 @@ abstract class RoutedSession(
         if (net == network) return
         network = net
         if (wantStreaming) EventLog.log("[$streamName] network changed: ${describe(net)}")
+        onNetworkChangedHook()
         if (!wantStreaming || _status.value.state == StreamStatus.State.AUTH_FAILED) return
         localUrl?.let { if (isRouteOpen) closeRoute(); connectLocal(it); return }
         candidates = ProtocolSelector.candidates(profile, net, lockedProtocol).filter(::usable)

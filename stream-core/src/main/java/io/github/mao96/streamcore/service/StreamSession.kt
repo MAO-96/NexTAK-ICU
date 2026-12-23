@@ -32,7 +32,6 @@ import android.view.MotionEvent
 import android.view.View
 import com.pedro.encoder.input.sources.video.ScreenSource
 import com.pedro.extrasources.CameraUvcSource
-import com.pedro.library.generic.GenericStream
 import com.pedro.library.util.BitrateAdapter
 import io.github.mao96.streamcore.config.ServerProfile
 import io.github.mao96.streamcore.select.Candidate
@@ -49,10 +48,25 @@ class StreamSession(
     profile: ServerProfile,
     private var settings: StreamSettings,
     srtPassphrase: String?,
+    /** Optional second server getting the same encoded stream; null keeps the single-server path. */
+    secondaryUrl: String? = null,
 ) : RoutedSession(scope, profile, settings.streamName, settings.lockedProtocol, srtPassphrase) {
 
     private val appContext = context.applicationContext
-    private val stream = GenericStream(appContext, this)
+    private val stream = FanoutStream(appContext, this)
+
+    // LAN output mode has no servers, so no second one either.
+    private val secondary: SecondaryRoute? = secondaryUrl
+        ?.takeIf { settings.localOutput == null && io.github.mao96.streamcore.config.SecondaryServer.check(it) == null }
+        ?.let { url ->
+            SecondaryRoute(
+                scope, io.github.mao96.streamcore.config.UrlBuilder.custom(url, settings.streamName),
+                connect = { u -> openSecondary(u) },
+                disconnect = { stream.disconnectMirror() },
+                onStatus = { s -> _status.update { it.copy(secondary = s) } },
+            )
+        }
+    private val mirror = secondary?.let { stream.createMirror(it) }
     private var thermalThrottled = false
     private var projection: MediaProjection? = null
 
@@ -176,7 +190,20 @@ class StreamSession(
         io.github.mao96.streamcore.secure.TrustRepository(appContext).trustManager()?.let { stream.getStreamClient().addCertificates(it) }
         val udp = io.github.mao96.streamcore.config.RtspTransport.useUdp(candidate?.protocol, settings.rtspUdp)
         stream.getStreamClient().setProtocol(if (udp) com.pedro.rtsp.rtsp.Protocol.UDP else com.pedro.rtsp.rtsp.Protocol.TCP)
-        stream.startStream(url)
+        stream.openMain(url)
+        // The encoders run from here on, so the second server can get frames.
+        secondary?.start()
+    }
+
+    /** Same per-connection setup as the main route, for the second server's clients. */
+    private fun openSecondary(url: String) {
+        val m = mirror ?: return
+        val protocol = io.github.mao96.streamcore.config.SecondaryServer.protocol(url)
+        if (protocol == io.github.mao96.streamcore.config.Protocol.SRT) m.srtStreamClient.setLatency(settings.srtLatencyMs)
+        io.github.mao96.streamcore.secure.TrustRepository(appContext).trustManager()?.let { m.client.addCertificates(it) }
+        val udp = io.github.mao96.streamcore.config.RtspTransport.useUdp(protocol, settings.rtspUdp)
+        m.client.setProtocol(if (udp) com.pedro.rtsp.rtsp.Protocol.UDP else com.pedro.rtsp.rtsp.Protocol.TCP)
+        stream.connectMirror(url)
     }
 
     // ---- KLV (MISB ST 0601) ----
@@ -197,6 +224,7 @@ class StreamSession(
             (inner("srtClient", "srtClient") as com.pedro.srt.srt.SrtClient).setMetadataProvider(provider)
             (inner("udpClient", "udpClient") as com.pedro.udp.UdpClient).setMetadataProvider(provider)
         }.onFailure { android.util.Log.w("StreamSession", "KLV not available", it) }
+        mirror?.let { it.srt.setMetadataProvider(provider); it.udp.setMetadataProvider(provider) }
     }
 
     /** The current MISB 0601 packet, or null without a fresh position fix. */
@@ -231,9 +259,20 @@ class StreamSession(
         }.onFailure { android.util.Log.w("StreamSession", "SRT latency not applied", it) }
     }
 
-    override fun closeRoute() { stream.stopStream() }
+    // With a live second server the encoders keep running while the main route reconnects.
+    override fun closeRoute() { stream.closeMain(keepEncoders = secondary?.wanted == true) }
     override fun usable(c: Candidate) = !(videoFormat == VideoFormat.AV1 && c.protocol == io.github.mao96.streamcore.config.Protocol.SRT)
-    override val isRouteOpen: Boolean get() = stream.isStreaming
+    override val isRouteOpen: Boolean get() = stream.isStreaming && stream.isMainOpen
+
+    override fun stop() {
+        secondary?.stop()
+        super.stop()
+        // Main route was already closed (e.g. auth failure) while encoders ran for the second server.
+        if (stream.isStreaming) stream.stopStream()
+    }
+
+    /** The network changed: the second server reconnects at once too. */
+    override fun onNetworkChangedHook() { secondary?.onNetworkChanged() }
 
     override fun onRouteUp() {
         bitrateAdapter.reset()

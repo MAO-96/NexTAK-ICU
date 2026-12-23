@@ -48,7 +48,13 @@ class ProfileRepository(context: Context) {
         get() = secrets.get(SECRET_SRT)
         set(v) = secrets.put(SECRET_SRT, v)
 
+    /** Optional second server's publish URL (may hold a stream key, so kept with the secrets). */
+    var secondaryUrl: String?
+        get() = secrets.get(SECRET_SECOND)
+        set(v) = secrets.put(SECRET_SECOND, v?.trim()?.ifEmpty { null })
+
     private companion object {
+        const val SECRET_SECOND = "second_url"
         const val KEY_PROFILE = "profile"
         const val SECRET_KEY = "push_key"
         const val SECRET_SRT = "srt_passphrase"

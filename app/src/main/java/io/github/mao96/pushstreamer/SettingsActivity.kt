@@ -20,6 +20,7 @@ import com.google.android.material.radiobutton.MaterialRadioButton
 import io.github.mao96.pushstreamer.databinding.ActivitySettingsBinding
 import io.github.mao96.pushstreamer.update.UpdateFlow
 import io.github.mao96.streamcore.config.ProfileRepository
+import io.github.mao96.streamcore.config.SecondaryServer
 import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.config.QualityPreset
 import io.github.mao96.streamcore.config.StreamName
@@ -305,7 +306,49 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun toast(msg: Int) = android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
 
+    private fun showSecond() {
+        val url = ProfileRepository(this).secondaryUrl
+        b.secondSummary.text = when {
+            url == null -> getString(R.string.second_off)
+            prefs.localMode -> getString(R.string.second_on, SecondaryServer.label(url)) + "\n" + getString(R.string.second_lan_note)
+            else -> getString(R.string.second_on, SecondaryServer.label(url))
+        }
+        b.btnSecond.setText(if (url == null) R.string.second_set else R.string.second_change)
+        b.btnSecond.setOnClickListener { editSecond() }
+    }
+
+    private fun editSecond() {
+        val repo = ProfileRepository(this)
+        val current = repo.secondaryUrl
+        val input = com.google.android.material.textfield.TextInputEditText(this).apply {
+            setText(current.orEmpty())
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        val layout = com.google.android.material.textfield.TextInputLayout(this).apply {
+            hint = getString(R.string.second_url); setPadding(pad, pad / 3, pad, 0); addView(input)
+        }
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.second_title)
+            .setMessage(R.string.second_hint)
+            .setView(layout)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.ok, null)
+        if (current != null) builder.setNeutralButton(R.string.second_remove) { _, _ -> repo.secondaryUrl = null; showSecond() }
+        val dlg = builder.show()
+        dlg.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val text = input.text?.toString()?.trim().orEmpty()
+            when (SecondaryServer.check(text)) {
+                null -> { repo.secondaryUrl = text; showSecond(); dlg.dismiss() }
+                SecondaryServer.Problem.EMPTY -> { repo.secondaryUrl = null; showSecond(); dlg.dismiss() }
+                SecondaryServer.Problem.SCHEME -> layout.error = getString(R.string.second_bad_scheme)
+                SecondaryServer.Problem.HOST -> layout.error = getString(R.string.second_bad_host)
+            }
+        }
+    }
+
     private fun showServer() {
+        showSecond()
         val p = ProfileRepository(this).load()
         b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else ServerSummary.text(this, p)
         showTrust()
