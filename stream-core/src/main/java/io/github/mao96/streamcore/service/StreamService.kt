@@ -13,6 +13,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -415,6 +416,7 @@ class StreamService : LifecycleService() {
         isAnyLive = false; liveListener?.invoke(applicationContext, false)
         keepAwake.set(false)
         foregroundTypes = 0
+        notifThrottle.reset()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -465,14 +467,23 @@ class StreamService : LifecycleService() {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), types)
         } else ok.getOrThrow()
         foregroundTypes = types
+        notifThrottle.reset() // the content may differ from what was last posted
     }
 
     private fun hasLocationPermission() =
         ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    private val notifThrottle = NotificationThrottle()
+
     private fun refreshNotification() {
         if (foregroundTypes == 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
+        val st = _status.value
+        val s = session
+        // Everything the notification shows except the bitrate figure.
+        val key = listOf(st.state, st.candidate?.protocol, st.muted, s?.input, s?.hasAudio, relays.size,
+            _relayStatus.value.count { it.value.state == StreamStatus.State.STREAMING }, _recording.value).joinToString()
+        if (!notifThrottle.shouldPost(key, "$key ${st.bitrateBps / 1000}", SystemClock.elapsedRealtime())) return
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
     }
 
