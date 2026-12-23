@@ -6,10 +6,13 @@ package io.github.mao96.streamcore.select
  * - Auth failure: retry like any failure, but after [AUTH_STRIKES] in a row stop; the key was
  *   changed or revoked. One rejection alone can be a server restarting or a proxy hiccup.
  * - Other failure: try the next candidate right away. After a full round of
- *   candidates fails, wait 1, 2, 4 … up to 30 s before the next round.
+ *   candidates fails, wait 1, 2, 4, then 8 s before each next round. Kept short on purpose:
+ *   in a dead zone the delay is what the viewer waits after coverage returns (measured locally:
+ *   with a 30 s cap a 45 s outage cost up to 19 s more black screen), and a failed attempt costs
+ *   only a few small packets.
  * - Network change: reset and retry immediately.
  */
-class ReconnectPolicy(private val maxDelayMs: Long = 30_000) {
+class ReconnectPolicy(private val maxDelayMs: Long = MAX_DELAY_MS) {
 
     sealed interface Action {
         data class TryCandidate(val index: Int, val delayMs: Long) : Action
@@ -44,6 +47,9 @@ class ReconnectPolicy(private val maxDelayMs: Long = 30_000) {
     companion object {
         /** Auth rejections in a row before giving up for good. */
         const val AUTH_STRIKES = 3
+
+        /** Longest wait between rounds of attempts. */
+        const val MAX_DELAY_MS = 8_000L
 
         // Not "permission": "Permission denied" (EACCES) is a local socket error, not the server.
         private val AUTH_HINTS = listOf("auth", "401", "403", "unauthorized", "forbidden", "badauth", "bad auth")

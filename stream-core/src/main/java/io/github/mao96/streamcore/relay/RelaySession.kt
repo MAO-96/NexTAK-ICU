@@ -46,8 +46,12 @@ class RelaySession(
     @Volatile private var pushReady = false
     @Volatile private var waitingKeyframe = true
     private var pendingNet: NetworkState? = null
-    private var videoBaseMs = -1L
-    private var audioBaseMs = -1L
+    // rtsp-client reports every RTP timestamp as if the clock were 90 kHz, in microseconds
+    // ("TimestampMsec" = ticks × 1e6 / 90000). Video RTP clocks are 90 kHz, so that is real time;
+    // audio clocks run at the sample rate and need rescaling (RelayTimestamps).
+    private var videoBaseUs = -1L
+    private val audioTs = RelayTimestamps.Audio()
+    private val pictures = AccessUnits()
 
     private val codec get() = if (sdp?.videoTrack?.videoCodec == RtspClient.VIDEO_CODEC_H265) Nal.Codec.H265 else Nal.Codec.H264
 
@@ -84,9 +88,25 @@ class RelaySession(
         c.connect(url)
     }
 
-    override fun closeRoute() { pushReady = false; push?.disconnect(); push = null }
+    override fun closeRoute() { pushReady = false; healthJob?.cancel(); push?.disconnect(); push = null }
     override val isRouteOpen: Boolean get() = push != null
-    override fun onRouteUp() { pushReady = true; waitingKeyframe = true }
+    override fun onRouteUp() {
+        pushReady = true; waitingKeyframe = true
+        // A relay cannot lower its bitrate, so a narrow uplink shows up only as a filling queue.
+        // Surface it like the camera path does, or the status stays green while frames pile up.
+        healthJob?.cancel()
+        srtMonitor.reset()
+        healthJob = scope.launch {
+            while (isActive) {
+                delay(1000)
+                val p = push ?: break
+                val congestion = p.srtRttUs()?.let(srtMonitor::sample) ?: p.queuePercent()
+                _status.update { it.copy(congestionPercent = congestion, droppedVideoFrames = p.droppedVideoFrames) }
+            }
+        }
+    }
+    private var healthJob: Job? = null
+    private val srtMonitor = io.github.mao96.streamcore.service.SrtLinkMonitor()
 
     // ---- pull side ----
 
@@ -133,7 +153,7 @@ class RelaySession(
 
         override fun onRtspConnected(info: RtspClient.SdpInfo) {
             if (info.videoTrack?.sps == null) { Log.w(TAG, "source has no H.264/H.265 video"); return }
-            videoBaseMs = -1; audioBaseMs = -1
+            videoBaseUs = -1; pictures.clear(); audioTs.reset(info.audioTrack?.sampleRateHz ?: 0)
             val firstTime = sdp == null
             sdp = info
             scope.launch {
@@ -144,20 +164,23 @@ class RelaySession(
         }
 
         override fun onRtspVideoNalUnitReceived(data: ByteArray, offset: Int, length: Int, timestamp: Long) {
+            if (push == null || !pushReady) { pictures.clear(); return }
+            pictures.add(Nal.withStartCode(data, offset, length), timestamp, Nal.isKeyframe(codec, data, offset, length))?.let(::sendPicture)
+        }
+
+        private fun sendPicture(u: AccessUnits.Unit) {
             val p = push ?: return
-            if (!pushReady) return
-            val key = Nal.isKeyframe(codec, data, offset, length)
-            if (waitingKeyframe && !key) return
+            if (waitingKeyframe && !u.keyframe) return
             waitingKeyframe = false
-            if (videoBaseMs < 0) videoBaseMs = timestamp
-            p.sendVideo(Nal.withStartCode(data, offset, length), (timestamp - videoBaseMs) * 1000, key)
+            if (videoBaseUs < 0) videoBaseUs = u.timestampUs
+            p.sendVideo(u.data, u.timestampUs - videoBaseUs, u.keyframe)
         }
 
         override fun onRtspAudioSampleReceived(data: ByteArray, offset: Int, length: Int, timestamp: Long) {
             val p = push ?: return
-            if (!pushReady || waitingKeyframe) return
-            if (audioBaseMs < 0) audioBaseMs = timestamp
-            p.sendAudio(data.copyOfRange(offset, offset + length), (timestamp - audioBaseMs) * 1000)
+            if (!pushReady || waitingKeyframe || length <= 0) return
+            val pts = audioTs.ptsUs(timestamp) ?: return
+            p.sendAudio(data.copyOfRange(offset, offset + length), pts)
         }
 
         override fun onRtspApplicationDataReceived(data: ByteArray, offset: Int, length: Int, timestamp: Long) {}

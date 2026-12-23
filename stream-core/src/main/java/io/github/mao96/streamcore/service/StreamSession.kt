@@ -277,16 +277,23 @@ class StreamSession(
 
     override fun onRouteUp() {
         bitrateAdapter.reset()
+        srtMonitor.reset(); srtCongestion = 0f
         _status.update { it.copy(targetBitrateBps = maxBitrate()) }
     }
 
     override fun onNewBitrate(bitrate: Long) {
         super.onNewBitrate(bitrate)
-        bitrateAdapter.adaptBitrate(bitrate, stream.getStreamClient().hasCongestion(20f))
+        val m = stream.main
+        // SRT never fills its send queue (UDP), so read the round trip the server reports instead.
+        srtCongestion = if (m.type == FanoutStream.Type.SRT) srtMonitor.sample(m.srt.rtt) else 0f
+        bitrateAdapter.adaptBitrate(bitrate, stream.getStreamClient().hasCongestion(20f) || srtCongestion >= 20f)
     }
 
+    private val srtMonitor = SrtLinkMonitor()
+    @Volatile private var srtCongestion = 0f
+
     override fun onStreamingStats(report: StreamingStatsReport) {
-        _status.update { it.copy(congestionPercent = report.queueCongestionPercent, droppedVideoFrames = stream.getStreamClient().getDroppedVideoFrames()) }
+        _status.update { it.copy(congestionPercent = maxOf(report.queueCongestionPercent, srtCongestion), droppedVideoFrames = stream.getStreamClient().getDroppedVideoFrames()) }
     }
 
     // ---- input switching ----

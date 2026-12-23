@@ -17,6 +17,19 @@ android {
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 
+// Local end-to-end runs against MediaMTX through a bad-network simulator (never in CI):
+//   see tools/e2e/README.md, then ./gradlew :stream-core:testDebugUnitTest -Pe2e --tests '*E2eTest*'
+val e2e = providers.gradleProperty("e2e").isPresent
+if (e2e) {
+    android.sourceSets["test"].java.srcDir("src/e2eTest/java")
+    tasks.withType<Test>().configureEach {
+        outputs.upToDateWhen { false }
+        testLogging { showStandardStreams = true }
+        providers.gradleProperty("e2eScenario").orNull?.let { systemProperty("e2e.scenario", it) }
+        providers.gradleProperty("e2eSeconds").orNull?.let { systemProperty("e2e.seconds", it) }
+    }
+}
+
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
@@ -28,4 +41,5 @@ dependencies {
     api(libs.androidx.lifecycle.service)
     testImplementation(libs.junit)
     testImplementation(libs.orgjson)
+    if (e2e) testImplementation("org.robolectric:robolectric:4.18.1")
 }
