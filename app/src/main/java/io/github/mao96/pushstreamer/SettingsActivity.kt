@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import io.github.mao96.streamcore.secure.CertImport
+import io.github.mao96.streamcore.config.UrlBuilder
 import io.github.mao96.streamcore.cot.TakPackage
 import io.github.mao96.streamcore.cot.TakServerRepository
 import io.github.mao96.streamcore.secure.TrustRepository
@@ -85,6 +86,17 @@ class SettingsActivity : AppCompatActivity() {
         b.cot.setOnCheckedChangeListener { _, v -> prefs.cot = v }
         b.klv.isChecked = prefs.klv
         b.klv.setOnCheckedChangeListener { _, v -> prefs.klv = v }
+        b.atakVideo.isChecked = prefs.atakVideo
+        b.atakVideoUrl.setText(prefs.atakVideoUrl)
+        fun showAtakVideo() {
+            b.atakVideoUrlLayout.visibility = if (prefs.atakVideo) View.VISIBLE else View.GONE
+            b.atakVideoUrlHint.visibility = b.atakVideoUrlLayout.visibility
+            val auto = ProfileRepository(this).load()?.let { UrlBuilder.viewer(it, prefs.streamName) }
+            b.atakVideoUrlHint.text = if (auto != null) getString(R.string.atak_video_auto, auto) else getString(R.string.atak_video_none)
+        }
+        showAtakVideo()
+        b.atakVideo.setOnCheckedChangeListener { _, v -> prefs.atakVideo = v; showAtakVideo() }
+        b.atakVideoUrl.doAfterTextChanged { prefs.atakVideoUrl = it?.toString().orEmpty().trim() }
         b.localMode.isChecked = prefs.localMode
         b.localMode.setOnCheckedChangeListener { _, v -> prefs.localMode = v; b.localAddrLayout.isEnabled = v }
         b.localAddrLayout.isEnabled = prefs.localMode

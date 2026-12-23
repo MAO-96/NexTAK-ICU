@@ -24,6 +24,19 @@ object UrlBuilder {
         }
     }
 
+    /**
+     * Where viewers can watch stream [name], for ATAK's "view video" on this phone's marker: the
+     * server's read path over RTSPS on the TLS host when there is one (reachable from anywhere),
+     * else RTSP on the first host. No credentials. Null for a custom server, whose layout is unknown.
+     */
+    fun viewer(profile: ServerProfile, name: String): String? {
+        if (profile.isCustom || !StreamName.isValid(name)) return null
+        val path = "dev/${profile.device}/$name"
+        profile.tlsHost?.let { return "rtsps://${bracketIpv6(it)}:${profile.ports.rtsps}/$path" }
+        val h = profile.hosts.firstOrNull() ?: return null
+        return "rtsp://${bracketIpv6(h)}:${profile.ports.rtsp}/$path"
+    }
+
     /** A custom server's URL for [name]: `{name}` is replaced, otherwise the URL is used as typed. */
     fun custom(url: String, name: String): String = url.replace("{name}", name)
 

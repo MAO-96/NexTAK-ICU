@@ -21,6 +21,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import io.github.mao96.streamcore.R
 import io.github.mao96.streamcore.config.ProfileRepository
+import io.github.mao96.streamcore.config.UrlBuilder
 import io.github.mao96.streamcore.secure.TrustRepository
 import io.github.mao96.streamcore.config.ServerProfile
 import io.github.mao96.streamcore.diag.EventLog
@@ -165,8 +166,19 @@ class StreamService : LifecycleService() {
                 appVersion = version,
             )
         }
-        if (lanCall != null) cot = CotBroadcaster(this, lifecycleScope) { report(lanCall, settings?.localOutput?.url) }.also { it.start() }
-        if (takCall != null) startTak { report(takCall, null) }
+        val viewer = viewerUrl()
+        // In LAN mode the video is the multicast itself; ATAK on the same Wi-Fi plays it directly.
+        if (lanCall != null) cot = CotBroadcaster(this, lifecycleScope) { report(lanCall, settings?.localOutput?.url ?: viewer) }.also { it.start() }
+        if (takCall != null) startTak { report(takCall, viewer) }
+    }
+
+    /** The address ATAK users get to watch this phone, or null when that is off. */
+    private fun viewerUrl(): String? {
+        val st = settings ?: return null
+        if (!st.atakVideo) return null
+        st.atakVideoUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        val profile = ProfileRepository(this).load() ?: return null
+        return UrlBuilder.viewer(profile, st.streamName)
     }
 
     // ---- CoT to a TAK Server (optional; needs an imported client certificate) ----
@@ -187,7 +199,7 @@ class StreamService : LifecycleService() {
             val pos = r.position ?: return@TakServerSender null
             CotEvent.sa(
                 uid = r.uid, callsign = r.callsign, position = pos, nowMs = System.currentTimeMillis(),
-                staleSeconds = 30, batteryPercent = batteryPercent(), sensor = r.sensor, videoUrl = null, appVersion = r.appVersion,
+                staleSeconds = 30, batteryPercent = batteryPercent(), sensor = r.sensor, videoUrl = r.videoUrl, appVersion = r.appVersion,
             )
         }.also { t -> t.start(); takStateJob = lifecycleScope.launch { t.state.collect { _takState.value = it } } }
     }

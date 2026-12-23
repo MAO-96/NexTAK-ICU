@@ -57,6 +57,15 @@ class AppPrefs(context: Context) {
         get() = p.getBoolean("klv", false)
         set(v) = p.edit { putBoolean("klv", v) }
     /** Optional: also send CoT to the TAK Server whose client certificate was imported. */
+    var atakVideo: Boolean
+        get() = p.getBoolean("atak_video", false)
+        set(v) = p.edit { putBoolean("atak_video", v) }
+
+    /** Typed viewing address for ATAK; blank = worked out from the server. */
+    var atakVideoUrl: String
+        get() = p.getString("atak_video_url", "") ?: ""
+        set(v) = p.edit { putString("atak_video_url", v) }
+
     var takCot: Boolean
         get() = p.getBoolean("tak_cot", false)
         set(v) = p.edit { putBoolean("tak_cot", v) }
@@ -112,6 +121,7 @@ class AppPrefs(context: Context) {
         cotCallsign = if (cot) callsign else null,
         takCallsign = if (takCot) callsign else null,
         klvCallsign = if (klv) callsign else null,
+        atakVideo = atakVideo, atakVideoUrl = atakVideoUrl.trim().ifEmpty { null },
         gapRecording = gapRecording,
         videoFormat = videoFormat, audioFormat = audioFormat,
         videoBitrateKbps = videoBitrateKbps, audioBitrateKbps = audioBitrateKbps,

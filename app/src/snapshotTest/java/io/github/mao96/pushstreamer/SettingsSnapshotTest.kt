@@ -39,6 +39,13 @@ class SettingsSnapshotTest {
     @Test fun home() = shot("settings_home", -1)
     @Test fun video() = shot("settings_video", 1)
     @Test fun atak() = shot("settings_atak", 4, heightDp = 1100)
+    @Test fun atakVideoOn() = atakVideo("settings_atak_video")
+    private fun atakVideo(name: String) {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        AppPrefs(ctx).atakVideo = true
+        shot(name, 4, heightDp = 1300)
+    }
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun atakVideoOnEn() = atakVideo("settings_atak_video_en")
     @Test fun advanced() = shot("settings_advanced", 6, heightDp = 1500)
     @Test fun about() = shot("settings_about", 7)
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun homeEn() = shot("settings_home_en", -1)
