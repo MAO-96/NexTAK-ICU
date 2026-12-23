@@ -48,9 +48,17 @@ internal class SecondaryRoute(
         onStatus(null)
     }
 
+    /** The second server cannot take this stream (codec): stop trying until the next start. */
+    fun unsupported(reason: String) {
+        EventLog.log("[2nd] $label: $reason")
+        retryJob?.cancel()
+        open = false
+        publish(current.copy(state = SecondaryStatus.State.UNSUPPORTED, lastError = reason))
+    }
+
     /** Network came back or changed: retry now instead of waiting out the back-off. */
     fun onNetworkChanged() {
-        if (!wanted || current.state == SecondaryStatus.State.AUTH_FAILED) return
+        if (!wanted || current.state == SecondaryStatus.State.AUTH_FAILED || current.state == SecondaryStatus.State.UNSUPPORTED) return
         policy.onNetworkChanged(1)
         if (open) { disconnect(); open = false }
         open()
@@ -117,5 +125,5 @@ internal class SecondaryRoute(
 
 /** State of the optional second server, for the status line. */
 data class SecondaryStatus(val state: State, val label: String, val lastError: String? = null) {
-    enum class State { CONNECTING, LIVE, RETRYING, AUTH_FAILED }
+    enum class State { CONNECTING, LIVE, RETRYING, AUTH_FAILED, UNSUPPORTED }
 }

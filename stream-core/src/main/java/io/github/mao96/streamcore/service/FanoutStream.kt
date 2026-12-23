@@ -52,8 +52,17 @@ class FanoutStream(context: Context, connectChecker: ConnectChecker) :
         @Volatile var type = Type.NONE
             private set
 
-        fun setVideoCodec(c: VideoCodec) { rtmp.setVideoCodec(c); rtsp.setVideoCodec(c); srt.setVideoCodec(c); udp.setVideoCodec(c) }
-        fun setAudioCodec(c: AudioCodec) { rtmp.setAudioCodec(c); rtsp.setAudioCodec(c); srt.setAudioCodec(c); udp.setAudioCodec(c) }
+        // RTSP and RTMP carry every codec the app offers; the MPEG-TS outputs (SRT, UDP) only
+        // H.264/H.265 and AAC/Opus. Those are left alone for other codecs: the session never routes
+        // such a stream to them (StreamSession.usable / prepareEncoders).
+        fun setVideoCodec(c: VideoCodec) {
+            rtmp.setVideoCodec(c); rtsp.setVideoCodec(c)
+            if (tsCarries(c)) { srt.setVideoCodec(c); udp.setVideoCodec(c) }
+        }
+        fun setAudioCodec(c: AudioCodec) {
+            rtmp.setAudioCodec(c); rtsp.setAudioCodec(c)
+            if (tsCarries(c)) { srt.setAudioCodec(c); udp.setAudioCodec(c) }
+        }
         fun setAudioInfo(rate: Int, stereo: Boolean) { rtmp.setAudioInfo(rate, stereo); rtsp.setAudioInfo(rate, stereo); srt.setAudioInfo(rate, stereo); udp.setAudioInfo(rate, stereo) }
         fun setVideoInfo(sps: ByteBuffer, pps: ByteBuffer?, vps: ByteBuffer?) {
             rtmp.setVideoInfo(sps.duplicate(), pps?.duplicate(), vps?.duplicate())
@@ -115,7 +124,29 @@ class FanoutStream(context: Context, connectChecker: ConnectChecker) :
 
     enum class Type { NONE, RTMP, RTSP, SRT, UDP }
 
-    private val main = Output(connectChecker)
+    companion object {
+        /** Whether the MPEG-TS outputs (SRT, LAN UDP) can carry [c]. */
+        fun tsCarries(c: VideoCodec) = c == VideoCodec.H264 || c == VideoCodec.H265
+        fun tsCarries(c: AudioCodec) = c == AudioCodec.AAC || c == AudioCodec.HE_AAC || c == AudioCodec.OPUS
+    }
+
+    /** The main output (the server the session routes to). */
+    val main = Output(connectChecker)
+
+    /** The MP4 recorder, kept so a video-only recording can be started with a non-AAC sound codec. */
+    private val recorder = com.pedro.library.util.AndroidMuxerRecordController().also { setRecordController(it) }
+
+    /**
+     * Starts an MP4 recording. The MP4 muxer takes only AAC; with another sound codec the
+     * recording is video only (it would otherwise refuse to start).
+     */
+    fun startRecordMp4(path: String, withAudio: Boolean, listener: com.pedro.library.base.recording.RecordController.Listener) {
+        val aac = audioCodec == null || audioCodec == AudioCodec.AAC || audioCodec == AudioCodec.HE_AAC
+        if (!aac) recorder.setAudioCodec(AudioCodec.AAC) // passes the muxer's check; no audio track is written
+        val tracks = if (withAudio && aac) com.pedro.library.base.recording.RecordController.RecordTracks.ALL
+            else com.pedro.library.base.recording.RecordController.RecordTracks.VIDEO
+        startRecord(path, tracks, listener)
+    }
 
     @Volatile var mirror: Output? = null
         private set
@@ -173,18 +204,14 @@ class FanoutStream(context: Context, connectChecker: ConnectChecker) :
         audioInfo?.let { (r, st) -> o.setAudioInfo(r, st) }
     }
 
+    // NexTAK ICU: GenericStream rejects everything but H.264/H.265 + AAC, which made the AV1, Opus
+    // and G.711 settings crash (video) or silently fall back (audio). Accept what RTSP/RTMP carry.
     override fun setVideoCodecImp(codec: VideoCodec) {
-        if (codec != VideoCodec.H264 && codec != VideoCodec.H265) {
-            throw IllegalArgumentException("Unsupported codec: ${codec.name}. Generic only support video ${VideoCodec.H264.name} and ${VideoCodec.H265.name}")
-        }
         videoCodec = codec
         main.setVideoCodec(codec); mirror?.setVideoCodec(codec)
     }
 
     override fun setAudioCodecImp(codec: AudioCodec) {
-        if (codec != AudioCodec.AAC) {
-            throw IllegalArgumentException("Unsupported codec: ${codec.name}. Generic only support audio ${AudioCodec.AAC.name}")
-        }
         audioCodec = codec
         main.setAudioCodec(codec); mirror?.setAudioCodec(codec)
     }

@@ -368,10 +368,11 @@ class MainActivity : AppCompatActivity() {
                 SecondaryStatus.State.CONNECTING -> getString(R.string.second_pill_connecting)
                 SecondaryStatus.State.RETRYING -> getString(R.string.second_pill_retrying)
                 SecondaryStatus.State.AUTH_FAILED -> getString(R.string.second_pill_auth)
+                SecondaryStatus.State.UNSUPPORTED -> getString(R.string.second_pill_codec)
             }
             dot(b.secondPill, when (second.state) {
                 SecondaryStatus.State.LIVE -> R.color.health_good
-                SecondaryStatus.State.AUTH_FAILED -> R.color.health_bad
+                SecondaryStatus.State.AUTH_FAILED, SecondaryStatus.State.UNSUPPORTED -> R.color.health_bad
                 else -> R.color.health_degraded
             })
         }

@@ -252,6 +252,7 @@
     <string name="second_pill_connecting">第二伺服器連線中</string>
     <string name="second_pill_retrying">第二伺服器重試中</string>
     <string name="detail_second">第二伺服器：%1$s%2$s</string>
+    <string name="second_pill_codec">第二伺服器（SRT）不支援目前的編碼</string>
     <string name="second_pill_auth">第二伺服器拒絕連線</string>
     <string name="trust_title">自簽憑證的伺服器</string>
     <string name="trust_none">使用手機內建的憑證（一般公開網站憑證）。伺服器用自簽憑證時，匯入它的 CA。</string>
