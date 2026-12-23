@@ -66,7 +66,7 @@ class GuideActivity : AppCompatActivity() {
         val input = TextInputEditText(this).apply {
             setText(suggested); inputType = InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         }
-        val layout = TextInputLayout(this).apply { hint = getString(R.string.relay_name); setPadding(24.dp, 8.dp, 24.dp, 0); addView(input) }
+        val layout = TextInputLayout(this).apply { hint = getString(R.string.relay_name); helperText = getString(R.string.relay_name_hint); setPadding(24.dp, 8.dp, 24.dp, 0); addView(input) }
         val dlg = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.guide_generate)
             .setMessage(R.string.guide_generate_hint)
