@@ -26,3 +26,5 @@ artifact. Changes, marked `// NexTAK ICU:`:
   master. 5.4.0 returned empty frames for such packets, which made SRT servers drop relays of
   cameras with AAC audio every few seconds. Upstream releases with the fix require compileSdk 37.
 - `AudioParser` / `G711Parser` / `RtspClient` use the list API for that.
+- `RtpHeaderParser.readHeader` throws at end of stream. 5.4.0 returned null there and the read
+  loop spun forever at full CPU when a camera closed the connection, so the relay never noticed.

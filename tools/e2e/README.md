@@ -5,21 +5,16 @@
 ## 準備（一次）
 
 1. MediaMTX（任何近期版本），SRT 開在 8890、RTSP 開在 8554、RTMP 開在 1935，路徑不限制發布。
-2. 一路來源推到 `rtsp://127.0.0.1:8554/src`，例如：
+2. 測試用攝影機：`bash tools/e2e/source.sh`（640×360、30 fps 測試畫面加 440 Hz 聲音，推到 `rtsp://127.0.0.1:8554/src`）。`source.sh 1280x720`、`source.sh 640x360 h265` 換格式，`source.sh stop` 停掉。
 
-   ```
-   ffmpeg -re -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=frequency=440:sample_rate=48000 \
-     -c:v libx264 -preset ultrafast -tune zerolatency -g 60 -b:v 1500k -pix_fmt yuv420p -c:a aac -b:a 64k \
-     -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/src
-   ```
-
-3. 三個模擬器（設定檔放在 `E2E_RIG`，預設 `/tmp/mtx`）。`reader.sh` 也要複製到同一個資料夾：
+3. 四個模擬器（設定檔放在 `E2E_RIG`，預設 `/tmp/mtx`）：三個在 App 與伺服器之間，一個在攝影機與 App 之間（轉推從 9556 拉來源）。`reader.sh`、`source.sh` 也要複製到同一個資料夾：
 
    ```
    python3 tools/e2e/netimpair.py udp 9890 8890 /tmp/mtx/imp_srt.json
    python3 tools/e2e/netimpair.py tcp 9554 8554 /tmp/mtx/imp_rtsp.json
    python3 tools/e2e/netimpair.py tcp 9935 1935 /tmp/mtx/imp_rtmp.json
-   cp tools/e2e/reader.sh /tmp/mtx/
+   python3 tools/e2e/netimpair.py tcp 9556 8554 /tmp/mtx/imp_src.json
+   cp tools/e2e/reader.sh tools/e2e/source.sh /tmp/mtx/
    ```
 
 ## 執行
@@ -29,9 +24,30 @@
 python3 tools/e2e/analyze.py stream-core/build/e2e/outages_srt
 ```
 
-情境：`lossy`（掉包 2%→8%、延遲）、`outages`（斷線 5／15／45 秒）、`squeeze`（頻寬 900 kbps）、`long`（`-Pe2eSeconds=1800`）。協定：`SRT`、`RTSP`、`RTMP`。
+情境：`lossy`（掉包 2%→8%、延遲）、`outages`（斷線 5／15／45 秒）、`squeeze`（頻寬 900 kbps）、`long`（`-Pe2eSeconds=1800`）。攝影機端：`sourceDrops`（攝影機斷網 5／20 秒、重置連線）、`sourceReset`（只測重置連線）、`sourceChanges`（攝影機重開、改成 1280×720、改成 H.265、再改回來）。協定：`SRT`、`RTSP`、`RTMP`。
 
 `analyze.py` 逐段印出：有畫面的秒數、最長中斷、fps、斷線結束後幾秒恢復，以及伺服器看到幾次重新發布。
+
+## 2026-12-23 攝影機端結果（v0.17.1）
+
+| 情境 | SRT | RTSP | RTMP |
+|---|---|---|---|
+| 攝影機斷網 5 秒 | 不中斷（緩衝補回） | 同左 | 同左 |
+| 攝影機斷網 20 秒後恢復 | 2 秒 | 立即 | 4 秒 |
+| 攝影機重置所有連線 8 秒 | 6 秒恢復（修正前：永遠不會） | 3 秒 | 6 秒 |
+| 攝影機重開（停 6 秒） | 3 秒 | 1 秒 | 4 秒 |
+| 改成 1280×720 | 4 秒，伺服器收到 1280×720 | 1 秒 | 5 秒 |
+| 改成 H.265 | 4 秒，伺服器收到 H.265 | 2 秒 | 5 秒 |
+
+換格式時轉推會重新發布一次（伺服器看到新的一段），觀看端要重新開一次畫面的播放器會自己接上。
+
+這次找到並修正的問題：
+
+- 攝影機關掉連線時，RTSP 函式庫把「連線結束」當成「還沒收到資料」，在迴圈裡全速空轉（吃滿一顆 CPU），轉推一直顯示推流中但永遠不會恢復。現在當成來源中斷處理，重新連攝影機。
+- 攝影機斷網但連線沒有斷（網路線拔掉、Wi-Fi 掉了）時，讀取會一直卡住。現在 5 秒沒有任何影像就重連攝影機。
+- 重連攝影機的間隔最長從 15 秒改成 4 秒：攝影機重開機通常幾秒就好，重試一次只是一個 TCP 連線。
+
+觀察到但沒有修：用 ffmpeg 從 MediaMTX 以 RTSP 讀轉推的聲音，大約每 10 秒時間戳會往回跳 10–80 ms（App 送出的時間戳是連續的，ffmpeg 直接推同一路來源則沒有）。疑似是攝影機一包帶 7–8 段聲音、整包同時送出，觀看端依 RTCP 同步時產生的誤差。要在實機和 ATAK 上確認聽不聽得出來。
 
 ## 2026-12-23 結果（v0.17.0）
 
