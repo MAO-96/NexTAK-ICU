@@ -14,7 +14,27 @@
 
         <TextView style="@style/SectionHeader"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/accent" android:text="@string/settings_common" />
+            android:layout_marginTop="0dp" android:textColor="@color/accent" android:text="@string/settings_server" />
+        <TextView android:id="@+id/serverSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" android:textAppearance="?attr/textAppearanceBodyMedium" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnReimport"
+            style="@style/Button.Tac.Tonal"
+            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="12dp"
+            android:text="@string/settings_reimport" app:icon="@drawable/ic_qr" />
+        <TextView style="@style/TextAppearance.Material3.TitleSmall"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/second_title" />
+        <TextView android:id="@+id/secondSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textAppearance="?attr/textAppearanceBodySmall" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnSecond"
+            style="@style/Button.Tac.Outlined"
+            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp"
+            android:text="@string/second_set" />
+
+
+        <TextView style="@style/SectionHeader"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/settings_common" />
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/settings_quality"
@@ -108,9 +128,16 @@
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" android:text="@string/lan_video_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
 
-        <TextView style="@style/SectionHeader"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/settings_advanced" />
+        <TextView android:id="@+id/advancedToggle" style="@style/SectionHeader"
+            android:layout_width="match_parent" android:layout_height="48dp"
+            android:layout_marginTop="32dp" android:gravity="center_vertical"
+            android:background="?attr/selectableItemBackground"
+            app:drawableEndCompat="@drawable/ic_chevron" app:drawableTint="@color/accent"
+            android:textColor="@color/accent" android:text="@string/settings_advanced" />
+        <TextView android:id="@+id/advancedHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/settings_advanced_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
+        <LinearLayout android:id="@+id/advancedBody" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/settings_protocol"
@@ -209,30 +236,6 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <TextView style="@style/SectionHeader"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/settings_server" />
-        <TextView android:id="@+id/serverSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" android:textAppearance="?attr/textAppearanceBodyMedium" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnReimport"
-            style="@style/Button.Tac.Tonal"
-            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="12dp"
-            android:text="@string/settings_reimport" app:icon="@drawable/ic_qr" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnForget"
-            style="@style/Button.Tac.Text"
-            android:layout_width="match_parent" android:layout_height="56dp"
-            android:textColor="@color/health_bad" android:text="@string/settings_forget" />
-
-        <TextView style="@style/TextAppearance.Material3.TitleSmall"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/second_title" />
-        <TextView android:id="@+id/secondSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:textAppearance="?attr/textAppearanceBodySmall" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnSecond"
-            style="@style/Button.Tac.Tonal"
-            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp"
-            android:text="@string/second_set" />
-
         <TextView style="@style/TextAppearance.Material3.TitleSmall"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/trust_title" />
@@ -252,6 +255,12 @@
             style="@style/Button.Tac.Text"
             android:layout_width="match_parent" android:layout_height="56dp"
             android:text="@string/trust_clear" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnForget"
+            style="@style/Button.Tac.Text"
+            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="16dp"
+            android:textColor="@color/health_bad" android:text="@string/settings_forget" />
+
+        </LinearLayout>
 
         <TextView style="@style/SectionHeader"
             android:layout_width="wrap_content" android:layout_height="wrap_content"

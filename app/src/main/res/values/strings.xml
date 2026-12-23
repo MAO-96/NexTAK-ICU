@@ -50,6 +50,9 @@
 
     <string name="settings_common">常用</string>
     <string name="settings_advanced">進階</string>
+    <string name="expanded">已展開</string>
+    <string name="collapsed">已收合</string>
+    <string name="settings_advanced_hint">推流方式、畫格、編碼、位元率、SRT 延遲、自簽憑證。一般不用改。</string>
     <string name="settings_quality">畫質</string>
     <string name="quality_low">省頻寬 · 480p · 0.8 Mbps</string>
     <string name="quality_standard">標準 · 720p · 2 Mbps</string>
@@ -139,7 +142,7 @@
     <string name="quality_fallback">這支手機無法用 %1$s，已改用 %2$s</string>
     <string name="tile_label">推流</string>
     <string name="tile_live">推流中</string>
-    <string name="lan_title">區網與 ATAK</string>
+    <string name="lan_title">ATAK 與區網</string>
     <string name="lan_cot">在附近 ATAK 地圖上顯示我、鏡頭方向與視角（區網 CoT）</string>
     <string name="klv_title">影像內嵌位置與鏡頭方向（KLV／MISB 0601）</string>
     <string name="klv_hint">走 SRT 或區網模式時，每秒在影像裡附上位置、高度、鏡頭方位、俯仰與視角，ATAK 等支援 KLV 的播放器可直接在地圖上標出鏡頭看的方向。RTSP／RTMP 沒有資料軌，不會帶。需要定位權限。</string>
