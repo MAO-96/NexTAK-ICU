@@ -52,6 +52,8 @@ class RelaySession(
     private var videoBaseUs = -1L
     private val audioTs = RelayTimestamps.Audio()
     private val pictures = AccessUnits()
+    @Volatile private var pullSocket: Socket? = null
+    @Volatile private var lastSourceDataMs = 0L
 
     private val codec get() = if (sdp?.videoTrack?.videoCodec == RtspClient.VIDEO_CODEC_H265) Nal.Codec.H265 else Nal.Codec.H264
 
@@ -114,14 +116,33 @@ class RelaySession(
         if (pullJob?.isActive == true) return
         pullStop.set(false)
         pullJob = scope.launch(Dispatchers.IO) {
+            // A camera whose network dies mid-stream often leaves the TCP connection open and silent,
+            // and the RTSP client then waits forever (seen locally: the relay stayed "streaming"
+            // into nothing until stopped). Close the connection when no media comes for a while.
+            val watchdog = launch {
+                while (isActive) {
+                    delay(1000)
+                    val silentMs = System.currentTimeMillis() - lastSourceDataMs
+                    if (sdp != null && silentMs > SOURCE_SILENCE_MS) {
+                        Log.w(TAG, "source silent for $silentMs ms: reconnecting")
+                        runCatching { pullSocket?.close() }
+                        lastSourceDataMs = System.currentTimeMillis()
+                    }
+                }
+            }
             var backoff = 1000L
             while (isActive && !pullStop.get()) {
+                val began = System.currentTimeMillis()
                 val ok = runCatching { pullOnce() }.onFailure { Log.w(TAG, "pull failed: ${it.message}") }.isSuccess
                 if (pullStop.get()) break
                 sourceLost(if (ok) "source ended" else "source unreachable")
+                // After a long healthy pull, start the back-off over: a drop now is a new outage.
+                if (System.currentTimeMillis() - began > 10_000) backoff = 1000L
                 delay(backoff)
-                backoff = (backoff * 2).coerceAtMost(15_000)
+                // Cameras come back from a reboot in seconds and a retry costs one TCP connect, so keep it short.
+                backoff = (backoff * 2).coerceAtMost(SOURCE_RETRY_MAX_MS)
             }
+            watchdog.cancel()
         }
     }
 
@@ -129,6 +150,8 @@ class RelaySession(
         val uri = URI(source.url)
         val port = if (uri.port > 0) uri.port else 554
         Socket().use { socket ->
+            pullSocket = socket
+            lastSourceDataMs = System.currentTimeMillis()
             socket.connect(InetSocketAddress(uri.host, port), 5_000)
             socket.soTimeout = 10_000
             val b = RtspClient.Builder(socket, source.url, pullStop, listener)
@@ -153,6 +176,7 @@ class RelaySession(
 
         override fun onRtspConnected(info: RtspClient.SdpInfo) {
             if (info.videoTrack?.sps == null) { Log.w(TAG, "source has no H.264/H.265 video"); return }
+            lastSourceDataMs = System.currentTimeMillis()
             videoBaseUs = -1; pictures.clear(); audioTs.reset(info.audioTrack?.sampleRateHz ?: 0)
             val firstTime = sdp == null
             sdp = info
@@ -164,6 +188,7 @@ class RelaySession(
         }
 
         override fun onRtspVideoNalUnitReceived(data: ByteArray, offset: Int, length: Int, timestamp: Long) {
+            lastSourceDataMs = System.currentTimeMillis()
             if (push == null || !pushReady) { pictures.clear(); return }
             pictures.add(Nal.withStartCode(data, offset, length), timestamp, Nal.isKeyframe(codec, data, offset, length))?.let(::sendPicture)
         }
@@ -193,5 +218,10 @@ class RelaySession(
         override fun onRtspFailed(message: String?) { Log.w(TAG, "source failed: $message") }
     }
 
-    private companion object { const val TAG = "RelaySession" }
+    private companion object {
+        const val TAG = "RelaySession"
+        /** No video from the camera for this long: treat the connection as dead. */
+        const val SOURCE_SILENCE_MS = 5_000L
+        const val SOURCE_RETRY_MAX_MS = 4_000L
+    }
 }

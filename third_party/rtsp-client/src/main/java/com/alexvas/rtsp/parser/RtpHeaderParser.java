@@ -118,7 +118,10 @@ public class RtpHeaderParser {
         // 24 02 01 12 80 e1 01 d2  00 07 43 f0
         byte[] header = new byte[RTP_HEADER_SIZE];
         // Skip 4 bytes (TCP only). No those bytes in UDP.
-        NetUtils.readData(inputStream, header, 0, 4);
+        // NexTAK ICU: end of stream used to come back as "no header", and the caller then looped
+        // on it forever at full CPU instead of reporting the camera gone.
+        if (NetUtils.readData(inputStream, header, 0, 4) < 4)
+            throw new java.io.EOFException("RTSP connection closed by the camera");
         if (DEBUG && header[0] == 0x24)
             Log.d(TAG, header[1] == 0 ? "RTP packet" : "RTCP packet");
 

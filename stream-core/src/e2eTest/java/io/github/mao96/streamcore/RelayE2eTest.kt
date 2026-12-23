@@ -30,8 +30,12 @@ class RelayE2eTest {
     private val out = File("build/e2e").apply { mkdirs() }
     private val rig = File(System.getenv("E2E_RIG") ?: "/tmp/mtx")
 
-    /** One step of the bad-network script: how long, and the netimpair conditions as JSON. */
-    private data class Phase(val seconds: Int, val conditions: String)
+    /**
+     * One step of the bad-network script: how long, the netimpair conditions (JSON) between the app
+     * and the server, the conditions between the camera and the app, and an optional shell command
+     * run when the step starts (e.g. restart the camera with another resolution).
+     */
+    private data class Phase(val seconds: Int, val conditions: String, val source: String = "{}", val command: String? = null)
 
     private fun run(protocol: Protocol, name: String, phases: List<Phase>) {
         val (pushUrl, impair) = when (protocol) {
@@ -42,14 +46,21 @@ class RelayE2eTest {
         }
         val impairFile = File(rig, impair)
         impairFile.writeText("{}")
+        val sourceFile = File(rig, "imp_src.json")
+        sourceFile.writeText("{}")
+        org.robolectric.shadows.ShadowLog.stream = System.out
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        val session = RelaySession(scope, ServerProfile.custom(pushUrl), name, RelaySource("rtsp://127.0.0.1:8554/src"), srtLatencyMs = 1000)
+        val session = RelaySession(scope, ServerProfile.custom(pushUrl), name, RelaySource("rtsp://127.0.0.1:9556/src"), srtLatencyMs = 1000)
         val reader = ProcessBuilder("bash", File(rig, "reader.sh").path, name, File(out, name).path).redirectErrorStream(true)
             .redirectOutput(File(out, "$name.reader.log")).start()
         val tsv = File(out, "$name.status.tsv").printWriter()
         tsv.println("t_s\tstate\tbitrate_kbps\tcongestion\tdropped\terror\tphase")
         val t0 = System.nanoTime()
-        File(out, "$name.t0").writeText("%.3f\n%s\n".format(System.currentTimeMillis() / 1000.0, phases.joinToString("\n") { "${it.seconds}\t${it.conditions}" }))
+        File(out, "$name.t0").writeText("%.3f\n%s\n".format(System.currentTimeMillis() / 1000.0, phases.joinToString("\n") {
+            // analyze.py treats a phase as "down" if either side is dead
+            val down = it.conditions.contains("\"down\": true") || it.source.contains("\"down\": true") || it.source.contains("\"reset\": true") || it.command?.contains("stop") == true
+            "${it.seconds}\t" + if (down) "{\"down\": true, \"note\": \"${(it.source + " " + (it.command ?: "")).replace("\"", "'")}\"}" else it.conditions.ifBlank { "{}" }
+        }))
         fun t() = (System.nanoTime() - t0) / 1e9
         var last: StreamStatus.State? = null
         var lastErr: String? = null
@@ -59,7 +70,9 @@ class RelayE2eTest {
             session.start(NetworkState(onLocalNetwork = true, vpnActive = false))
             for ((i, p) in phases.withIndex()) {
                 impairFile.writeText(p.conditions)
-                println("%7.1f  phase %d: %ds %s".format(t(), i, p.seconds, p.conditions))
+                sourceFile.writeText(p.source)
+                p.command?.let { ProcessBuilder("bash", "-c", it).directory(rig).inheritIO().start().waitFor() }
+                println("%7.1f  phase %d: %ds %s source=%s %s".format(t(), i, p.seconds, p.conditions, p.source, p.command ?: ""))
                 val end = t() + p.seconds
                 var nextRow = 0.0
                 while (t() < end) {
@@ -82,6 +95,7 @@ class RelayE2eTest {
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
             scope.cancel()
             impairFile.writeText("{}")
+            sourceFile.writeText("{}")
             tsv.close()
             Thread.sleep(1500)
             reader.destroy()
@@ -118,6 +132,28 @@ class RelayE2eTest {
         Phase(10, """{"delay_ms": 40, "jitter_ms": 20}"""),
         Phase(25, """{"kbps": 900, "delay_ms": 40, "jitter_ms": 20}"""),
         Phase(25, """{"delay_ms": 40, "jitter_ms": 20}"""),
+    )) }
+
+    /** The camera's network drops (held, as on dead Wi-Fi) or the camera resets its connections. */
+    @Test fun sourceDrops() = proto().let { p -> run(p, "srcdrop_${p.name.lowercase()}", listOf(
+        Phase(10, clean),
+        Phase(5, clean, source = """{"down": true}"""), Phase(20, clean),
+        Phase(20, clean, source = """{"down": true}"""), Phase(30, clean),
+        Phase(8, clean, source = """{"reset": true}"""), Phase(30, clean),
+    )) }
+
+    /** The camera drops every connection at once and refuses new ones for a while. */
+    @Test fun sourceReset() = proto().let { p -> run(p, "srcreset_${p.name.lowercase()}", listOf(
+        Phase(10, clean), Phase(8, clean, source = """{"reset": true}"""), Phase(30, clean),
+    )) }
+
+    /** The camera restarts, then comes back with another resolution, then with H.265. */
+    @Test fun sourceChanges() = proto().let { p -> run(p, "srcchange_${p.name.lowercase()}", listOf(
+        Phase(10, clean),
+        Phase(6, clean, command = "bash source.sh stop"), Phase(25, clean, command = "bash source.sh 640x360"),
+        Phase(6, clean, command = "bash source.sh stop"), Phase(25, clean, command = "bash source.sh 1280x720"),
+        Phase(6, clean, command = "bash source.sh stop"), Phase(25, clean, command = "bash source.sh 640x360 h265"),
+        Phase(1, clean, command = "bash source.sh 640x360"),
     )) }
 
     /** A long, mildly jittery stream: no drift, no leaks, no drops. */
