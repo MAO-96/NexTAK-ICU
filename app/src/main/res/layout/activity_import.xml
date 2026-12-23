@@ -16,6 +16,11 @@
             android:text="@string/import_title"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
+        <TextView
+            style="@style/SettingHint"
+            android:layout_marginTop="8dp"
+            android:text="@string/import_intro" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnScan"
             android:layout_width="match_parent"
@@ -39,7 +44,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:hint="@string/import_paste">
+            android:hint="@string/import_paste_short">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/pasteText"
                 android:layout_width="match_parent"
@@ -49,6 +54,11 @@
                 android:inputType="textMultiLine|textNoSuggestions"
                 android:minLines="3" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            style="@style/SettingHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/import_paste_hint" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnParse"
@@ -89,7 +99,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:hint="@string/import_name">
+                    android:hint="@string/import_name"
+                    app:helperText="@string/import_name_hint">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/streamName"
                         android:layout_width="match_parent"

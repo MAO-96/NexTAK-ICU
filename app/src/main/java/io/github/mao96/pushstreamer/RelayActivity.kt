@@ -69,7 +69,7 @@ class RelayActivity : AppCompatActivity() {
                 st == null -> getString(R.string.relay_state_source)
                 st.state == StreamStatus.State.STREAMING -> getString(R.string.status_streaming, st.candidate?.protocol?.name ?: "", "")
                 st.state == StreamStatus.State.AUTH_FAILED -> getString(R.string.status_auth_failed)
-                st.lastError != null -> st.lastError
+                st.lastError != null -> plainError(this, st.lastError) ?: st.lastError
                 else -> getString(R.string.relay_state_source)
             }
             val color = when (st?.health) {

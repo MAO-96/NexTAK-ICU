@@ -30,10 +30,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import io.github.mao96.pushstreamer.databinding.ActivityMainBinding
+import io.github.mao96.pushstreamer.databinding.ItemSheetRowBinding
 import io.github.mao96.pushstreamer.update.UpdateFlow
 import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.config.Protocol
-import io.github.mao96.streamcore.select.ConnectionErrors
 import io.github.mao96.streamcore.service.StreamService
 import io.github.mao96.streamcore.service.SecondaryStatus
 import io.github.mao96.streamcore.service.StreamStatus
@@ -359,7 +359,7 @@ class MainActivity : AppCompatActivity() {
             if (live && st.lowBatteryThrottled) add(getString(R.string.low_battery))
             if (live && st.usbFellBack) add(getString(R.string.usb_fell_back))
             if (service?.isGapRecording == true) add(getString(R.string.gap_recording))
-            if (!live && st.state == State.RECONNECTING && ConnectionErrors.untrustedCertificate(st.lastError)) add(getString(R.string.cert_untrusted))
+            if (!live && st.state == State.RECONNECTING) plainError(this@MainActivity, st.lastError)?.let { add(it) }
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
         b.warningPill.text = warnings.joinToString(" · ")
@@ -422,11 +422,12 @@ class MainActivity : AppCompatActivity() {
     private fun showFilters() {
         val cur = prefs.videoFilter
         val hints = mapOf(
+            VideoFilter.NONE to R.string.filter_none_hint,
             VideoFilter.MONO to R.string.filter_mono_hint, VideoFilter.CLEAR to R.string.filter_clear_hint, VideoFilter.BRIGHT to R.string.filter_bright_hint,
             VideoFilter.NIGHT_GREEN to R.string.filter_night_green_hint, VideoFilter.INVERTED to R.string.filter_inverted_hint,
         )
         showSheet(R.string.filter_title, VideoFilter.entries.map { f ->
-            SheetOption(filterName(f), hints[f]?.let { getString(it) }, f == cur) {
+            SheetOption(filterName(f), hints[f]?.let { getString(it) }, selected = f == cur) {
                 prefs.videoFilter = f; service?.currentSession?.setFilter(f)
             }
         })
@@ -472,23 +473,42 @@ class MainActivity : AppCompatActivity() {
         Snackbar.make(b.root, msg, if (long) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT).show()
     }
 
-    /** One row of a bottom-sheet menu: a title, an optional plain-language hint, and a tick when selected. */
-    private class SheetOption(val title: String, val hint: String? = null, val selected: Boolean = false, val enabled: Boolean = true, val action: () -> Unit)
+    /**
+     * One row of a bottom-sheet menu: icon, title, plain-language hint, and on the right either
+     * on/off ([on]) or "in use" ([selected]). Rows with a new [group] start under a small label.
+     */
+    private class SheetOption(
+        val title: String, val hint: String? = null, val icon: Int = 0, val group: Int = 0,
+        val selected: Boolean = false, val on: Boolean? = null, val enabled: Boolean = true, val action: () -> Unit,
+    )
 
     private fun showSheet(title: Int, options: List<SheetOption>) {
         val sheet = BottomSheetDialog(this)
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24.dp, 16.dp, 24.dp, 32.dp) }
-        box.addView(TextView(this).apply { setText(title); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium); setPadding(0, 0, 0, 12.dp) })
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 16.dp, 0, 24.dp) }
+        box.addView(TextView(this).apply {
+            setText(title); setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+            setPadding(24.dp, 0, 24.dp, 4.dp)
+        })
+        var group = 0
         for (o in options) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; minimumHeight = 64.dp; setPadding(8.dp, 12.dp, 8.dp, 12.dp)
-                isClickable = o.enabled; isEnabled = o.enabled; alpha = if (o.enabled) 1f else 0.4f
-                background = getDrawable(android.R.drawable.list_selector_background)
-                setOnClickListener { sheet.dismiss(); o.action() }
+            if (o.group != 0 && o.group != group) {
+                group = o.group
+                box.addView((layoutInflater.inflate(R.layout.item_sheet_header, box, false) as TextView).apply { setText(o.group) })
             }
-            row.addView(TextView(this).apply { text = (if (o.selected) "✓ " else "") + o.title; setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge) })
-            o.hint?.let { h -> row.addView(TextView(this).apply { text = h; setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall) }) }
-            box.addView(row)
+            val row = ItemSheetRowBinding.inflate(layoutInflater, box, false)
+            row.title.text = o.title
+            row.hint.text = o.hint; row.hint.visibility = if (o.hint == null) View.GONE else View.VISIBLE
+            if (o.icon != 0) row.icon.setImageResource(o.icon) else row.icon.visibility = View.GONE
+            val state = when {
+                o.on != null -> getString(if (o.on) R.string.sum_on else R.string.sum_off)
+                o.selected -> getString(R.string.state_selected)
+                else -> null
+            }
+            row.state.text = state; row.state.visibility = if (state == null) View.GONE else View.VISIBLE
+            row.state.setTextColor(if (o.on == true || o.selected) getColor(R.color.accent) else row.hint.currentTextColor)
+            row.root.isEnabled = o.enabled; row.root.alpha = if (o.enabled) 1f else 0.4f
+            row.root.setOnClickListener { sheet.dismiss(); o.action() }
+            box.addView(row.root)
         }
         sheet.setContentView(ScrollView(this).apply { addView(box) })
         sheet.show()
@@ -496,30 +516,46 @@ class MainActivity : AppCompatActivity() {
 
     private fun showSourcePicker() {
         val cur = service?.currentSession?.input ?: VideoInput.CAMERA
+        val phone = R.string.grp_this_phone
         showSheet(R.string.source_title, listOf(
-            SheetOption(getString(R.string.source_camera), getString(R.string.source_camera_hint), cur == VideoInput.CAMERA) { service?.currentSession?.useCamera(); renderSourceButton() },
-            SheetOption(getString(R.string.source_usb), getString(R.string.source_usb_hint), cur == VideoInput.USB) { service?.currentSession?.useUsb(); renderSourceButton() },
-            SheetOption(getString(R.string.source_screen), getString(R.string.source_screen_hint), cur == VideoInput.SCREEN) {
+            SheetOption(getString(R.string.source_camera), getString(R.string.source_camera_hint), R.drawable.ic_camera, phone, cur == VideoInput.CAMERA) {
+                service?.currentSession?.useCamera(); renderSourceButton()
+            },
+            SheetOption(getString(R.string.source_usb), getString(R.string.source_usb_hint), R.drawable.ic_usb, phone, cur == VideoInput.USB) {
+                service?.currentSession?.useUsb(); renderSourceButton()
+            },
+            SheetOption(getString(R.string.source_screen), getString(R.string.source_screen_hint), R.drawable.ic_smartphone, phone, cur == VideoInput.SCREEN) {
                 screenLauncher.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
             },
-            SheetOption(getString(R.string.source_relay), getString(R.string.source_relay_hint)) { startActivity(Intent(this, RelayActivity::class.java)) },
-            SheetOption(getString(R.string.source_guide), getString(R.string.source_guide_hint)) { startActivity(Intent(this, GuideActivity::class.java)) },
-        ))
+        ) + otherDevices())
     }
+
+    /** The two ways to bring in other cameras; offered from both the source and the tools menus. */
+    private fun otherDevices() = listOf(
+        SheetOption(getString(R.string.source_relay), getString(R.string.source_relay_hint), R.drawable.ic_set_lan, R.string.grp_devices) {
+            startActivity(Intent(this, RelayActivity::class.java))
+        },
+        SheetOption(getString(R.string.source_guide), getString(R.string.source_guide_hint), R.drawable.ic_link, R.string.grp_devices) {
+            startActivity(Intent(this, GuideActivity::class.java))
+        },
+    )
 
     private fun showTools() {
         val cam = (service?.currentSession?.input ?: VideoInput.CAMERA) == VideoInput.CAMERA
+        val pic = R.string.grp_picture
+        val help = R.string.grp_support
         showSheet(R.string.tools, listOf(
-            SheetOption(getString(R.string.torch), getString(R.string.torch_hint), torchOn, enabled = cam) {
+            SheetOption(getString(R.string.torch), getString(R.string.torch_hint), R.drawable.ic_torch, pic, on = torchOn, enabled = cam) {
                 torchOn = !torchOn; service?.currentSession?.setTorch(torchOn)
             },
-            SheetOption(getString(R.string.night_mode), getString(R.string.night_hint), prefs.nightMode) { prefs.nightMode = !prefs.nightMode; applyNight() },
-            SheetOption(getString(R.string.dim_screen), getString(R.string.dim_tool_hint)) { setDimmed(true) },
-            SheetOption(getString(R.string.filter_title), filterName(prefs.videoFilter)) { showFilters() },
-            SheetOption(getString(R.string.source_relay), getString(R.string.source_relay_hint)) { startActivity(Intent(this, RelayActivity::class.java)) },
-            SheetOption(getString(R.string.source_guide), getString(R.string.source_guide_hint)) { startActivity(Intent(this, GuideActivity::class.java)) },
-            SheetOption(getString(R.string.help), getString(R.string.help_hint)) { showHelp() },
-            SheetOption(getString(R.string.share_diagnostics), getString(R.string.share_diagnostics_hint)) { shareDiagnostics() },
+            SheetOption(getString(R.string.night_mode), getString(R.string.night_hint), R.drawable.ic_night, pic, on = prefs.nightMode) {
+                prefs.nightMode = !prefs.nightMode; applyNight()
+            },
+            SheetOption(getString(R.string.dim_screen), getString(R.string.dim_tool_hint), R.drawable.ic_dim, pic) { setDimmed(true) },
+            SheetOption(getString(R.string.filter_title), filterName(prefs.videoFilter), R.drawable.ic_filter, pic) { showFilters() },
+        ) + otherDevices() + listOf(
+            SheetOption(getString(R.string.help), getString(R.string.help_hint), R.drawable.ic_help, help) { showHelp() },
+            SheetOption(getString(R.string.share_diagnostics), getString(R.string.share_diagnostics_hint), R.drawable.ic_share, help) { shareDiagnostics() },
         ))
     }
 
@@ -581,7 +617,8 @@ class MainActivity : AppCompatActivity() {
             appendLine(getString(R.string.detail_congestion, st.congestionPercent, st.droppedVideoFrames))
             st.connectedSinceMs?.let { appendLine(getString(R.string.detail_uptime, fmtDuration(System.currentTimeMillis() - it))) }
             powerLine(st)?.let { appendLine(it) }
-            st.secondary?.let { s2 -> appendLine(getString(R.string.detail_second, s2.label, s2.lastError?.let { " · $it" }.orEmpty())) }
+            if (st.state != State.STREAMING) st.lastError?.let { appendLine(getString(R.string.detail_reason, plainError(this@MainActivity, it) ?: it)) }
+            st.secondary?.let { s2 -> appendLine(getString(R.string.detail_second, s2.label, s2.lastError?.let { " · " + (plainError(this@MainActivity, it) ?: it) }.orEmpty())) }
             service?.takState?.value?.let { t ->
                 appendLine(getString(R.string.detail_tak, when (t) {
                     is TakServerSender.State.Connecting -> getString(R.string.tak_state_connecting)
