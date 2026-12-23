@@ -49,6 +49,9 @@
 
     <string name="settings_common">Common</string>
     <string name="settings_advanced">Advanced</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
+    <string name="settings_advanced_hint">Protocol, frame rate, codecs, bitrate, SRT latency, self-signed certificates. Usually left as is.</string>
     <string name="settings_quality">Quality</string>
     <string name="quality_low">Data saver · 480p · 0.8 Mbps</string>
     <string name="quality_standard">Standard · 720p · 2 Mbps</string>

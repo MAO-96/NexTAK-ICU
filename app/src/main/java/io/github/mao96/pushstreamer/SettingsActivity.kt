@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.os.Bundle
 import android.view.View
+import androidx.core.view.isVisible
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
@@ -40,6 +41,8 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(b.root)
         ContentWidth.limit(b.root)
         prefs = AppPrefs(this)
+        setAdvanced(savedInstanceState?.getBoolean(STATE_ADVANCED) ?: false)
+        b.advancedToggle.setOnClickListener { setAdvanced(!b.advancedBody.isVisible) }
 
         b.qUhd.visibility = if (CodecCaps.supportsUhd() || prefs.quality == QualityPreset.UHD) View.VISIBLE else View.GONE
         b.quality.check(when (prefs.quality) {
@@ -368,4 +371,19 @@ class SettingsActivity : AppCompatActivity() {
                 .show()
         }
     }
+
+    /** Advanced options stay folded so the everyday ones fit on a screen or two. */
+    private fun setAdvanced(open: Boolean) {
+        b.advancedBody.visibility = if (open) View.VISIBLE else View.GONE
+        b.advancedHint.visibility = if (open) View.GONE else View.VISIBLE
+        androidx.core.widget.TextViewCompat.setCompoundDrawablesRelativeWithIntrinsicBounds(b.advancedToggle, 0, 0, if (open) R.drawable.ic_chevron_down else R.drawable.ic_chevron, 0)
+        androidx.core.view.ViewCompat.setStateDescription(b.advancedToggle, getString(if (open) R.string.expanded else R.string.collapsed))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_ADVANCED, b.advancedBody.isVisible)
+    }
+
+    private companion object { const val STATE_ADVANCED = "advanced_open" }
 }

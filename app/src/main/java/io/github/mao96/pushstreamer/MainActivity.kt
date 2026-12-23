@@ -32,6 +32,7 @@ import com.google.android.material.snackbar.Snackbar
 import io.github.mao96.pushstreamer.databinding.ActivityMainBinding
 import io.github.mao96.pushstreamer.update.UpdateFlow
 import io.github.mao96.streamcore.config.ProfileRepository
+import io.github.mao96.streamcore.config.Protocol
 import io.github.mao96.streamcore.service.StreamService
 import io.github.mao96.streamcore.service.SecondaryStatus
 import io.github.mao96.streamcore.service.StreamStatus
@@ -335,7 +336,9 @@ class MainActivity : AppCompatActivity() {
             State.IDLE -> getString(R.string.status_ready)
             State.NOT_CONFIGURED -> getString(R.string.status_not_configured)
             State.CONNECTING -> getString(R.string.status_connecting, route)
-            State.STREAMING -> getString(R.string.status_streaming, route, mbps(st.bitrateBps)) + uptime(st) + if (st.muted) " · " + getString(R.string.muted) else ""
+            State.STREAMING -> getString(R.string.status_streaming, route, mbps(st.bitrateBps)) + uptime(st) +
+                (if (prefs.klv && (proto == Protocol.SRT || st.localUrl != null)) " · KLV" else "") +
+                if (st.muted) " · " + getString(R.string.muted) else ""
             State.RECONNECTING -> getString(R.string.status_reconnecting, ((st.retryInMs ?: 0) / 1000).toInt())
             State.WAITING_FOR_NETWORK -> getString(R.string.status_no_network)
             State.AUTH_FAILED -> getString(R.string.status_auth_failed)

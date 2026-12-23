@@ -50,7 +50,7 @@ class ScreensSnapshotTest {
     }
 
     @Test fun main() = shot(R.layout.activity_main, "main") { v ->
-        pill(v, R.id.statusPill, "直播中 · SRT · 4.2 Mbps · 03:12", R.color.health_good)
+        pill(v, R.id.statusPill, "直播中 · SRT · 4.2 Mbps · 03:12 · KLV", R.color.health_good)
         pill(v, R.id.warningPill, "未加密 · 電量低", R.color.health_degraded)
         pill(v, R.id.secondPill, "第二伺服器 RTMP", R.color.health_good)
         pill(v, R.id.relayPill, "轉發 1/2", R.color.health_degraded)
@@ -75,8 +75,13 @@ class ScreensSnapshotTest {
         d.setBounds(0, 0, 96, 96); d.setTint(0xFFFFFFFF.toInt()); d.draw(Canvas(bmp))
         File(out, "icon.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    @Test fun settings() = shot(R.layout.activity_settings, "settings", heightDp = 2700) { v ->
+    @Test fun settings() = shot(R.layout.activity_settings, "settings", heightDp = 2000) { v ->
+        v.findViewById<TextView>(R.id.serverSummary).text = "MediaMTX · 203.0.113.5\nSRT、RTSPS、RTMPS"
         v.findViewById<TextView>(R.id.secondSummary).text = "同時推到：RTMP · example.com"
+    }
+    @Test fun settingsAdvanced() = shot(R.layout.activity_settings, "settings_advanced", heightDp = 3000) { v ->
+        v.findViewById<View>(R.id.advancedBody).visibility = View.VISIBLE
+        v.findViewById<View>(R.id.advancedHint).visibility = View.GONE
     }
     @Test fun import() = shot(R.layout.activity_import, "import")
 }

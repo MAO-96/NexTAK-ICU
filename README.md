@@ -7,7 +7,7 @@
 
 授權：Apache-2.0（見 `LICENSE`、`NOTICE`）。與 TAK 協定互通，但不是官方 TAK 產品。
 
-## 功能（0.13.1）
+## 功能（0.14.0）
 
 完整版本紀錄見 `CHANGELOG.md`。
 
