@@ -312,7 +312,11 @@ class StreamService : LifecycleService() {
         val f = store.newFile()
         recordingFile = f
         stoppedForSpace = false
-        s.startRecording(f.path) { st -> lifecycleScope.launch { onRecordStatus(st, f, store) } }
+        if (!s.startRecording(f.path) { st -> lifecycleScope.launch { onRecordStatus(st, f, store) } }) {
+            recordingFile = null
+            f.delete()
+            return false
+        }
         spaceJob?.cancel()
         spaceJob = lifecycleScope.launch {
             while (recordingFile == f) {

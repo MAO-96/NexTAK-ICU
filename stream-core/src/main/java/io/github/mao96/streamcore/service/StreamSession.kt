@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import com.pedro.encoder.input.gl.render.filters.`object`.TextObjectFilterRender
 import com.pedro.encoder.utils.gl.TranslateTo
 import com.pedro.library.base.recording.RecordController
+import io.github.mao96.streamcore.diag.EventLog
 import io.github.mao96.streamcore.geo.PositionTracker
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -127,6 +128,10 @@ class StreamSession(
         if (videoFormat == VideoFormat.AV1 && (settings.localOutput != null || srtOnly)) {
             videoFormat = VideoFormat.H265
         }
+        // Likewise G.711 sound: MPEG-TS here carries AAC or Opus only.
+        if (audioFormat == AudioFormat.G711 && (settings.localOutput != null || srtOnly)) {
+            audioFormat = AudioFormat.AAC
+        }
         if (!prepareVideo()) {
             if (videoFormat == VideoFormat.AV1) { videoFormat = VideoFormat.H265; if (prepareVideo()) return prepareAudioOrAac() }
             if (videoFormat == VideoFormat.H264) return false
@@ -199,6 +204,10 @@ class StreamSession(
     private fun openSecondary(url: String) {
         val m = mirror ?: return
         val protocol = io.github.mao96.streamcore.config.SecondaryServer.protocol(url)
+        if (protocol == io.github.mao96.streamcore.config.Protocol.SRT && !tsCompatible()) {
+            secondary?.unsupported("SRT cannot carry ${videoFormat.label} / ${audioFormat.label}")
+            return
+        }
         if (protocol == io.github.mao96.streamcore.config.Protocol.SRT) m.srtStreamClient.setLatency(settings.srtLatencyMs)
         io.github.mao96.streamcore.secure.TrustRepository(appContext).trustManager()?.let { m.client.addCertificates(it) }
         val udp = io.github.mao96.streamcore.config.RtspTransport.useUdp(protocol, settings.rtspUdp)
@@ -215,15 +224,8 @@ class StreamSession(
         val on = !settings.klvCallsign.isNullOrBlank()
         if (on) position.start(HOLDER_KLV) else position.stop(HOLDER_KLV)
         val provider = if (on) klvProvider else null
-        runCatching {
-            val client = stream.getStreamClient()
-            fun inner(outer: String, inner: String): Any? {
-                val o = client.javaClass.getDeclaredField(outer).apply { isAccessible = true }.get(client) ?: return null
-                return o.javaClass.getDeclaredField(inner).apply { isAccessible = true }.get(o)
-            }
-            (inner("srtClient", "srtClient") as com.pedro.srt.srt.SrtClient).setMetadataProvider(provider)
-            (inner("udpClient", "udpClient") as com.pedro.udp.UdpClient).setMetadataProvider(provider)
-        }.onFailure { android.util.Log.w("StreamSession", "KLV not available", it) }
+        stream.main.srt.setMetadataProvider(provider)
+        stream.main.udp.setMetadataProvider(provider)
         mirror?.let { it.srt.setMetadataProvider(provider); it.udp.setMetadataProvider(provider) }
     }
 
@@ -248,23 +250,18 @@ class StreamSession(
         )
     }
 
-    /**
-     * GenericStream's client has no public SRT latency setter (RootEncoder 2.8.2), only its private
-     * SrtStreamClient does. Reach it by name; if a library update renames it, the default stays.
-     */
-    private fun applySrtLatency(ms: Int) {
-        runCatching {
-            val f = stream.getStreamClient().javaClass.getDeclaredField("srtClient").apply { isAccessible = true }
-            (f.get(stream.getStreamClient()) as com.pedro.library.util.streamclient.SrtStreamClient).setLatency(ms)
-        }.onFailure { android.util.Log.w("StreamSession", "SRT latency not applied", it) }
-    }
+    private fun applySrtLatency(ms: Int) = stream.main.srtStreamClient.setLatency(ms)
 
     // With a live second server the encoders keep running while the main route reconnects.
     override fun closeRoute() { stream.closeMain(keepEncoders = secondary?.wanted == true) }
-    override fun usable(c: Candidate) = !(videoFormat == VideoFormat.AV1 && c.protocol == io.github.mao96.streamcore.config.Protocol.SRT)
+    override fun usable(c: Candidate) = c.protocol != io.github.mao96.streamcore.config.Protocol.SRT || tsCompatible()
+
+    /** Whether the codecs in use fit MPEG-TS (SRT, LAN UDP). */
+    private fun tsCompatible() = videoFormat != VideoFormat.AV1 && !(settings.audioEnabled && audioFormat == AudioFormat.G711)
     override val isRouteOpen: Boolean get() = stream.isStreaming && stream.isMainOpen
 
     override fun stop() {
+        position.stop(HOLDER_KLV) // started again by the next connect if KLV is on
         secondary?.stop()
         super.stop()
         // Main route was already closed (e.g. auth failure) while encoders ran for the second server.
@@ -417,11 +414,17 @@ class StreamSession(
 
     val isRecording: Boolean get() = stream.isRecording
 
-    /** Records locally (MP4) while streaming or not. [path] must be writable by the app. */
-    fun startRecording(path: String, onStatus: (RecordController.Status) -> Unit) {
-        stream.startRecord(path, RecordController.RecordTracks.ALL, object : RecordController.Listener {
-            override fun onStatusChange(status: RecordController.Status) { onStatus(status) }
-        })
+    /**
+     * Records locally (MP4) while streaming or not. [path] must be writable by the app.
+     * MP4 here holds AAC only, so with Opus or G.711 the recording has no sound.
+     * Returns false if recording could not start.
+     */
+    fun startRecording(path: String, onStatus: (RecordController.Status) -> Unit): Boolean {
+        return runCatching {
+            stream.startRecordMp4(path, withAudio = settings.audioEnabled, listener = object : RecordController.Listener {
+                override fun onStatusChange(status: RecordController.Status) { onStatus(status) }
+            })
+        }.onFailure { EventLog.log("record failed to start: ${it.message}") }.isSuccess
     }
 
     fun stopRecording() { if (stream.isRecording) stream.stopRecord() }
