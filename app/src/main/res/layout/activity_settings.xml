@@ -12,15 +12,29 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <TextView style="@style/SectionHeader"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="0dp" android:textColor="@color/accent" android:text="@string/settings_server" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnBack"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="-12dp"
+                android:contentDescription="@string/back" app:icon="@drawable/ic_back" android:visibility="gone" />
+            <TextView android:id="@+id/pageTitle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceHeadlineSmall" android:text="@string/settings" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/categoryList" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <LinearLayout android:id="@+id/secServer" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
         <TextView android:id="@+id/serverSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" android:textAppearance="?attr/textAppearanceBodyMedium" />
         <com.google.android.material.button.MaterialButton android:id="@+id/btnReimport"
             style="@style/Button.Tac.Tonal"
             android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="12dp"
             android:text="@string/settings_reimport" app:icon="@drawable/ic_qr" />
+        <TextView style="@style/SettingHint" android:text="@string/hint_reimport" />
         <TextView style="@style/TextAppearance.Material3.TitleSmall"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/second_title" />
@@ -30,212 +44,6 @@
             style="@style/Button.Tac.Outlined"
             android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp"
             android:text="@string/second_set" />
-
-
-        <TextView style="@style/SectionHeader"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/settings_common" />
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/settings_quality"
-            android:textAppearance="?attr/textAppearanceLabelLarge" />
-        <RadioGroup android:id="@+id/quality" android:layout_width="match_parent" android:layout_height="wrap_content">
-            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qLow"
-                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_low" />
-            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qStd"
-                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_standard" />
-            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qHigh"
-                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_high" />
-            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qUhd"
-                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_uhd" />
-        </RadioGroup>
-
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/audio"
-            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/settings_audio" />
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/gapRecording"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:text="@string/settings_gap_recording" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/settings_gap_recording_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <com.google.android.material.textfield.TextInputLayout android:id="@+id/nameLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:hint="@string/settings_stream_name">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/streamName"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:importantForAutofill="no" android:inputType="textNoSuggestions|textVisiblePassword" android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <TextView style="@style/SectionHeader"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/overlay_title" />
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlay"
-            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_enable" />
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/overlay_callsign">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/callsign"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapCharacters" android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlayMgrs"
-            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_mgrs" />
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlayUtc"
-            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_utc" />
-
-        <TextView style="@style/SectionHeader"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/lan_title" />
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/cot"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:text="@string/lan_cot" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/lan_cot_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/klv"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:layout_marginTop="8dp" android:text="@string/klv_title" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/klv_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <TextView style="@style/TextAppearance.Material3.TitleSmall"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/tak_title" />
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/takCot"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:text="@string/tak_cot" />
-        <TextView android:id="@+id/takSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:lineSpacingExtra="2dp" android:textAppearance="?attr/textAppearanceBodySmall" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnTakImport"
-                style="@style/Button.Tac.Tonal"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:layout_marginEnd="8dp"
-                android:text="@string/tak_import" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnTakRemove"
-                style="@style/Button.Tac.Text"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
-                android:text="@string/tak_remove" />
-        </LinearLayout>
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/localMode"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:layout_marginTop="8dp" android:text="@string/lan_video" />
-        <com.google.android.material.textfield.TextInputLayout android:id="@+id/localAddrLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/lan_video_addr">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/localAddr"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:importantForAutofill="no" android:inputType="textUri" android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="@string/lan_video_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <TextView android:id="@+id/advancedToggle" style="@style/SectionHeader"
-            android:layout_width="match_parent" android:layout_height="48dp"
-            android:layout_marginTop="32dp" android:gravity="center_vertical"
-            android:background="?attr/selectableItemBackground"
-            app:drawableEndCompat="@drawable/ic_chevron" app:drawableTint="@color/accent"
-            android:textColor="@color/accent" android:text="@string/settings_advanced" />
-        <TextView android:id="@+id/advancedHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/settings_advanced_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-        <LinearLayout android:id="@+id/advancedBody" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:visibility="gone">
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/settings_protocol"
-            android:textAppearance="?attr/textAppearanceLabelLarge" />
-        <RadioGroup android:id="@+id/protocol" android:layout_width="match_parent" android:layout_height="wrap_content" />
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/settings_fps"
-            android:textAppearance="?attr/textAppearanceLabelLarge" />
-        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/fps"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
-            <com.google.android.material.button.MaterialButton android:id="@+id/fps24"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="24" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/fps30"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="30" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/fps60"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="60" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="@string/settings_fps_hint"
-            android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/settings_vcodec"
-            android:textAppearance="?attr/textAppearanceLabelLarge" />
-        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/vcodec"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
-            <com.google.android.material.button.MaterialButton android:id="@+id/vH264"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="@string/codec_h264" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/vH265"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="@string/codec_h265" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/vAv1"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="@string/codec_av1" android:visibility="gone" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="@string/settings_vcodec_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/settings_acodec"
-            android:textAppearance="?attr/textAppearanceLabelLarge" />
-        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/acodec"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
-            <com.google.android.material.button.MaterialButton android:id="@+id/aAac"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="@string/codec_aac" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/aOpus"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="@string/codec_opus" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/aG711"
-                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="56dp" android:text="@string/codec_g711" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="@string/settings_acodec_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:orientation="horizontal" android:baselineAligned="false">
-            <com.google.android.material.textfield.TextInputLayout android:id="@+id/vBitrateLayout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp" android:hint="@string/settings_vbitrate">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/vBitrate"
-                    android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout android:id="@+id/aBitrateLayout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                android:hint="@string/settings_abitrate">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/aBitrate"
-                    android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
-        </LinearLayout>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="@string/settings_bitrate_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/rtspUdp"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:layout_marginTop="8dp" android:text="@string/settings_rtsp_udp" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/settings_rtsp_udp_hint" android:textAppearance="?attr/textAppearanceBodySmall" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:hint="@string/settings_srt_latency">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/srtLatency"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
         <TextView style="@style/TextAppearance.Material3.TitleSmall"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/trust_title" />
@@ -259,12 +67,227 @@
             style="@style/Button.Tac.Text"
             android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="16dp"
             android:textColor="@color/health_bad" android:text="@string/settings_forget" />
-
         </LinearLayout>
+        <LinearLayout android:id="@+id/secVideo" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/settings_quality"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <RadioGroup android:id="@+id/quality" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qLow"
+                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_low" />
+            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qStd"
+                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_standard" />
+            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qHigh"
+                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_high" />
+            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/qUhd"
+                android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/quality_uhd" />
+        </RadioGroup>
+        <TextView style="@style/SettingHint" android:text="@string/hint_quality" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/audio"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/settings_audio" />
+        <TextView style="@style/SettingHint" android:text="@string/hint_audio" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/nameLayout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:hint="@string/settings_stream_name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/streamName"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:importantForAutofill="no" android:inputType="textNoSuggestions|textVisiblePassword" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView style="@style/SettingHint" android:text="@string/hint_stream_name" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/settings_fps"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/fps"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/fps24"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="24" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/fps30"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="30" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/fps60"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="60" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/settings_fps_hint"
+            />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/secRecord" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/gapRecording"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+            android:text="@string/settings_gap_recording" />
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/settings_gap_recording_hint" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/secOverlay" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlay"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_enable" />
+        <TextView style="@style/SettingHint" android:text="@string/hint_overlay" />
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/overlay_callsign">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/callsign"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapCharacters" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView style="@style/SettingHint" android:text="@string/hint_callsign" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlayMgrs"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_mgrs" />
+        <TextView style="@style/SettingHint" android:text="@string/hint_mgrs" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/overlayUtc"
+            android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/overlay_utc" />
+        <TextView style="@style/SettingHint" android:text="@string/hint_utc" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/secAtak" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/cot"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+            android:text="@string/lan_cot" />
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/lan_cot_hint" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/klv"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+            android:layout_marginTop="8dp" android:text="@string/klv_title" />
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/klv_hint" />
 
-        <TextView style="@style/SectionHeader"
+        <TextView style="@style/TextAppearance.Material3.TitleSmall"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" android:textColor="@color/accent" android:text="@string/about_title" />
+            android:layout_marginTop="16dp" android:text="@string/tak_title" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/takCot"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+            android:text="@string/tak_cot" />
+        <TextView android:id="@+id/takSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:lineSpacingExtra="2dp" android:textAppearance="?attr/textAppearanceBodySmall" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnTakImport"
+                style="@style/Button.Tac.Tonal"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:layout_marginEnd="8dp"
+                android:text="@string/tak_import" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnTakRemove"
+                style="@style/Button.Tac.Text"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
+                android:text="@string/tak_remove" />
+        </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/secLan" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/localMode"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+            android:layout_marginTop="8dp" android:text="@string/lan_video" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/localAddrLayout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/lan_video_addr">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/localAddr"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:importantForAutofill="no" android:inputType="textUri" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/lan_video_hint" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/secAdvanced" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/settings_protocol"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <RadioGroup android:id="@+id/protocol" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView style="@style/SettingHint" android:text="@string/hint_protocol" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/settings_vcodec"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/vcodec"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/vH264"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_h264" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/vH265"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_h265" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/vAv1"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_av1" android:visibility="gone" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/settings_vcodec_hint" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/settings_acodec"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/acodec"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/aAac"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_aac" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/aOpus"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_opus" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/aG711"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/codec_g711" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/settings_acodec_hint" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:orientation="horizontal" android:baselineAligned="false">
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/vBitrateLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp" android:hint="@string/settings_vbitrate">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/vBitrate"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/aBitrateLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:hint="@string/settings_abitrate">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/aBitrate"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/settings_bitrate_hint" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/rtspUdp"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+            android:layout_marginTop="8dp" android:text="@string/settings_rtsp_udp" />
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/settings_rtsp_udp_hint" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:hint="@string/settings_srt_latency">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/srtLatency"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView style="@style/SettingHint" android:text="@string/hint_srt_latency" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/secAbout" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/settings_language" android:textAppearance="?attr/textAppearanceLabelLarge" />
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/language"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/langSystem"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="@string/language_system" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/langZh"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="繁體中文" tools:ignore="HardcodedText" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/langEn"
+                style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="56dp" android:text="English" tools:ignore="HardcodedText" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView style="@style/SettingHint" android:text="@string/hint_language" />
         <TextView android:id="@+id/version" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:textAppearance="?attr/textAppearanceBodyMedium" />
         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/autoUpdate"
@@ -272,5 +295,7 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/btnCheckUpdate"
             style="@style/Button.Tac.Tonal"
             android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/about_check_now" />
+        <TextView style="@style/SettingHint" android:text="@string/hint_auto_update" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
