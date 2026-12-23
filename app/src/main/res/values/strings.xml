@@ -48,11 +48,38 @@
     <string name="import_warning">這組設定含推流金鑰，不可外流。金鑰只存在本機加密區。</string>
     <string name="scan_prompt">對準伺服器網頁上的推流 QR</string>
 
-    <string name="settings_common">常用</string>
-    <string name="settings_advanced">進階</string>
-    <string name="expanded">已展開</string>
-    <string name="collapsed">已收合</string>
-    <string name="settings_advanced_hint">推流方式、畫格、編碼、位元率、SRT 延遲、自簽憑證。一般不用改。</string>
+    <string name="back">返回</string>
+    <string name="sum_cot">區網 CoT</string>
+    <string name="cat_video">畫質與聲音</string>
+    <string name="cat_record">錄影</string>
+    <string name="cat_atak">ATAK 與定位</string>
+    <string name="cat_lan">區網直推</string>
+    <string name="cat_advanced">編碼與傳輸</string>
+    <string name="cat_about">語言與關於</string>
+    <string name="sum_on">開</string>
+    <string name="sum_off">關</string>
+    <string name="sum_all_off">全部關閉</string>
+    <string name="sum_audio_on">有聲音</string>
+    <string name="sum_audio_off">無聲音</string>
+    <string name="sum_gap">斷線自動補錄：%1$s</string>
+    <string name="sum_lan_on">開 · %1$s</string>
+    <string name="sum_auto">自動</string>
+    <string name="sum_second">＋第二伺服器</string>
+    <string name="sum_version">版本 %1$s</string>
+    <string name="settings_language">語言</string>
+    <string name="language_system">跟隨系統</string>
+    <string name="hint_language">切換 App 的顯示語言。「跟隨系統」會依手機的語言設定。</string>
+    <string name="hint_auto_update">從 GitHub 檢查是否有新版，有的話會提示你更新，不會自動安裝。</string>
+    <string name="hint_reimport">掃描伺服器網頁上的 QR，換一台伺服器或更新金鑰。</string>
+    <string name="hint_quality">畫質越高越清楚，但需要越多上傳頻寬。訊號差時會自動往下調。</string>
+    <string name="hint_audio">關閉後只送影像，可省一點頻寬；按麥克風鍵的靜音不受影響。</string>
+    <string name="hint_stream_name">這支手機在伺服器上的名稱，ATAK 和網頁都用這個名字找到你。只能用英文字母、數字、- 和 _。</string>
+    <string name="hint_overlay">把資訊燒進畫面，錄影與觀看端都看得到，關掉才看不到。</string>
+    <string name="hint_callsign">留空就用畫面名稱。區網 CoT、TAK Server 與 KLV 也用這個呼號。</string>
+    <string name="hint_mgrs">軍用格網座標，例如 51Q UG 12345 67890。</string>
+    <string name="hint_utc">用世界標準時間（Z），跨時區協同時不會搞錯。</string>
+    <string name="hint_protocol">「自動」會依網路選最適合的方式；公網上只用有加密的方式。除非伺服器有特殊要求，否則不用改。</string>
+    <string name="hint_srt_latency">SRT 會等這麼久來補回遺失的封包。網路越差設越大，但畫面會越慢。</string>
     <string name="settings_quality">畫質</string>
     <string name="quality_low">省頻寬 · 480p · 0.8 Mbps</string>
     <string name="quality_standard">標準 · 720p · 2 Mbps</string>
@@ -73,7 +100,6 @@
     <string name="delete">刪除</string>
 
     <string name="perm_needed">需要相機與麥克風權限才能推流</string>
-    <string name="about_title">關於與更新</string>
     <string name="about_version">目前版本 %1$s</string>
     <string name="about_auto_check">開啟 App 時檢查新版</string>
     <string name="about_check_now">立即檢查更新</string>
@@ -142,7 +168,6 @@
     <string name="quality_fallback">這支手機無法用 %1$s，已改用 %2$s</string>
     <string name="tile_label">推流</string>
     <string name="tile_live">推流中</string>
-    <string name="lan_title">ATAK 與區網</string>
     <string name="lan_cot">在附近 ATAK 地圖上顯示我、鏡頭方向與視角（區網 CoT）</string>
     <string name="klv_title">影像內嵌位置與鏡頭方向（KLV／MISB 0601）</string>
     <string name="klv_hint">走 SRT 或區網模式時，每秒在影像裡附上位置、高度、鏡頭方位、俯仰與視角，ATAK 等支援 KLV 的播放器可直接在地圖上標出鏡頭看的方向。RTSP／RTMP 沒有資料軌，不會帶。需要定位權限。</string>
@@ -151,7 +176,7 @@
     <string name="gap_record_started">連線中斷，已自動開始本機錄影</string>
     <string name="gap_record_saved">斷線期間的畫面已存到相簿</string>
     <string name="gap_recording">斷線補錄中</string>
-    <string name="lan_cot_hint">每 5 秒送出位置到同一個 Wi‑Fi 的 ATAK（239.2.3.1:6969）。不加密，只在區網內。呼號用上面「畫面疊字」的呼號。</string>
+    <string name="lan_cot_hint">每 5 秒送出位置到同一個 Wi‑Fi 的 ATAK（239.2.3.1:6969）。不加密，只在區網內。呼號在「畫面疊字」裡設定。</string>
     <string name="lan_video">不經伺服器，直接在區網群播影像（UDP）</string>
     <string name="lan_video_addr">群播位址:埠（預設 239.255.0.10:5600）</string>
     <string name="lan_video_hint">同一個 Wi‑Fi 的 ATAK 或 VLC 開 udp://@位址:埠 就能看。不加密；開啟時不會推到伺服器。</string>
@@ -256,7 +281,7 @@
     <string name="second_pill_retrying">第二伺服器重試中</string>
     <string name="detail_second">第二伺服器：%1$s%2$s</string>
     <string name="second_pill_codec">第二伺服器（SRT）不支援目前的編碼</string>
-    <string name="cert_untrusted">伺服器憑證不受信任：到 設定 → 進階 匯入 CA 憑證</string>
+    <string name="cert_untrusted">伺服器憑證不受信任：到 設定 → 伺服器 匯入 CA 憑證</string>
     <string name="second_pill_auth">第二伺服器拒絕連線</string>
     <string name="trust_title">自簽憑證的伺服器</string>
     <string name="trust_none">使用手機內建的憑證（一般公開網站憑證）。伺服器用自簽憑證時，匯入它的 CA。</string>

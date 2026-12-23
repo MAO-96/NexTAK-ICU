@@ -1,0 +1,46 @@
+package io.github.mao96.pushstreamer
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** The real settings screen: category list and one open category, in Chinese and English (local only). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "zh-rTW-w411dp-h891dp-night-xxhdpi")
+class SettingsSnapshotTest {
+    private val out = File("build/snapshots").apply { mkdirs() }
+
+    private fun shot(name: String, category: Int, heightDp: Int = 891) {
+        val ctl = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        val act = ctl.get()
+        if (category >= 0) {
+            val m = SettingsActivity::class.java.getDeclaredMethod("showCategory", Int::class.javaPrimitiveType).apply { isAccessible = true }
+            m.invoke(act, category)
+        }
+        val root = act.findViewById<View>(android.R.id.content)
+        val d = act.resources.displayMetrics
+        val w = (411 * d.density).toInt(); val h = (heightDp * d.density).toInt()
+        val scroll = (root as android.view.ViewGroup).getChildAt(0)
+        scroll.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        scroll.layout(0, 0, w, h)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(bmp).apply { drawColor(0xFF000000.toInt()) }.also { scroll.draw(it) }
+        File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun home() = shot("settings_home", -1)
+    @Test fun video() = shot("settings_video", 1)
+    @Test fun atak() = shot("settings_atak", 4, heightDp = 1100)
+    @Test fun advanced() = shot("settings_advanced", 6, heightDp = 1500)
+    @Test fun about() = shot("settings_about", 7)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun homeEn() = shot("settings_home_en", -1)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun videoEn() = shot("settings_video_en", 1)
+}

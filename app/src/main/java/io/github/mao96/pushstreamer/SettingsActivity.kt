@@ -12,7 +12,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.os.Bundle
 import android.view.View
-import androidx.core.view.isVisible
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
@@ -41,8 +40,10 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(b.root)
         ContentWidth.limit(b.root)
         prefs = AppPrefs(this)
-        setAdvanced(savedInstanceState?.getBoolean(STATE_ADVANCED) ?: false)
-        b.advancedToggle.setOnClickListener { setAdvanced(!b.advancedBody.isVisible) }
+        onBackPressedDispatcher.addCallback(this, backToList)
+        b.btnBack.setOnClickListener { showCategory(-1) }
+        androidx.core.view.ViewCompat.setAccessibilityHeading(b.pageTitle, true)
+        setupLanguage()
 
         b.qUhd.visibility = if (CodecCaps.supportsUhd() || prefs.quality == QualityPreset.UHD) View.VISIBLE else View.GONE
         b.quality.check(when (prefs.quality) {
@@ -115,10 +116,16 @@ class SettingsActivity : AppCompatActivity() {
         b.srtLatency.doAfterTextChanged { it?.toString()?.toIntOrNull()?.coerceIn(120, 8000)?.let { v -> prefs.srtLatencyMs = v } }
     }
 
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        showCategory(savedInstanceState?.getInt(STATE_CATEGORY, -1) ?: -1)
+    }
+
     override fun onResume() {
         super.onResume()
         buildProtocolOptions()
         showServer()
+        if (openCategory < 0) buildCategoryList()
     }
 
     private fun buildProtocolOptions() {
@@ -372,18 +379,102 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** Advanced options stay folded so the everyday ones fit on a screen or two. */
-    private fun setAdvanced(open: Boolean) {
-        b.advancedBody.visibility = if (open) View.VISIBLE else View.GONE
-        b.advancedHint.visibility = if (open) View.GONE else View.VISIBLE
-        androidx.core.widget.TextViewCompat.setCompoundDrawablesRelativeWithIntrinsicBounds(b.advancedToggle, 0, 0, if (open) R.drawable.ic_chevron_down else R.drawable.ic_chevron, 0)
-        androidx.core.view.ViewCompat.setStateDescription(b.advancedToggle, getString(if (open) R.string.expanded else R.string.collapsed))
+    // ---- categories: a short list first, one group of settings at a time ----
+
+    private class Category(val icon: Int, val title: Int, val section: View, val summary: () -> String)
+
+    private val categories by lazy {
+        listOf(
+            Category(R.drawable.ic_set_server, R.string.settings_server, b.secServer) {
+                val p = ProfileRepository(this).load()
+                val main = when {
+                    p == null -> getString(R.string.status_not_configured)
+                    p.customUrl != null -> SecondaryServer.label(p.customUrl!!)
+                    else -> p.device + (p.hosts.firstOrNull()?.let { " · $it" } ?: "")
+                }
+                main + if (ProfileRepository(this).secondaryUrl != null) " " + getString(R.string.sum_second) else ""
+            },
+            Category(R.drawable.ic_set_video, R.string.cat_video, b.secVideo) {
+                "${prefs.quality.height}p · ${prefs.fps} fps · " + getString(if (prefs.audio) R.string.sum_audio_on else R.string.sum_audio_off)
+            },
+            Category(R.drawable.ic_record, R.string.cat_record, b.secRecord) {
+                getString(R.string.sum_gap, onOff(prefs.gapRecording))
+            },
+            Category(R.drawable.ic_set_overlay, R.string.overlay_title, b.secOverlay) { onOff(prefs.overlay.enabled) },
+            Category(R.drawable.ic_set_map, R.string.cat_atak, b.secAtak) {
+                listOfNotNull(
+                    getString(R.string.sum_cot).takeIf { prefs.cot },
+                    "KLV".takeIf { prefs.klv },
+                    "TAK Server".takeIf { prefs.takCot },
+                ).joinToString("、").ifEmpty { getString(R.string.sum_all_off) }
+            },
+            Category(R.drawable.ic_set_lan, R.string.cat_lan, b.secLan) {
+                if (prefs.localMode) getString(R.string.sum_lan_on, prefs.localAddr) else getString(R.string.sum_off)
+            },
+            Category(R.drawable.ic_tools, R.string.cat_advanced, b.secAdvanced) {
+                listOf(prefs.lockedProtocol?.name ?: getString(R.string.sum_auto), prefs.videoFormat.label, prefs.audioFormat.label).joinToString(" · ")
+            },
+            Category(R.drawable.ic_set_info, R.string.cat_about, b.secAbout) {
+                getString(R.string.sum_version, BuildConfig.VERSION_NAME)
+            },
+        )
+    }
+
+    private var openCategory = -1
+
+    private val backToList = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = showCategory(-1)
+    }
+
+    private fun onOff(v: Boolean) = getString(if (v) R.string.sum_on else R.string.sum_off)
+
+    private fun buildCategoryList() {
+        val list = b.categoryList
+        list.removeAllViews()
+        categories.forEachIndexed { i, c ->
+            val row = io.github.mao96.pushstreamer.databinding.ItemSettingCategoryBinding.inflate(layoutInflater, list, false)
+            row.icon.setImageResource(c.icon)
+            row.title.setText(c.title)
+            row.summary.text = c.summary()
+            row.root.setOnClickListener { showCategory(i) }
+            list.addView(row.root)
+        }
+    }
+
+    /** Shows one category's settings, or the list for -1. */
+    private fun showCategory(index: Int) {
+        openCategory = index
+        categories.forEachIndexed { i, c -> c.section.visibility = if (i == index) View.VISIBLE else View.GONE }
+        b.categoryList.visibility = if (index < 0) View.VISIBLE else View.GONE
+        if (index < 0) buildCategoryList()
+        b.pageTitle.text = if (index < 0) getString(R.string.settings) else getString(categories[index].title)
+        b.btnBack.visibility = if (index < 0) View.GONE else View.VISIBLE
+        backToList.isEnabled = index >= 0
+        b.root.scrollTo(0, 0)
+    }
+
+    // ---- language ----
+
+    private fun setupLanguage() {
+        val current = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        b.language.check(when {
+            current.startsWith("en") -> R.id.langEn
+            current.startsWith("zh") -> R.id.langZh
+            else -> R.id.langSystem
+        })
+        b.language.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            val tags = when (id) { R.id.langEn -> "en"; R.id.langZh -> "zh-TW"; else -> "" }
+            if (tags == androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags()) return@addOnButtonCheckedListener
+            // Recreates the activities in the new language; the open category is restored from the saved state.
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(tags))
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_ADVANCED, b.advancedBody.isVisible)
+        outState.putInt(STATE_CATEGORY, openCategory)
     }
 
-    private companion object { const val STATE_ADVANCED = "advanced_open" }
+    private companion object { const val STATE_CATEGORY = "category" }
 }

@@ -75,13 +75,5 @@ class ScreensSnapshotTest {
         d.setBounds(0, 0, 96, 96); d.setTint(0xFFFFFFFF.toInt()); d.draw(Canvas(bmp))
         File(out, "icon.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    @Test fun settings() = shot(R.layout.activity_settings, "settings", heightDp = 2000) { v ->
-        v.findViewById<TextView>(R.id.serverSummary).text = "MediaMTX · 203.0.113.5\nSRT、RTSPS、RTMPS"
-        v.findViewById<TextView>(R.id.secondSummary).text = "同時推到：RTMP · example.com"
-    }
-    @Test fun settingsAdvanced() = shot(R.layout.activity_settings, "settings_advanced", heightDp = 3000) { v ->
-        v.findViewById<View>(R.id.advancedBody).visibility = View.VISIBLE
-        v.findViewById<View>(R.id.advancedHint).visibility = View.GONE
-    }
     @Test fun import() = shot(R.layout.activity_import, "import")
 }

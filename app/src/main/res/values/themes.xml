@@ -86,15 +86,15 @@
     </style>
 
     <!-- Section header in settings: small, spaced, muted accent -->
-    <style name="SectionHeader">
+    <!-- Small explanation under a setting. -->
+    <style name="SettingHint">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">32dp</item>
-        <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
-        <item name="android:textColor">@color/accent</item>
-        <item name="android:letterSpacing">0.12</item>
-        <item name="android:textAllCaps">true</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodySmall</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
+
 
     <!-- On-video status chips: dark glass, hairline, monospace readout -->
     <style name="Pill" parent="">
