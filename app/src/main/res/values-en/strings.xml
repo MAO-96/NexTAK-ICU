@@ -255,6 +255,7 @@
     <string name="second_pill_retrying">2nd server retrying</string>
     <string name="detail_second">Second server: %1$s%2$s</string>
     <string name="second_pill_codec">2nd server (SRT) cannot take this codec</string>
+    <string name="cert_untrusted">Server certificate not trusted: import its CA in Settings → Advanced</string>
     <string name="second_pill_auth">2nd server refused</string>
     <string name="trust_title">Servers with a self-signed certificate</string>
     <string name="trust_none">Using the phone\'s built-in certificates. If your server uses a self-signed certificate, import its CA.</string>

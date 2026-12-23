@@ -33,6 +33,7 @@ import io.github.mao96.pushstreamer.databinding.ActivityMainBinding
 import io.github.mao96.pushstreamer.update.UpdateFlow
 import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.config.Protocol
+import io.github.mao96.streamcore.select.ConnectionErrors
 import io.github.mao96.streamcore.service.StreamService
 import io.github.mao96.streamcore.service.SecondaryStatus
 import io.github.mao96.streamcore.service.StreamStatus
@@ -358,6 +359,7 @@ class MainActivity : AppCompatActivity() {
             if (live && st.lowBatteryThrottled) add(getString(R.string.low_battery))
             if (live && st.usbFellBack) add(getString(R.string.usb_fell_back))
             if (service?.isGapRecording == true) add(getString(R.string.gap_recording))
+            if (!live && st.state == State.RECONNECTING && ConnectionErrors.untrustedCertificate(st.lastError)) add(getString(R.string.cert_untrusted))
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
         b.warningPill.text = warnings.joinToString(" · ")

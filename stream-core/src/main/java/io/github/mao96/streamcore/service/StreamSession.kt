@@ -106,6 +106,10 @@ class StreamSession(
 
     init {
         prepareEncoders()
+        // Without sound, announce a video-only stream. Otherwise SRT/MPEG-TS declares an AAC track
+        // that never gets data, and MediaMTX waits for it forever: the stream never goes online.
+        stream.main.client.setOnlyVideo(!settings.audioEnabled)
+        mirror?.client?.setOnlyVideo(!settings.audioEnabled)
         if (settings.frontCamera) camera()?.switchCamera()
         if (Build.VERSION.SDK_INT >= 29) appContext.getSystemService(PowerManager::class.java)?.addThermalStatusListener(thermalListener)
         // ACTION_BATTERY_CHANGED is a protected system broadcast; sticky, so the current level arrives at once.
