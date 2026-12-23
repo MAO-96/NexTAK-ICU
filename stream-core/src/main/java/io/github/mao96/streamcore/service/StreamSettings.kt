@@ -18,6 +18,12 @@ data class StreamSettings(
     val cotCallsign: String? = null,
     /** Callsign for CoT reports to the imported TAK Server (optional feature); null turns them off. */
     val takCallsign: String? = null,
+    /**
+     * Attach a viewing address to this phone's CoT so ATAK can open its video from the map.
+     * [atakVideoUrl] when set, else [io.github.mao96.streamcore.config.UrlBuilder.viewer].
+     */
+    val atakVideo: Boolean = false,
+    val atakVideoUrl: String? = null,
     /** Platform name for MISB 0601 KLV in the video (SRT and LAN output); null turns KLV off. */
     val klvCallsign: String? = null,
     /** Record locally while a live stream is cut off, and file it when the link is back. */

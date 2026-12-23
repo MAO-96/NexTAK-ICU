@@ -13,6 +13,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -20,6 +21,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import io.github.mao96.streamcore.R
 import io.github.mao96.streamcore.config.ProfileRepository
+import io.github.mao96.streamcore.config.UrlBuilder
 import io.github.mao96.streamcore.secure.TrustRepository
 import io.github.mao96.streamcore.config.ServerProfile
 import io.github.mao96.streamcore.diag.EventLog
@@ -164,8 +166,19 @@ class StreamService : LifecycleService() {
                 appVersion = version,
             )
         }
-        if (lanCall != null) cot = CotBroadcaster(this, lifecycleScope) { report(lanCall, settings?.localOutput?.url) }.also { it.start() }
-        if (takCall != null) startTak { report(takCall, null) }
+        val viewer = viewerUrl()
+        // In LAN mode the video is the multicast itself; ATAK on the same Wi-Fi plays it directly.
+        if (lanCall != null) cot = CotBroadcaster(this, lifecycleScope) { report(lanCall, settings?.localOutput?.url ?: viewer) }.also { it.start() }
+        if (takCall != null) startTak { report(takCall, viewer) }
+    }
+
+    /** The address ATAK users get to watch this phone, or null when that is off. */
+    private fun viewerUrl(): String? {
+        val st = settings ?: return null
+        if (!st.atakVideo) return null
+        st.atakVideoUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        val profile = ProfileRepository(this).load() ?: return null
+        return UrlBuilder.viewer(profile, st.streamName)
     }
 
     // ---- CoT to a TAK Server (optional; needs an imported client certificate) ----
@@ -186,7 +199,7 @@ class StreamService : LifecycleService() {
             val pos = r.position ?: return@TakServerSender null
             CotEvent.sa(
                 uid = r.uid, callsign = r.callsign, position = pos, nowMs = System.currentTimeMillis(),
-                staleSeconds = 30, batteryPercent = batteryPercent(), sensor = r.sensor, videoUrl = null, appVersion = r.appVersion,
+                staleSeconds = 30, batteryPercent = batteryPercent(), sensor = r.sensor, videoUrl = r.videoUrl, appVersion = r.appVersion,
             )
         }.also { t -> t.start(); takStateJob = lifecycleScope.launch { t.state.collect { _takState.value = it } } }
     }
@@ -415,6 +428,7 @@ class StreamService : LifecycleService() {
         isAnyLive = false; liveListener?.invoke(applicationContext, false)
         keepAwake.set(false)
         foregroundTypes = 0
+        notifThrottle.reset()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -465,14 +479,23 @@ class StreamService : LifecycleService() {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), types)
         } else ok.getOrThrow()
         foregroundTypes = types
+        notifThrottle.reset() // the content may differ from what was last posted
     }
 
     private fun hasLocationPermission() =
         ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    private val notifThrottle = NotificationThrottle()
+
     private fun refreshNotification() {
         if (foregroundTypes == 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
+        val st = _status.value
+        val s = session
+        // Everything the notification shows except the bitrate figure.
+        val key = listOf(st.state, st.candidate?.protocol, st.muted, s?.input, s?.hasAudio, relays.size,
+            _relayStatus.value.count { it.value.state == StreamStatus.State.STREAMING }, _recording.value).joinToString()
+        if (!notifThrottle.shouldPost(key, "$key ${st.bitrateBps / 1000}", SystemClock.elapsedRealtime())) return
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
     }
 

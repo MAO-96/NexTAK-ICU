@@ -31,4 +31,13 @@ class UrlBuilderTest {
             assertFalse("$proto leaked: $r", r.contains("k3y") || r.contains("pp-secret"))
         }
     }
+
+    @Test fun viewerPrefersTlsHostAndHasNoCredentials() {
+        val p = ServerProfile(device = "phone1", key = "k3y", hosts = listOf("203.0.113.5"), tlsHost = "stream.example.com")
+        assertEquals("rtsps://stream.example.com:8322/dev/phone1/cam", UrlBuilder.viewer(p, "cam"))
+        assertEquals("rtsp://203.0.113.5:8554/dev/phone1/cam", UrlBuilder.viewer(p.copy(tlsHost = null), "cam"))
+        assertEquals("rtsp://[2001:db8::1]:8554/dev/phone1/cam", UrlBuilder.viewer(p.copy(tlsHost = null, hosts = listOf("2001:db8::1")), "cam"))
+        assertEquals(null, UrlBuilder.viewer(ServerProfile.custom("rtsp://203.0.113.5/x"), "cam"))
+        assertEquals(null, UrlBuilder.viewer(p.copy(tlsHost = null, hosts = emptyList()), "cam"))
+    }
 }

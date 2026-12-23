@@ -85,7 +85,9 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
                 }
             }
         }
-        sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        // 5 readings a second is plenty: the overlay, CoT and KLV read the bearing at most once a
+        // second. The UI rate (~16/s) kept the CPU busy for hours of streaming for nothing.
+        sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
     }
 
     private fun end() {
@@ -112,9 +114,17 @@ class PositionTracker(context: Context) : LocationListener, SensorEventListener 
         cameraElevationDeg = Math.toDegrees(asin((-rot[8].toDouble()).coerceIn(-1.0, 1.0))).toFloat()
     }
 
+    private var declFor: Location? = null
+    private var decl = 0f
+
+    /** Magnetic declination at the last fix: computed once per fix, not on every sensor reading. */
     private fun declination(): Float {
         val l = location ?: return 0f
-        return GeomagneticField(l.latitude.toFloat(), l.longitude.toFloat(), l.altitude.toFloat(), System.currentTimeMillis()).declination
+        if (l !== declFor) {
+            declFor = l
+            decl = GeomagneticField(l.latitude.toFloat(), l.longitude.toFloat(), l.altitude.toFloat(), System.currentTimeMillis()).declination
+        }
+        return decl
     }
 
     private fun norm(d: Double) = (((d % 360) + 360) % 360).toFloat()

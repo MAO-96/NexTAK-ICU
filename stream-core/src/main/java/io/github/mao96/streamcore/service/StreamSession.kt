@@ -409,12 +409,18 @@ class StreamSession(
         position.start(HOLDER_OVERLAY)
         val f = overlayFilter ?: TextObjectFilterRender().also { overlayFilter = it; gl.addFilter(it) }
         overlayJob = scope.launch {
+            var shown: String? = null
             while (isActive) {
                 val loc = position.freshLocation()
                 val text = OverlayText.build(overlay, System.currentTimeMillis(), loc?.latitude, loc?.longitude, position.cameraBearingDeg ?: position.headingDeg)
-                f.setText(text, 22f, Color.WHITE, Color.argb(140, 0, 0, 0), Typeface.MONOSPACE)
-                f.setScale(text.length * 1.6f, 4.5f)
-                f.setPosition(TranslateTo.BOTTOM_LEFT)
+                // Each new text is a new bitmap and GPU texture: skip it when nothing changed
+                // (an overlay without the clock is mostly the same from one second to the next).
+                if (text != shown) {
+                    shown = text
+                    f.setText(text, 22f, Color.WHITE, Color.argb(140, 0, 0, 0), Typeface.MONOSPACE)
+                    f.setScale(text.length * 1.6f, 4.5f)
+                    f.setPosition(TranslateTo.BOTTOM_LEFT)
+                }
                 delay(1000)
             }
         }

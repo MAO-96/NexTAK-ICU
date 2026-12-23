@@ -169,6 +169,11 @@
     <string name="tile_live">推流中</string>
     <string name="lan_cot">在附近 ATAK 地圖上顯示我、鏡頭方向與視角（區網 CoT）</string>
     <string name="klv_title">影像內嵌位置與鏡頭方向（KLV／MISB 0601）</string>
+    <string name="atak_video">在 ATAK 標記附上觀看位址</string>
+    <string name="atak_video_hint">區網 CoT 和 TAK Server 送出的位置會附上影像位址，ATAK 的人點這支手機的圖示就能直接看畫面。位址會給所有收到位置的人看到，伺服器要設好觀看權限。</string>
+    <string name="atak_video_url">觀看位址（留空自動）</string>
+    <string name="atak_video_auto">留空時使用：%1$s</string>
+    <string name="atak_video_none">這個伺服器無法自動產生位址，請自己填（例如 rtsp://主機:8554/路徑）。區網模式直接用多播位址。</string>
     <string name="klv_hint">走 SRT 或區網模式時，每秒在影像裡附上位置、高度、鏡頭方位、俯仰與視角，ATAK 等支援 KLV 的播放器可直接在地圖上標出鏡頭看的方向。RTSP／RTMP 沒有資料軌，不會帶。需要定位權限。</string>
     <string name="settings_gap_recording">斷線時自動本機錄影</string>
     <string name="settings_gap_recording_hint">直播中斷線時，手機自動開始錄影，連線恢復 5 秒後停止並存到相簿，斷線那段畫面不會遺失。手機空間不足時不會錄。</string>
