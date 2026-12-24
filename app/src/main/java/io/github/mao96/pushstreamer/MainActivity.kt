@@ -388,6 +388,7 @@ class MainActivity : AppCompatActivity() {
             if (st.thermalThrottled) add(getString(R.string.hot))
             if (live && st.lowBatteryThrottled) add(getString(R.string.low_battery))
             if (live && st.usbFellBack) add(getString(R.string.usb_fell_back))
+            if (st.cameraBusy) add(getString(R.string.camera_busy))
             if (service?.isGapRecording == true) add(getString(R.string.gap_recording))
             if (!live && st.state == State.RECONNECTING) plainError(this@MainActivity, st.lastError)?.let { add(it) }
         }

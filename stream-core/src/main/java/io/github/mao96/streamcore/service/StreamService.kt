@@ -102,6 +102,19 @@ class StreamService : LifecycleService() {
             ACTION_STOP -> stopAll()
             ACTION_SWITCH_CAMERA -> session?.switchCamera()
             ACTION_TOGGLE_MUTE -> toggleMute()
+            null -> {
+                // Started with startForegroundService: Android kills the app unless startForeground
+                // follows within seconds, even when what was asked for then fails (relay limit
+                // reached, screen sharing cancelled). Go foreground now; drop it again if nothing
+                // ended up running.
+                if (foregroundTypes == 0) {
+                    runCatching { ensureForeground() }.onFailure { EventLog.log("foreground start failed: ${it.javaClass.simpleName}") }
+                    lifecycleScope.launch {
+                        delay(IDLE_FOREGROUND_MS)
+                        if (relays.isEmpty() && !isLive(_status.value) && !_recording.value) shutdown()
+                    }
+                }
+            }
         }
         return START_NOT_STICKY
     }
@@ -551,6 +564,8 @@ class StreamService : LifecycleService() {
 
     companion object {
         const val ACTION_STOP = "io.github.mao96.streamcore.STOP"
+        /** How long a foreground start may wait for streaming, a relay or a recording to begin. */
+        const val IDLE_FOREGROUND_MS = 5_000L
         const val ACTION_SWITCH_CAMERA = "io.github.mao96.streamcore.SWITCH_CAMERA"
         const val ACTION_TOGGLE_MUTE = "io.github.mao96.streamcore.TOGGLE_MUTE"
 

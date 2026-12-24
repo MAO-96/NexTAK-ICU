@@ -98,6 +98,7 @@
     <string name="cancel">取消</string>
     <string name="delete">刪除</string>
 
+    <string name="camera_busy">相機被其他 App 佔用，空出來後自動接回</string>
     <string name="perm_mic_denied">沒有麥克風權限，無法推送聲音</string>
     <string name="perm_video_only">只推影像</string>
     <string name="perm_camera_blocked">相機權限已被拒絕，要到系統設定裡打開</string>

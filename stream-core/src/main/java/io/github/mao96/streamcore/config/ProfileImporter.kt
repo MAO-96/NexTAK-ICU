@@ -67,23 +67,28 @@ object ProfileImporter {
     }
 
     private fun fromJson(t: String): Result {
-        val o = JSONObject(t)
+        // A damaged or cut-off QR code is "not recognised", never a crash or a half-read profile.
+        val o = runCatching { JSONObject(t) }.getOrElse { throw Error.Unrecognized() }
         val hostsJson = o.optJSONArray("hosts")
-        val hosts = (0 until (hostsJson?.length() ?: 0)).map { hostsJson!!.getString(it) }
-        val dev = o.getString("dev")
-        val key = o.getString("key")
+        val hosts = (0 until (hostsJson?.length() ?: 0)).mapNotNull { hostsJson!!.opt(it) as? String }
+            .map { it.trim() }.filter { isHost(it) }
+        val dev = o.optString("dev").trim()
+        val key = o.optString("key").trim()
         if (dev.isBlank() || key.isBlank()) throw Error.MissingCredentials()
         return Result(
             ServerProfile(
                 device = dev,
                 key = key,
                 hosts = hosts.take(3),
-                tlsHost = o.optString("tls_host").ifBlank { null },
+                tlsHost = o.optString("tls_host").trim().takeIf { isHost(it) },
                 srtEnabled = o.optBoolean("srt", false),
             ),
-            o.optString("name").ifBlank { null },
+            o.optString("name").trim().takeIf { StreamName.isValid(it) },
         )
     }
+
+    /** A host name or IP address, nothing that would break a URL. */
+    private fun isHost(h: String) = h.isNotEmpty() && h.length <= 253 && h.all { it.isLetterOrDigit() && it.code < 128 || it in ".-:" }
 
     private data class Parsed(val protocol: Protocol, val host: String, val device: String, val key: String, val name: String?)
 
