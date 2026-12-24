@@ -460,7 +460,12 @@ class StreamService : LifecycleService() {
     private fun ensureForeground(withProjection: Boolean = false) {
         var types = 0
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            // Android 14 refuses (crashes on) a camera or microphone type without that permission:
+            // claim only what is granted, so a video-only stream or relays alone still start.
+            if (granted(android.Manifest.permission.CAMERA)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+            if (granted(android.Manifest.permission.RECORD_AUDIO)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            // Relays and LAN-only use still need some type; connectedDevice covers them.
+            if (types == 0) types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             if (relays.isNotEmpty() || foregroundTypes and ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE != 0) {
                 types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             }
@@ -481,6 +486,8 @@ class StreamService : LifecycleService() {
         foregroundTypes = types
         notifThrottle.reset() // the content may differ from what was last posted
     }
+
+    private fun granted(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
 
     private fun hasLocationPermission() =
         ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||

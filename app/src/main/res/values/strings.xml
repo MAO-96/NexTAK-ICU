@@ -98,6 +98,10 @@
     <string name="cancel">取消</string>
     <string name="delete">刪除</string>
 
+    <string name="perm_mic_denied">沒有麥克風權限，無法推送聲音</string>
+    <string name="perm_video_only">只推影像</string>
+    <string name="perm_camera_blocked">相機權限已被拒絕，要到系統設定裡打開</string>
+    <string name="perm_open_settings">開啟設定</string>
     <string name="perm_needed">需要相機與麥克風權限才能推流</string>
     <string name="about_version">目前版本 %1$s</string>
     <string name="about_auto_check">開啟 App 時檢查新版</string>

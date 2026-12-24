@@ -97,6 +97,10 @@
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
 
+    <string name="perm_mic_denied">No microphone access, so no sound can be sent</string>
+    <string name="perm_video_only">Video only</string>
+    <string name="perm_camera_blocked">Camera access was refused. Turn it on in system settings</string>
+    <string name="perm_open_settings">Open settings</string>
     <string name="perm_needed">Camera and microphone access are needed to stream</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_auto_check">Check for updates when the app opens</string>

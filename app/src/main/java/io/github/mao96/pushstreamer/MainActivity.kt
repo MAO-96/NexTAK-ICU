@@ -21,6 +21,7 @@ import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity() {
     private var torchOn = false
     private var zoom = 1f
     private var autoStartPending = false
+    private var askedPermissions = false
     private var fallbackShownFor: String? = null
 
     private val permissions = buildList {
@@ -74,7 +76,7 @@ class MainActivity : AppCompatActivity() {
     }.toTypedArray()
 
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (hasCorePermissions()) prepareIfIdle() else Snackbar.make(b.root, R.string.perm_needed, Snackbar.LENGTH_LONG).show()
+        onPermissionResult()
     }
 
     private val screenLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -253,7 +255,9 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         bindService(Intent(this, StreamService::class.java), conn, BIND_AUTO_CREATE)
-        if (!hasCorePermissions()) permLauncher.launch(permissions)
+        // Ask by itself once per screen; after that only when the user taps Go live, so a refusal
+        // does not bring the dialog back every time the app comes to the front.
+        if (!hasCorePermissions() && !askedPermissions) { askedPermissions = true; permLauncher.launch(permissions) }
         tickJob = lifecycleScope.launch { while (true) { delay(1000); service?.status?.value?.let { render(it) } } }
     }
 
@@ -272,8 +276,31 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
-    private fun hasCorePermissions() = listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-        .all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+    private fun granted(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
+
+    /** Camera always; the microphone only while sound is on (video-only streams need no mic). */
+    private fun hasCorePermissions() = granted(Manifest.permission.CAMERA) && (!prefs.audio || granted(Manifest.permission.RECORD_AUDIO))
+
+    /**
+     * After the permission dialog: say what is missing and offer the way out. A refused microphone
+     * can be skipped by streaming without sound; a permission refused for good ("don't ask again")
+     * can only be turned on in the system's app settings, where the dialog no longer appears.
+     */
+    private fun onPermissionResult() {
+        if (hasCorePermissions()) { prepareIfIdle(); return }
+        val cam = Manifest.permission.CAMERA
+        if (granted(cam)) {
+            Snackbar.make(b.root, R.string.perm_mic_denied, Snackbar.LENGTH_INDEFINITE)
+                .setAction(R.string.perm_video_only) { prefs.audio = false; prepareIfIdle(force = true) }.show()
+        } else if (!ActivityCompat.shouldShowRequestPermissionRationale(this, cam)) {
+            Snackbar.make(b.root, R.string.perm_camera_blocked, Snackbar.LENGTH_INDEFINITE)
+                .setAction(R.string.perm_open_settings) {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null)))
+                }.show()
+        } else {
+            Snackbar.make(b.root, R.string.perm_needed, Snackbar.LENGTH_LONG).show()
+        }
+    }
 
     private fun isLive(st: StreamStatus?) = st != null && st.state !in setOf(State.IDLE, State.NOT_CONFIGURED, State.AUTH_FAILED)
 
