@@ -98,6 +98,10 @@
     <string name="cancel">取消</string>
     <string name="delete">刪除</string>
 
+    <string name="perm_mic_denied">沒有麥克風權限，無法推送聲音</string>
+    <string name="perm_video_only">只推影像</string>
+    <string name="perm_camera_blocked">相機權限已被拒絕，要到系統設定裡打開</string>
+    <string name="perm_open_settings">開啟設定</string>
     <string name="perm_needed">需要相機與麥克風權限才能推流</string>
     <string name="about_version">目前版本 %1$s</string>
     <string name="about_auto_check">開啟 App 時檢查新版</string>
@@ -243,9 +247,9 @@
     <string name="night_hint">畫面變暗紅色，夜間不刺眼、不暴露位置</string>
     <string name="dim_tool_hint">螢幕全黑省電，推流繼續；點兩下恢復</string>
     <string name="dest_server">伺服器（%1$s）</string>
-    <string name="dest_auto">自動選最佳方式</string>
+    <string name="dest_auto">自動</string>
     <string name="dest_lan">區網群播 %1$s</string>
-    <string name="dest_line">按下開始會推到：%1$s · %2$s · 畫面名稱 %3$s</string>
+    <string name="dest_line">按開始推到：%1$s · %2$s · %3$s</string>
     <string name="help_title">怎麼用</string>
     <string name="help_ok">知道了</string>
     <string name="help_source">來源：選要推哪個畫面（手機相機、USB 攝影機／擷取卡、手機螢幕、網路攝影機）。推流中也能換。</string>
