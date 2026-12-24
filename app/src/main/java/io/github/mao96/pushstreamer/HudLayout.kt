@@ -1,6 +1,7 @@
 package io.github.mao96.pushstreamer
 
 import android.view.Gravity
+import androidx.core.view.isVisible
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -25,6 +26,21 @@ internal object HudLayout {
      * Returns true when captions are hidden (compact rail); the buttons keep their content
      * descriptions, so screen readers still name them.
      */
+    /** Pads the reticle so its frame sits between the first status row and the controls. */
+    fun fitReticle(b: ActivityMainBinding) {
+        val root = b.root
+        val bar = b.bottomBar
+        val first = b.topBar.getChildAt(0) ?: return
+        val top = b.topBar.top + first.bottom
+        val rail = bar.width < root.width // landscape: the controls are a column at the end
+        val bottom = if (!rail && bar.isVisible) root.height - bar.top else 0
+        val end = if (rail) root.width - bar.left else 0
+        val start = if (rail) b.sideBar.right else 0
+        if (b.reticle.paddingTop != top || b.reticle.paddingBottom != bottom || b.reticle.paddingRight != end || b.reticle.paddingLeft != start) {
+            b.reticle.setPadding(start, top, end, bottom)
+        }
+    }
+
     fun apply(b: ActivityMainBinding, landscape: Boolean, screenWidthDp: Int, screenHeightDp: Int, bars: Insets): Boolean {
         val d = b.root.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()

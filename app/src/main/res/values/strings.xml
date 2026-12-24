@@ -243,9 +243,9 @@
     <string name="night_hint">畫面變暗紅色，夜間不刺眼、不暴露位置</string>
     <string name="dim_tool_hint">螢幕全黑省電，推流繼續；點兩下恢復</string>
     <string name="dest_server">伺服器（%1$s）</string>
-    <string name="dest_auto">自動選最佳方式</string>
+    <string name="dest_auto">自動</string>
     <string name="dest_lan">區網群播 %1$s</string>
-    <string name="dest_line">按下開始會推到：%1$s · %2$s · 畫面名稱 %3$s</string>
+    <string name="dest_line">按開始推到：%1$s · %2$s · %3$s</string>
     <string name="help_title">怎麼用</string>
     <string name="help_ok">知道了</string>
     <string name="help_source">來源：選要推哪個畫面（手機相機、USB 攝影機／擷取卡、手機螢幕、網路攝影機）。推流中也能換。</string>

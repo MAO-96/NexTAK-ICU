@@ -26,7 +26,7 @@ import java.io.File
 class ScreensSnapshotTest {
     private val out = File("build/snapshots").apply { mkdirs() }
 
-    private fun shot(layout: Int, name: String, heightDp: Int = 891, setup: (View) -> Unit = {}) {
+    private fun shot(layout: Int, name: String, heightDp: Int = 891, widthDp: Int = 411, setup: (View) -> Unit = {}) {
         // Attach to a real window so relative compound drawables (button icons) resolve.
         val act = Robolectric.buildActivity(Activity::class.java).setup().get()
         act.setTheme(R.style.Theme_App)
@@ -35,9 +35,14 @@ class ScreensSnapshotTest {
         act.setContentView(v)
         setup(v)
         val d = ctx.resources.displayMetrics
-        val w = (411 * d.density).toInt(); val h = (heightDp * d.density).toInt()
+        val w = (widthDp * d.density).toInt(); val h = (heightDp * d.density).toInt()
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         v.layout(0, 0, w, h)
+        if (layout == R.layout.activity_main) {
+            HudLayout.fitReticle(io.github.mao96.pushstreamer.databinding.ActivityMainBinding.bind(v))
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, w, h)
+        }
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(bmp).apply { drawColor(0xFF000000.toInt()) }.also { v.draw(it) }
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -50,7 +55,7 @@ class ScreensSnapshotTest {
     }
 
     @Test fun main() = shot(R.layout.activity_main, "main") { v ->
-        pill(v, R.id.statusPill, "直播中 · SRT · 4.2 Mbps · 03:12 · KLV", R.color.health_good)
+        pill(v, R.id.statusPill, "推流中 · 03:12 · SRT · 4.2 Mbps · KLV", R.color.health_good)
         pill(v, R.id.warningPill, "未加密 · 電量低", R.color.health_degraded)
         pill(v, R.id.secondPill, "第二伺服器 RTMP", R.color.health_good)
         pill(v, R.id.relayPill, "轉發 1/2", R.color.health_degraded)
@@ -59,7 +64,7 @@ class ScreensSnapshotTest {
     }
     @Test fun idle() = shot(R.layout.activity_main, "idle") { v ->
         pill(v, R.id.statusPill, "就緒", R.color.health_idle)
-        v.findViewById<TextView>(R.id.destPill).text = "按開始送到：伺服器（自動）· 720p30 · stream cam"
+        v.findViewById<TextView>(R.id.destPill).text = "按開始推到：伺服器（自動） · 720p30 · cam"
     }
     @Test fun onboard() = shot(R.layout.activity_main, "onboard") { v ->
         pill(v, R.id.statusPill, "尚未設定伺服器", R.color.health_idle)
@@ -76,4 +81,41 @@ class ScreensSnapshotTest {
         File(out, "icon.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     @Test fun import() = shot(R.layout.activity_import, "import")
+
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun mainEn() = shot(R.layout.activity_main, "main_en") { v ->
+        pill(v, R.id.statusPill, "Live · 03:12 · SRT · 4.2 Mbps · KLV", R.color.health_good)
+        pill(v, R.id.warningPill, "Unencrypted · Low battery", R.color.health_degraded)
+        pill(v, R.id.secondPill, "2nd server RTMP", R.color.health_good)
+        pill(v, R.id.relayPill, "Relays 1/2", R.color.health_degraded)
+        v.findViewById<TextView>(R.id.destPill).visibility = View.GONE
+        v.findViewById<View>(R.id.btnLive).isActivated = true
+    }
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun idleEn() = shot(R.layout.activity_main, "idle_en") { v ->
+        pill(v, R.id.statusPill, "Ready", R.color.health_idle)
+        v.findViewById<TextView>(R.id.destPill).text = "Sends to server (auto) · 720p30 · cam"
+    }
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun onboardEn() = shot(R.layout.activity_main, "onboard_en") { v ->
+        pill(v, R.id.statusPill, "No server set up", R.color.health_idle)
+        v.findViewById<View>(R.id.onboardCard).visibility = View.VISIBLE
+        v.findViewById<View>(R.id.reticle).visibility = View.GONE
+        v.findViewById<View>(R.id.sideBar).visibility = View.GONE
+        v.findViewById<View>(R.id.destPill).visibility = View.GONE
+    }
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun importEn() = shot(R.layout.activity_import, "import_en")
+    /** A small phone (360 dp wide), where long labels run out of room first. */
+    @Test @Config(qualifiers = "en-w360dp-h740dp-night-xxhdpi") fun mainSmallEn() = shot(R.layout.activity_main, "main_small_en", heightDp = 740, widthDp = 360) { v ->
+        pill(v, R.id.statusPill, "Live · 03:12 · SRT · 4.2 Mbps · KLV", R.color.health_good)
+        pill(v, R.id.warningPill, "Unencrypted · Low battery", R.color.health_degraded)
+        pill(v, R.id.secondPill, "2nd server RTMP", R.color.health_good)
+        pill(v, R.id.relayPill, "Relays 1/2", R.color.health_degraded)
+        v.findViewById<TextView>(R.id.destPill).visibility = View.GONE
+        v.findViewById<View>(R.id.btnLive).isActivated = true
+    }
+    @Test @Config(qualifiers = "zh-rTW-w360dp-h740dp-night-xxhdpi") fun onboardSmall() = shot(R.layout.activity_main, "onboard_small", heightDp = 740, widthDp = 360) { v ->
+        pill(v, R.id.statusPill, "尚未設定伺服器", R.color.health_idle)
+        v.findViewById<View>(R.id.onboardCard).visibility = View.VISIBLE
+        v.findViewById<View>(R.id.reticle).visibility = View.GONE
+        v.findViewById<View>(R.id.sideBar).visibility = View.GONE
+        v.findViewById<View>(R.id.destPill).visibility = View.GONE
+    }
 }

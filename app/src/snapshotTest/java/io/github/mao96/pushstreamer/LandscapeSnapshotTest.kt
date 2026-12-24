@@ -31,7 +31,7 @@ class LandscapeSnapshotTest {
         if (layout == null) {
             val b = ActivityMainBinding.inflate(LayoutInflater.from(ctx))
             act.setContentView(b.root)
-            b.statusPill.text = "直播中 · SRT · 4.2 Mbps · 03:12"
+            b.statusPill.text = "推流中 · 03:12 · SRT · 4.2 Mbps"
             setup(b)
             b.destPill.visibility = View.GONE
             HudLayout.apply(b, landscape = true, screenWidthDp = c.screenWidthDp, screenHeightDp = c.screenHeightDp, bars = Insets.of(0, 24.dp(ctx), 0, 0))
@@ -45,6 +45,11 @@ class LandscapeSnapshotTest {
         val w = (c.screenWidthDp * d.density).toInt(); val h = (c.screenHeightDp * d.density).toInt()
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         v.layout(0, 0, w, h)
+        if (layout == null) {
+            HudLayout.fitReticle(ActivityMainBinding.bind(v))
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, w, h)
+        }
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(bmp).apply { drawColor(0xFF1A1F1C.toInt()) }.also { v.draw(it) }
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }

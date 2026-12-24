@@ -242,9 +242,9 @@
     <string name="night_hint">Dim red screen: easy on night vision, less visible</string>
     <string name="dim_tool_hint">Black screen to save power; streaming continues. Double tap to wake</string>
     <string name="dest_server">server (%1$s)</string>
-    <string name="dest_auto">best route automatically</string>
+    <string name="dest_auto">auto</string>
     <string name="dest_lan">LAN multicast %1$s</string>
-    <string name="dest_line">Start sends to: %1$s · %2$s · stream %3$s</string>
+    <string name="dest_line">Sends to %1$s · %2$s · %3$s</string>
     <string name="help_title">How to use</string>
     <string name="help_ok">Got it</string>
     <string name="help_source">Source: what to stream (phone camera, USB camera / capture card, phone screen, network camera). Can change while live.</string>

@@ -141,6 +141,8 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         relayout()
+        // Keep the viewfinder frame clear of the status chips and the control bar or rail.
+        b.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> HudLayout.fitReticle(b) }
 
         b.preview.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) {}
@@ -337,7 +339,8 @@ class MainActivity : AppCompatActivity() {
             State.IDLE -> getString(R.string.status_ready)
             State.NOT_CONFIGURED -> getString(R.string.status_not_configured)
             State.CONNECTING -> getString(R.string.status_connecting, route)
-            State.STREAMING -> getString(R.string.status_streaming, route, mbps(st.bitrateBps)) + uptime(st) +
+            // Time on air right after "Live": when the chip runs out of room it cuts the end, not the clock.
+            State.STREAMING -> getString(R.string.status_streaming, route, mbps(st.bitrateBps)).let { it.substringBefore(" · ") + uptime(st) + " · " + it.substringAfter(" · ") } +
                 (if (prefs.klv && (proto == Protocol.SRT || st.localUrl != null)) " · KLV" else "") +
                 if (st.muted) " · " + getString(R.string.muted) else ""
             State.RECONNECTING -> getString(R.string.status_reconnecting, ((st.retryInMs ?: 0) / 1000).toInt())
