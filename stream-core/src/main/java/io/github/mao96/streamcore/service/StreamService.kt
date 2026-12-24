@@ -459,6 +459,9 @@ class StreamService : LifecycleService() {
         if (netJob?.isActive == true) return
         netJob = lifecycleScope.launch {
             monitor.changes().collectLatest { n ->
+                // The TAK link rode the old network; start it over at once instead of waiting
+                // for the dead-link check to notice.
+                if (n.connected && network != null && network?.defaultNetworkId != n.defaultNetworkId) tak?.restart()
                 network = n
                 session?.onNetworkChanged(n)
                 relays.values.forEach { it.onNetworkChanged(n) }
