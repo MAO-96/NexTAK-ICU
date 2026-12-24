@@ -1,26 +1,7 @@
-<!-- A folded "N" whose short right stem and live dot also read as the "i" of ICU. -->
+<!-- A folded "N" whose short right stem and red live dot also read as the "i" of ICU. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M43,34H44.5L65,61.8V74H63.5L43,46.2Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="40" android:startY="36" android:endX="68" android:endY="72">
-                <item android:offset="0" android:color="#FF6F8559" />
-                <item android:offset="0.45" android:color="#FFA9BD90" />
-                <item android:offset="1" android:color="#FFDCE8C9" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:pathData="M36,34H43.5V72a2,2 0 0 1 -2,2H36a2,2 0 0 1 -2,-2V36a2,2 0 0 1 2,-2ZM66.5,49H72a2,2 0 0 1 2,2V72a2,2 0 0 1 -2,2H64.5V51a2,2 0 0 1 2,-2Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="38" android:startY="34" android:endX="38" android:endY="74"
-                android:startColor="#FFEDF3E2" android:endColor="#FFA3B98A" />
-        </aapt:attr>
-    </path>
-    <path android:pathData="M64.05,38.5a5.2,5.2 0 1 1 10.4,0a5.2,5.2 0 1 1 -10.4,0Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="69" android:centerY="36" android:gradientRadius="9"
-                android:startColor="#FFDE6257" android:endColor="#FFB83D35" />
-        </aapt:attr>
-    </path>
+    <path android:fillColor="#FF94A382" android:pathData="M43,34H44.5L65,61.8V74H63.5L43,46.2Z"/>
+    <path android:fillColor="#FFD5E5BF" android:pathData="M36,34H43.5V72a2,2 0 0 1 -2,2H36a2,2 0 0 1 -2,-2V36a2,2 0 0 1 2,-2ZM66.5,49H72a2,2 0 0 1 2,2V72a2,2 0 0 1 -2,2H64.5V51a2,2 0 0 1 2,-2Z"/>
+    <path android:fillColor="#FFDB5549" android:pathData="M64.05,38.5a5.2,5.2 0 1 1 10.4,0a5.2,5.2 0 1 1 -10.4,0Z"/>
 </vector>
