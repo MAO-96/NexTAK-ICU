@@ -20,6 +20,8 @@ data class StreamStatus(
     val charging: Boolean = false,
     /** The USB camera was unplugged while in use and the phone camera took over. */
     val usbFellBack: Boolean = false,
+    /** The phone camera was taken by another app or a call; it is reopened when it is free again. */
+    val cameraBusy: Boolean = false,
     /** Battery temperature in °C (best proxy for how hot the phone is), or null. */
     val batteryTempC: Float? = null,
     /** Microphone muted (audio track keeps running with silence). */

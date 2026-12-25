@@ -97,6 +97,7 @@
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
 
+    <string name="camera_busy">Camera in use by another app. Reconnects when it is free</string>
     <string name="perm_mic_denied">No microphone access, so no sound can be sent</string>
     <string name="perm_video_only">Video only</string>
     <string name="perm_camera_blocked">Camera access was refused. Turn it on in system settings</string>

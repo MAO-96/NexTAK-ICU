@@ -29,6 +29,14 @@ object CotEvent {
 
     const val UNKNOWN = 9_999_999.0
 
+    /** TAK's keep-alive: servers answer it with a "t-x-c-t-r" pong. */
+    fun ping(nowMs: Long): String {
+        val t = iso(nowMs)
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+            "<event version=\"2.0\" uid=\"takPing\" type=\"t-x-c-t\" how=\"h-g-i-g-o\" time=\"$t\" start=\"$t\" stale=\"${iso(nowMs + 20_000)}\">" +
+            "<point lat=\"0\" lon=\"0\" hae=\"0\" ce=\"9999999\" le=\"9999999\"/><detail/></event>"
+    }
+
     fun sa(
         uid: String,
         callsign: String,

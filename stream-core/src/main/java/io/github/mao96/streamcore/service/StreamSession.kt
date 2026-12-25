@@ -28,6 +28,10 @@ import com.pedro.common.AudioCodec
 import com.pedro.common.VideoCodec
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.video.Camera2Source
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.pedro.encoder.input.video.CameraHelper
+import com.pedro.encoder.input.video.CameraCallbacks
 import android.util.Size
 import android.view.MotionEvent
 import android.view.View
@@ -104,7 +108,40 @@ class StreamSession(
         }
     }
 
+    /**
+     * Another app or a video call can take the camera at any time. RootEncoder then just stops
+     * getting frames: the stream stays up with a frozen picture and never recovers. Watch for it,
+     * say so, and keep trying to reopen the camera until it is free again.
+     */
+    private val cameraCallbacks = object : CameraCallbacks {
+        override fun onCameraChanged(facing: CameraHelper.Facing) {}
+        override fun onCameraOpened() { scope.launch { cameraRetryJob?.cancel(); cameraRetryJob = null; _status.update { it.copy(cameraBusy = false) } } }
+        override fun onCameraDisconnected() = cameraLost("taken by another app")
+        override fun onCameraError(error: String) = cameraLost(error)
+    }
+    private var cameraRetryJob: Job? = null
+
+    private fun cameraLost(why: String) {
+        scope.launch {
+            if (input != VideoInput.CAMERA) return@launch
+            if (!_status.value.cameraBusy) {
+                EventLog.log("camera lost: $why")
+                _status.update { it.copy(cameraBusy = true, log = (it.log + "camera: $why").takeLast(50)) }
+            }
+            if (cameraRetryJob?.isActive == true) return@launch
+            cameraRetryJob = scope.launch {
+                while (isActive && _status.value.cameraBusy && input == VideoInput.CAMERA) {
+                    delay(CAMERA_RETRY_MS)
+                    val cam = camera() ?: break
+                    // Opening blocks until the camera answers: keep it off the main thread.
+                    withContext(Dispatchers.IO) { runCatching { cam.openCameraId(cam.getCurrentCameraId()) } }
+                }
+            }
+        }
+    }
+
     init {
+        camera()?.setCameraCallback(cameraCallbacks)
         prepareEncoders()
         // Without sound, announce a video-only stream. Otherwise SRT/MPEG-TS declares an AAC track
         // that never gets data, and MediaMTX waits for it forever: the stream never goes online.
@@ -301,7 +338,7 @@ class StreamSession(
     /** Phone camera. */
     fun useCamera() {
         if (input == VideoInput.CAMERA) return
-        stream.changeVideoSource(Camera2Source(appContext))
+        stream.changeVideoSource(Camera2Source(appContext).also { it.setCameraCallback(cameraCallbacks) })
         releaseProjection(); input = VideoInput.CAMERA
     }
 
@@ -447,6 +484,7 @@ class StreamSession(
     fun stopRecording() { if (stream.isRecording) stream.stopRecord() }
 
     fun release() {
+        cameraRetryJob?.cancel()
         overlayJob?.cancel()
         position.stop(HOLDER_OVERLAY)
         position.stop(HOLDER_KLV)
@@ -483,5 +521,5 @@ class StreamSession(
         if (thermalThrottled || power.lowBattery) runCatching { stream.setVideoBitrateOnFly(maxBitrate()) }
     }
 
-    private companion object { const val HOLDER_OVERLAY = "overlay"; const val HOLDER_KLV = "klv" }
+    private companion object { const val HOLDER_OVERLAY = "overlay"; const val HOLDER_KLV = "klv"; const val CAMERA_RETRY_MS = 3_000L }
 }

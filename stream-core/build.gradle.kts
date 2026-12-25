@@ -41,5 +41,6 @@ dependencies {
     api(libs.androidx.lifecycle.service)
     testImplementation(libs.junit)
     testImplementation(libs.orgjson)
+    testImplementation(libs.kotlinx.coroutines.test)
     if (e2e) testImplementation("org.robolectric:robolectric:4.18.1")
 }
