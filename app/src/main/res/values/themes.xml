@@ -87,6 +87,35 @@
 
     <!-- Section header in settings: small, spaced, muted accent -->
     <!-- Small explanation under a setting. -->
+    <!-- A block on a settings page ("主要接收端", "自簽憑證"). -->
+    <style name="SettingSection">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
+    </style>
+
+    <!-- A heading over a group of blocks ("視訊", "音訊"). -->
+    <style name="SettingGroupTitle" parent="SettingSection">
+        <item name="android:layout_marginTop">32dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <!-- The name of one setting above its choices ("解析度"). -->
+    <style name="SettingLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
+    </style>
+
+    <!-- A note that a setting does not apply now, or conflicts with another. -->
+    <style name="SettingNote" parent="SettingHint">
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:textColor">@color/health_degraded</item>
+    </style>
+
     <style name="SettingHint">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

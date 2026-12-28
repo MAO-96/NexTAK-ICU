@@ -69,9 +69,22 @@ class AppPrefs(context: Context) {
     var takCot: Boolean
         get() = p.getBoolean("tak_cot", false)
         set(v) = p.edit { putBoolean("tak_cot", v) }
+    /** How video leaves the phone: over the internet, on the LAN only, or internet with the LAN as backup. */
+    enum class TxMode { WAN, LAN, WAN_LAN }
+
+    /**
+     * Older versions kept only "local_mode" (true = LAN). It is still written alongside, so going back
+     * to an older version keeps the choice (the backup mode reads there as plain WAN).
+     */
+    var txMode: TxMode
+        get() = p.getString("tx_mode", null)?.let { runCatching { TxMode.valueOf(it) }.getOrNull() }
+            ?: if (p.getBoolean("local_mode", false)) TxMode.LAN else TxMode.WAN
+        set(v) = p.edit { putString("tx_mode", v.name).putBoolean("local_mode", v == TxMode.LAN) }
+
+    /** LAN only (no receiver needed). */
     var localMode: Boolean
-        get() = p.getBoolean("local_mode", false)
-        set(v) = p.edit { putBoolean("local_mode", v) }
+        get() = txMode == TxMode.LAN
+        set(v) { txMode = if (v) TxMode.LAN else if (txMode == TxMode.LAN) TxMode.WAN else txMode }
     var localAddr: String
         get() = p.getString("local_addr", null) ?: "${LocalOutput.DEFAULT_GROUP}:${LocalOutput.DEFAULT_PORT}"
         set(v) = p.edit { putString("local_addr", v) }
@@ -117,7 +130,8 @@ class AppPrefs(context: Context) {
     fun toSettings() = StreamSettings(
         streamName = streamName, quality = quality, audioEnabled = audio,
         lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, rtspUdp = rtspUdp, frontCamera = frontCamera, fps = fps,
-        localOutput = if (localMode) LocalOutput.parse(localAddr) else null,
+        localOutput = if (txMode == TxMode.LAN) LocalOutput.parse(localAddr) else null,
+        lanFallback = if (txMode == TxMode.WAN_LAN) LocalOutput.parse(localAddr) else null,
         cotCallsign = if (cot) callsign else null,
         takCallsign = if (takCot) callsign else null,
         klvCallsign = if (klv) callsign else null,

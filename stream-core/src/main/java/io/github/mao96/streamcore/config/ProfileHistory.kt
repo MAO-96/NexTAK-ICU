@@ -20,9 +20,11 @@ object ProfileHistory {
         val custom: Boolean,
         /** For a custom URL: its scheme and host only (no user, password or path). */
         val customLabel: String? = null,
+        /** A name the user gave this receiver ("HQ", "YouTube"); shown instead of the address. */
+        val name: String? = null,
     ) {
-        /** "cam1 @ 203.0.113.5" or "rtmp://live.example.com". */
-        val label get() = if (custom) customLabel ?: "?" else "$device @ ${tlsHost ?: hosts.firstOrNull() ?: "?"}"
+        /** The user's name for it, else "cam1 @ 203.0.113.5" or "rtmp://live.example.com". */
+        val label get() = name ?: if (custom) customLabel ?: "?" else "$device @ ${tlsHost ?: hosts.firstOrNull() ?: "?"}"
 
         fun toProfile(key: String?, customUrl: String?): ServerProfile? =
             if (custom) customUrl?.let { ServerProfile.custom(it) }
@@ -31,10 +33,11 @@ object ProfileHistory {
 
     const val MAX = 10
 
-    fun entryFor(p: ServerProfile): Entry {
+    fun entryFor(p: ServerProfile, name: String? = null): Entry {
         val url = p.customUrl
-        return if (url != null) Entry(idOf("custom|$url"), "", emptyList(), null, false, true, labelOf(url))
-        else Entry(idOf("${p.device}|${p.hosts.joinToString(",")}|${p.tlsHost}"), p.device, p.hosts, p.tlsHost, p.srtEnabled, false)
+        val n = name?.trim()?.ifEmpty { null }
+        return if (url != null) Entry(idOf("custom|$url"), "", emptyList(), null, false, true, labelOf(url), n)
+        else Entry(idOf("${p.device}|${p.hosts.joinToString(",")}|${p.tlsHost}"), p.device, p.hosts, p.tlsHost, p.srtEnabled, false, null, n)
     }
 
     /** Scheme and host of a URL, never its credentials, path or stream key. */
@@ -48,7 +51,7 @@ object ProfileHistory {
 
     fun encode(list: List<Entry>): String = JSONArray(list.map {
         JSONObject().put("id", it.id).put("dev", it.device).put("hosts", JSONArray(it.hosts)).put("tls", it.tlsHost ?: "")
-            .put("srt", it.srtEnabled).put("custom", it.custom).put("label", it.customLabel ?: "")
+            .put("srt", it.srtEnabled).put("custom", it.custom).put("label", it.customLabel ?: "").put("name", it.name ?: "")
     }).toString()
 
     fun decode(json: String?): List<Entry> = runCatching {
@@ -58,7 +61,7 @@ object ProfileHistory {
             val id = o.optString("id").takeIf { it.matches(Regex("[0-9a-f]{16}")) } ?: return@mapNotNull null
             val hosts = o.optJSONArray("hosts")?.let { h -> (0 until h.length()).map { h.getString(it) } } ?: emptyList()
             Entry(id, o.optString("dev"), hosts, o.optString("tls").ifBlank { null }, o.optBoolean("srt"), o.optBoolean("custom"),
-                o.optString("label").ifBlank { null })
+                o.optString("label").ifBlank { null }, o.optString("name").ifBlank { null })
         }
     }.getOrDefault(emptyList())
 

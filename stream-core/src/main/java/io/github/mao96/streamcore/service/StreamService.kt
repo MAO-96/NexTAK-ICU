@@ -136,7 +136,7 @@ class StreamService : LifecycleService() {
         session = s
         statusJob?.cancel()
         gapPolicy = GapRecordPolicy()
-        statusJob = lifecycleScope.launch { s.status.collectLatest { st -> _status.value = st; onGapState(st.state); publishLive(); refreshNotification() } }
+        statusJob = lifecycleScope.launch { s.status.collectLatest { st -> _status.value = st; onGapState(gapState(st)); publishLive(); refreshNotification() } }
         return true
     }
 
@@ -299,6 +299,10 @@ class StreamService : LifecycleService() {
     private var gapFile: File? = null
     private var gapStopJob: Job? = null
     private var lastGapState: StreamStatus.State? = null
+
+    /** On the LAN backup the main receiver still misses the footage, so for gap recording it counts as a drop. */
+    private fun gapState(st: StreamStatus) =
+        if (st.lanFallback && st.state == StreamStatus.State.STREAMING) StreamStatus.State.RECONNECTING else st.state
 
     private fun onGapState(state: StreamStatus.State) {
         if (state == lastGapState) return

@@ -53,7 +53,8 @@ object ProtocolSelector {
 
     /** A custom server is used as typed, even unencrypted on a public host (the UI warns). */
     private fun customCandidate(url: String): Candidate? {
-        val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+        // "{name}" (the stream name placeholder) is not legal in a URI: stand it in before parsing.
+        val uri = runCatching { java.net.URI(url.trim().replace("{name}", "x")) }.getOrNull() ?: return null
         val protocol = Protocol.fromScheme(uri.scheme ?: "") ?: return null
         val host = uri.host ?: return null
         return Candidate(protocol, host, HostClassifier.classify(host))

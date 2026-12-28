@@ -24,38 +24,52 @@ class SettingsSnapshotTest {
         if (category >= 0) {
             val m = SettingsActivity::class.java.getDeclaredMethod("showCategory", Int::class.javaPrimitiveType).apply { isAccessible = true }
             m.invoke(act, category)
+        } else if (category <= -10) {
+            val m = SettingsActivity::class.java.getDeclaredMethod("showGroup", Int::class.javaPrimitiveType).apply { isAccessible = true }
+            m.invoke(act, -10 - category)
         }
         setup(act)
         val root = act.findViewById<View>(android.R.id.content)
         val d = act.resources.displayMetrics
-        val w = (411 * d.density).toInt(); val h = (heightDp * d.density).toInt()
-        val scroll = (root as android.view.ViewGroup).getChildAt(0)
-        scroll.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
-        scroll.layout(0, 0, w, h)
+        val w = (411 * d.density).toInt()
+        // The whole page, however long: the scroll view's content measured without a height limit.
+        val page = ((root as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup).getChildAt(0)
+        page.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val h = maxOf(page.measuredHeight, (heightDp * d.density).toInt())
+        page.layout(0, 0, w, page.measuredHeight)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        Canvas(bmp).apply { drawColor(0xFF000000.toInt()) }.also { scroll.draw(it) }
+        Canvas(bmp).apply { drawColor(0xFF000000.toInt()) }.also { page.draw(it) }
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    private val prefs get() = AppPrefs(org.robolectric.RuntimeEnvironment.getApplication())
+
     @Test fun home() = shot("settings_home", -1)
-    @Test fun video() = shot("settings_video", 1)
-    @Test fun atak() = shot("settings_atak", 4, heightDp = 1100)
-    @Test fun atakVideoOn() = atakVideo("settings_atak_video")
-    private fun atakVideo(name: String) {
-        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
-        AppPrefs(ctx).atakVideo = true
-        shot(name, 4, heightDp = 1300)
-    }
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun atakVideoOnEn() = atakVideo("settings_atak_video_en")
-    // The key store does not run here, so fake what showTak() shows with three servers imported.
-    @Test fun server() = shot("settings_server", 0, heightDp = 1700)
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun serverEn() = shot("settings_server_en", 0, heightDp = 1700)
-    @Test fun serverTak() = shot("settings_server_tak", 0, heightDp = 1700) { a ->
-        a.findViewById<android.widget.TextView>(R.id.takSummary).text = a.getString(R.string.tak_summary, "tak.example.com:8089", "alpha")
-        a.findViewById<android.widget.Button>(R.id.btnTakSwitch).apply { visibility = View.VISIBLE; text = a.getString(R.string.tak_switch, 3) }
-    }
-    @Test fun advanced() = shot("settings_advanced", 6, heightDp = 1500)
-    @Test fun about() = shot("settings_about", 7)
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun homeEn() = shot("settings_home_en", -1)
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun videoEn() = shot("settings_video_en", 1)
+    @Test fun groupStream() = shot("settings_group_stream", -10)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun groupStreamEn() = shot("settings_group_stream_en", -10)
+    @Test fun send() = shot("settings_1_1_send", 0)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun sendEn() = shot("settings_1_1_send_en", 0)
+    // The key store does not run here, so fake what showServer() shows with a named receiver saved.
+    @Test fun sendConfigured() { prefs.txMode = AppPrefs.TxMode.WAN_LAN; shot("settings_1_1_send_wan_lan", 0) { a ->
+        a.findViewById<android.widget.TextView>(R.id.serverSummary).text = "HQ\nRTMPS · live.example.com"
+        a.findViewById<android.widget.Button>(R.id.btnServerHistory).apply { isEnabled = true; text = a.getString(R.string.saved_list_n, 2) }
+        a.findViewById<android.widget.TextView>(R.id.secondSummary).text = a.getString(R.string.second_on, "SRT · 203.0.113.5")
+        a.findViewById<android.widget.Button>(R.id.btnSecondRemove).visibility = View.VISIBLE
+    } }
+    @Test fun sendLan() { prefs.txMode = AppPrefs.TxMode.LAN; prefs.videoFormat = io.github.mao96.streamcore.service.VideoFormat.AV1; shot("settings_1_1_send_lan", 0) }
+    @Test fun position() = shot("settings_1_2_position", 1)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun positionEn() = shot("settings_1_2_position_en", 1)
+    // The key store does not run here, so fake what showTak() shows with three servers imported.
+    @Test fun positionTak() { prefs.atakVideo = true; shot("settings_1_2_position_tak", 1) { a ->
+        a.findViewById<android.widget.TextView>(R.id.takSummary).text = a.getString(R.string.tak_summary, "tak.example.com:8089", "alpha")
+        a.findViewById<android.widget.Button>(R.id.btnTakSwitch).apply { isEnabled = true; text = a.getString(R.string.saved_list_n, 3) }
+    } }
+    @Test fun media() = shot("settings_1_3_media", 2)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun mediaEn() = shot("settings_1_3_media_en", 2)
+    @Test fun record() = shot("settings_1_4_record", 3)
+    @Test fun identity() = shot("settings_2_identity", 4)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun identityEn() = shot("settings_2_identity_en", 4)
+    @Test fun system() = shot("settings_3_system", 5)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun systemEn() = shot("settings_3_system_en", 5)
 }

@@ -228,6 +228,8 @@ class StreamSession(
     // ---- route ----
 
     override val localUrl: String? get() = settings.localOutput?.url
+    // The backup is MPEG-TS over UDP, which cannot carry AV1 or G.711.
+    override val fallbackLocalUrl: String? get() = settings.lanFallback?.url?.takeIf { tsCompatible() }
 
     override fun openRoute(url: String, candidate: Candidate?) {
         if (candidate?.protocol == io.github.mao96.streamcore.config.Protocol.SRT) applySrtLatency(settings.srtLatencyMs)
