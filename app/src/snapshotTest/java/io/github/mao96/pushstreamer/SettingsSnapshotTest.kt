@@ -48,7 +48,9 @@ class SettingsSnapshotTest {
     }
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun atakVideoOnEn() = atakVideo("settings_atak_video_en")
     // The key store does not run here, so fake what showTak() shows with three servers imported.
-    @Test fun atakServers() = shot("settings_atak_servers", 4, heightDp = 1300) { a ->
+    @Test fun server() = shot("settings_server", 0, heightDp = 1700)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun serverEn() = shot("settings_server_en", 0, heightDp = 1700)
+    @Test fun serverTak() = shot("settings_server_tak", 0, heightDp = 1700) { a ->
         a.findViewById<android.widget.TextView>(R.id.takSummary).text = a.getString(R.string.tak_summary, "tak.example.com:8089", "alpha")
         a.findViewById<android.widget.Button>(R.id.btnTakSwitch).apply { visibility = View.VISIBLE; text = a.getString(R.string.tak_switch, 3) }
     }

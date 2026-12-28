@@ -49,10 +49,10 @@
     <string name="back">Back</string>
     <string name="sum_cot">LAN CoT</string>
     <string name="cat_video">Quality and sound</string>
-    <string name="cat_record">Recording</string>
-    <string name="cat_atak">ATAK and location</string>
-    <string name="cat_lan">LAN direct</string>
-    <string name="cat_advanced">Codecs and transport</string>
+    <string name="cat_record">Record on the phone</string>
+    <string name="cat_atak">Show on the ATAK map</string>
+    <string name="cat_lan">Without a server (LAN)</string>
+    <string name="cat_advanced">Advanced: codecs and transport</string>
     <string name="cat_about">Language and about</string>
     <string name="sum_on">On</string>
     <string name="sum_off">Off</string>
@@ -68,7 +68,6 @@
     <string name="language_system">System</string>
     <string name="hint_language">Language of the app. System follows the phone\'s language.</string>
     <string name="hint_auto_update">Checks GitHub for a newer version and offers it; nothing installs by itself.</string>
-    <string name="hint_reimport">Scan the QR on the server\'s web page to switch servers or renew the key.</string>
     <string name="hint_quality">Higher quality is sharper but needs more upload bandwidth. It steps down by itself on a weak link.</string>
     <string name="hint_audio">Off sends video only and saves a little bandwidth; the mute button is separate.</string>
     <string name="hint_stream_name">This phone\'s name on the server; ATAK and the web page find you by it. Letters, digits, - and _ only.</string>
@@ -89,8 +88,7 @@
     <string name="settings_rtsp_udp">Send RTSP over UDP</string>
     <string name="settings_rtsp_udp_hint">TCP is the default and the most reliable: it gets through 4G, NAT and firewalls. UDP has slightly lower latency on one LAN but often loses the picture across networks; turn it off if you cannot connect. Plain RTSP only; RTSPS always uses TCP.</string>
     <string name="settings_srt_latency">SRT latency (ms; 2000 for 4G or radio links)</string>
-    <string name="settings_server">Server</string>
-    <string name="settings_reimport">Import again (scan QR)</string>
+    <string name="settings_server">Where to send (servers)</string>
     <string name="settings_forget">Delete server settings and key</string>
     <string name="settings_forget_confirm">Delete? You\'ll need to scan the QR code again to stream.</string>
     <string name="settings_srt_not_open">not enabled on server</string>
@@ -297,7 +295,7 @@
         <item quantity="one">Also trusting %1$d imported CA certificate</item>
         <item quantity="other">Also trusting %1$d imported CA certificates</item>
     </plurals>
-    <string name="trust_import">Import CA certificate</string>
+    <string name="trust_import">Import CA</string>
     <string name="trust_test">Test connection</string>
     <string name="trust_clear">Remove imported certificates</string>
     <string name="trust_added_title">Now trusted</string>
@@ -327,12 +325,11 @@
     <string name="filter_night_green_hint">Like night vision; gentle on dark-adapted eyes</string>
     <string name="filter_inverted">Inverted mono</string>
     <string name="filter_inverted_hint">Bright becomes dark; sometimes clearer under IR light</string>
-    <string name="tak_title">TAK Server (optional)</string>
-    <string name="tak_cot">Also send CoT to the TAK Server (seen beyond the local network)</string>
+    <string name="tak_title">Send position to a TAK Server (optional)</string>
+    <string name="tak_cot">Send my position (seen beyond the local network)</string>
     <string name="tak_none">Not set up. Import the server\'s data package or certificates first. Streaming and LAN CoT work without it.</string>
     <string name="tak_summary">Sending to: %1$s\nUser certificate: %2$s\nThe password stays in the phone\'s keystore and is never uploaded</string>
-    <string name="tak_import">Import server</string>
-    <string name="tak_remove">Remove</string>
+    <string name="tak_remove">Remove the current TAK Server</string>
     <string name="tak_failed">Could not read it. Choose a TAK data package (.zip) or a user certificate (.p12)</string>
     <string name="tak_no_key">This file has no user key (it may be the server CA / truststore). The user certificate is usually the .p12 with your name</string>
     <string name="tak_client_password">Password of the user certificate (.p12)</string>
@@ -365,10 +362,7 @@
     <string name="relay_name_hint">Shown on the server and in ATAK; each device needs its own. Lowercase letters, digits and - only.</string>
     <string name="relay_audio_hint">Turn off if the device has no microphone or its audio isn\'t AAC</string>
     <string name="filter_none_hint">No effect</string>
-    <string name="tak_import_hint">Servers hand these out in two ways: one data package (.zip) with the address and certificates, sometimes with passwords, or two separate files, the server CA (truststore) and your user certificate, each with its own password. Every server you import is remembered, so you can switch which one gets your reports.</string>
-    <string name="tak_import_how">What did the server give you?</string>
-    <string name="tak_import_zip">Data package (.zip)\nOne file with the server address and certificates</string>
-    <string name="tak_import_files">Separate certificate files\nServer CA (truststore) + your user certificate (.p12)</string>
+    <string name="tak_import_hint">Got one .zip from the server? Tap "Import package". Got two files (the server CA and your user certificate)? Tap "Import certificates"; each asks for its password. Every server you import is remembered.</string>
     <string name="tak_step_ca_title">Step 1: server CA certificate</string>
     <string name="tak_step_ca_msg">The server\'s CA or truststore (.p12, .pem, .crt), used to make sure you reach the real server. Skip it if the server uses a public certificate (for example Let\'s Encrypt).</string>
     <string name="tak_step_ca_password">Password of the server CA (truststore)</string>
@@ -376,16 +370,28 @@
     <string name="tak_step_client_msg">The user certificate (.p12) the server issued to you, usually named after you. Its password comes next.</string>
     <string name="tak_pick_file">Choose file</string>
     <string name="tak_skip">Skip</string>
-    <string name="tak_switch">Imported servers (%1$d)</string>
+    <string name="tak_switch">Saved TAK Servers (%1$d)</string>
     <string name="tak_switch_title">Send to which TAK Server?</string>
     <string name="tak_use">Use</string>
     <string name="tak_forget">Delete this one</string>
     <string name="tak_forget_confirm">Delete %1$s? Its certificates and password are removed from the phone too.</string>
     <string name="tak_switched">Reports now go to %1$s</string>
-    <string name="server_history">Imported servers (%1$d)</string>
-    <string name="hint_server_history">Every server you scanned or typed in is remembered (up to 10), so you can switch back with one tap instead of scanning again.</string>
+    <string name="server_history">Saved video servers (%1$d)</string>
     <string name="server_history_title">Stream to which server?</string>
     <string name="server_switched">Streaming will go to %1$s</string>
     <string name="server_history_missing">This server\'s key is no longer on the phone. Scan it again</string>
     <string name="server_forget_confirm">Remove %1$s from the list? Its key is removed from the phone too.</string>
+    <string name="hint_video_server">Your video goes here when you go live (for example MediaMTX).</string>
+    <string name="hint_tak_server">Receives only your position and camera marker, not video. Streaming works without it.</string>
+    <string name="hint_server_add">If the server\'s web page has a QR, tap "Scan QR". If you only have a stream URL (RTSP, RTMP, SRT), tap "Paste URL". No certificates needed.</string>
+    <string name="video_server_title">Video server</string>
+    <string name="kind_video">Video</string>
+    <string name="kind_tak">TAK</string>
+    <string name="server_scan">Scan QR</string>
+    <string name="server_paste">Paste URL</string>
+    <string name="tak_btn_zip">Import package</string>
+    <string name="tak_btn_files">Import certificates</string>
+    <string name="paste_url_title">Paste a stream URL</string>
+    <string name="paste_url_hint">For example rtmp://live.example.com/app/key or srt://203.0.113.5:8890?streamid=publish:cam. {name} in the URL is replaced with the stream name.</string>
+    <string name="url_saved">Saved. Streaming will go to %1$s</string>
 </resources>

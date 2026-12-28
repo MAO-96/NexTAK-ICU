@@ -22,6 +22,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.radiobutton.MaterialRadioButton
 import io.github.mao96.pushstreamer.databinding.ActivitySettingsBinding
 import io.github.mao96.pushstreamer.update.UpdateFlow
+import io.github.mao96.streamcore.config.ProfileImporter
 import io.github.mao96.streamcore.config.ProfileRepository
 import io.github.mao96.streamcore.config.SecondaryServer
 import io.github.mao96.streamcore.config.Protocol
@@ -193,14 +194,6 @@ class SettingsActivity : AppCompatActivity() {
         return bytes
     }
 
-    /** First question of an import: one data package, or separate CA and user certificate files. */
-    private fun importTak() {
-        val items = arrayOf(twoLine(getString(R.string.tak_import_zip)), twoLine(getString(R.string.tak_import_files)))
-        MaterialAlertDialogBuilder(this).setTitle(R.string.tak_import_how)
-            .setItems(items) { _, i -> if (i == 0) pickTakZip.launch(arrayOf("*/*")) else askTakCa() }
-            .setNegativeButton(R.string.cancel, null).show()
-    }
-
     /** "Title\nexplanation" as a bold title over a smaller, muted line, for list dialogs. */
     private fun twoLine(text: String): CharSequence {
         val title = text.substringBefore('\n'); val rest = text.substringAfter('\n', "")
@@ -314,52 +307,53 @@ class SettingsActivity : AppCompatActivity() {
         toast(R.string.tak_saved)
     }
 
-    /** Earlier servers: tap one to stream to it again, or delete it from the list. */
-    private fun chooseServer() {
-        val repo = ProfileRepository(this)
-        val all = repo.history(); if (all.isEmpty()) return
-        val cur = repo.load()?.let { io.github.mao96.streamcore.config.ProfileHistory.entryFor(it).id }
-        var checked = all.indexOfFirst { it.id == cur }.coerceAtLeast(0)
-        MaterialAlertDialogBuilder(this).setTitle(R.string.server_history_title)
-            .setSingleChoiceItems(all.map { it.label as CharSequence }.toTypedArray(), checked) { _, i -> checked = i }
-            .setPositiveButton(R.string.tak_use) { _, _ ->
-                val e = all[checked]
-                if (e.id != cur) {
-                    if (repo.use(e.id)) toast(getString(R.string.server_switched, e.label)) else toast(R.string.server_history_missing)
-                }
+    /** A plain publish URL (RTSP, RTMP, SRT…), no QR or certificates needed. */
+    private fun pasteUrl() {
+        askText(R.string.paste_url_title, R.string.paste_url_hint, password = false) { text ->
+            try {
+                val r = ProfileImporter.importManual(text)
+                ProfileRepository(this).save(r.profile)
+                r.streamName?.let { prefs.streamName = it }
+                toast(getString(R.string.url_saved, ServerSummary.text(this, r.profile).lineSequence().first()))
                 showServer()
+            } catch (e: Exception) {
+                toast(R.string.import_failed_unknown)
             }
-            .setNeutralButton(R.string.tak_forget) { _, _ ->
-                val e = all[checked]
-                MaterialAlertDialogBuilder(this).setMessage(getString(R.string.server_forget_confirm, e.label))
-                    .setPositiveButton(R.string.delete) { _, _ -> repo.forget(e.id); showServer() }
-                    .setNegativeButton(R.string.cancel, null).show()
-            }
-            .setNegativeButton(R.string.cancel, null).show()
+        }
     }
 
-    /** The remembered servers: tap one to send to it, or delete it. */
-    private fun chooseTak() {
-        val repo = TakServerRepository(this)
-        val all = repo.list(); if (all.isEmpty()) return
-        var checked = all.indexOfFirst { it.id == repo.activeId() }.coerceAtLeast(0)
-        val items = all.map { twoLine("${it.address}\n${it.user}") }.toTypedArray()
-        MaterialAlertDialogBuilder(this).setTitle(R.string.tak_switch_title)
-            .setSingleChoiceItems(items, checked) { _, i -> checked = i }
-            .setPositiveButton(R.string.tak_use) { _, _ ->
-                val e = all[checked]
-                if (e.id != repo.activeId()) { repo.select(e.id); toast(getString(R.string.tak_switched, e.address)) }
-                showTak()
-            }
-            .setNeutralButton(R.string.tak_forget) { _, _ ->
-                val e = all[checked]
-                MaterialAlertDialogBuilder(this).setMessage(getString(R.string.tak_forget_confirm, e.address))
-                    .setPositiveButton(R.string.delete) { _, _ ->
-                        repo.remove(e.id)
-                        if (repo.load() == null) prefs.takCot = false
-                        showTak()
+    /** Remembered servers of one kind: tap one to use it or delete it. */
+    private fun chooseAnyServer(includeVideo: Boolean, includeTak: Boolean) {
+        val video = ProfileRepository(this)
+        val tak = TakServerRepository(this)
+        val curVideo = video.load()?.let { io.github.mao96.streamcore.config.ProfileHistory.entryFor(it).id }
+        val curTak = tak.activeId()
+        data class Row(val text: CharSequence, val label: String, val inUse: Boolean, val use: () -> Unit, val forget: () -> Unit, val forgetMsg: Int)
+        val inUse = getString(R.string.state_selected)
+        val rows = (if (includeVideo) video.history() else emptyList()).map { e ->
+            val on = e.id == curVideo
+            Row(twoLine(getString(R.string.kind_video) + " · " + e.label + (if (on) "  ✓ $inUse" else "")), e.label, on,
+                { if (video.use(e.id)) toast(getString(R.string.server_switched, e.label)) else toast(R.string.server_history_missing) },
+                { video.forget(e.id) }, R.string.server_forget_confirm)
+        } + (if (includeTak) tak.list() else emptyList()).map { e ->
+            val on = e.id == curTak
+            Row(twoLine(getString(R.string.kind_tak) + " · " + e.address + (if (on) "  ✓ $inUse" else "") + "\n" + e.user), e.address, on,
+                { tak.select(e.id); toast(getString(R.string.tak_switched, e.address)) },
+                { tak.remove(e.id); if (tak.load() == null) prefs.takCot = false }, R.string.tak_forget_confirm)
+        }
+        if (rows.isEmpty()) return
+        MaterialAlertDialogBuilder(this).setTitle(if (includeTak) R.string.tak_switch_title else R.string.server_history_title)
+            .setItems(rows.map { it.text }.toTypedArray()) { _, i ->
+                val r = rows[i]
+                val d = MaterialAlertDialogBuilder(this).setTitle(r.label)
+                    .setNeutralButton(R.string.tak_forget) { _, _ ->
+                        MaterialAlertDialogBuilder(this).setMessage(getString(r.forgetMsg, r.label))
+                            .setPositiveButton(R.string.delete) { _, _ -> r.forget(); showServer() }
+                            .setNegativeButton(R.string.cancel, null).show()
                     }
-                    .setNegativeButton(R.string.cancel, null).show()
+                    .setNegativeButton(R.string.cancel, null)
+                if (!r.inUse) d.setPositiveButton(R.string.tak_use) { _, _ -> r.use(); showServer() }
+                d.show()
             }
             .setNegativeButton(R.string.cancel, null).show()
     }
@@ -374,8 +368,9 @@ class SettingsActivity : AppCompatActivity() {
         val user = cfg?.let { TakServerList.Entry(it.id, it.host, it.port, it.subject, false).user }
         b.takSummary.text = if (cfg == null) getString(R.string.tak_none) else getString(R.string.tak_summary, "${cfg.host}:${cfg.port}", user)
         b.btnTakRemove.isEnabled = cfg != null
+        b.btnTakRemove.isVisible = cfg != null
         val n = repo.list().size
-        b.btnTakSwitch.isVisible = n > 0
+        b.btnTakSwitch.isVisible = n > 1
         b.btnTakSwitch.text = getString(R.string.tak_switch, n)
     }
 
@@ -502,14 +497,17 @@ class SettingsActivity : AppCompatActivity() {
         showSecond()
         val p = ProfileRepository(this).load()
         b.serverSummary.text = if (p == null) getString(R.string.status_not_configured) else ServerSummary.text(this, p)
-        val hist = ProfileRepository(this).history()
-        b.btnServerHistory.isVisible = hist.size > 1; b.serverHistoryHint.isVisible = hist.size > 1
-        b.btnServerHistory.text = getString(R.string.server_history, hist.size)
-        b.btnServerHistory.setOnClickListener { chooseServer() }
+        val videoCount = ProfileRepository(this).history().size
+        b.btnServerHistory.isVisible = videoCount > 1
+        b.btnServerHistory.text = getString(R.string.server_history, videoCount)
+        b.btnServerHistory.setOnClickListener { chooseAnyServer(includeVideo = true, includeTak = false) }
+        b.btnScanServer.setOnClickListener { startActivity(Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_SCAN_NOW, true)) }
+        b.btnPasteUrl.setOnClickListener { pasteUrl() }
+        b.btnTakZip.setOnClickListener { pickTakZip.launch(arrayOf("*/*")) }
+        b.btnTakFiles.setOnClickListener { askTakCa() }
+        b.btnTakSwitch.setOnClickListener { chooseAnyServer(includeVideo = false, includeTak = true) }
         showTrust()
         showTak()
-        b.btnTakImport.setOnClickListener { importTak() }
-        b.btnTakSwitch.setOnClickListener { chooseTak() }
         b.btnTakRemove.setOnClickListener {
             val repo = TakServerRepository(this)
             repo.activeId()?.let { repo.remove(it) }
@@ -519,7 +517,6 @@ class SettingsActivity : AppCompatActivity() {
         b.btnTrustImport.setOnClickListener { pickCert.launch(arrayOf("*/*")) }
         b.btnTrustTest.setOnClickListener { testTls() }
         b.btnTrustClear.setOnClickListener { TrustRepository(this).clear(); showTrust() }
-        b.btnReimport.setOnClickListener { startActivity(Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_SCAN_NOW, true)) }
         b.btnForget.isEnabled = p != null
         b.btnForget.setOnClickListener {
             MaterialAlertDialogBuilder(this)
@@ -543,7 +540,8 @@ class SettingsActivity : AppCompatActivity() {
                     p.customUrl != null -> SecondaryServer.label(p.customUrl!!)
                     else -> p.device + (p.hosts.firstOrNull()?.let { " · $it" } ?: "")
                 }
-                main + if (ProfileRepository(this).secondaryUrl != null) " " + getString(R.string.sum_second) else ""
+                main + (if (ProfileRepository(this).secondaryUrl != null) " " + getString(R.string.sum_second) else "") +
+                    (if (prefs.takCot && TakServerRepository(this).load() != null) " · TAK" else "")
             },
             Category(R.drawable.ic_set_video, R.string.cat_video, b.secVideo) {
                 "${prefs.quality.height}p · ${prefs.fps} fps · " + getString(if (prefs.audio) R.string.sum_audio_on else R.string.sum_audio_off)
@@ -556,7 +554,6 @@ class SettingsActivity : AppCompatActivity() {
                 listOfNotNull(
                     getString(R.string.sum_cot).takeIf { prefs.cot },
                     "KLV".takeIf { prefs.klv },
-                    "TAK Server".takeIf { prefs.takCot },
                 ).joinToString("、").ifEmpty { getString(R.string.sum_all_off) }
             },
             Category(R.drawable.ic_set_lan, R.string.cat_lan, b.secLan) {
