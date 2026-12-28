@@ -35,6 +35,12 @@
             android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="12dp"
             android:text="@string/settings_reimport" app:icon="@drawable/ic_qr" />
         <TextView style="@style/SettingHint" android:text="@string/hint_reimport" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnServerHistory"
+            style="@style/Button.Tac.Outlined"
+            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp"
+            android:visibility="gone" />
+        <TextView android:id="@+id/serverHistoryHint" style="@style/SettingHint" android:text="@string/hint_server_history"
+            android:visibility="gone" />
         <TextView style="@style/TextAppearance.Material3.TitleSmall"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/second_title" />
@@ -189,6 +195,12 @@
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
                 android:text="@string/tak_remove" />
         </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnTakSwitch"
+            style="@style/Button.Tac.Outlined"
+            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="4dp"
+            android:visibility="gone" />
+        <TextView style="@style/SettingHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/tak_import_hint" />
         </LinearLayout>
         <LinearLayout android:id="@+id/secLan" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:visibility="gone">

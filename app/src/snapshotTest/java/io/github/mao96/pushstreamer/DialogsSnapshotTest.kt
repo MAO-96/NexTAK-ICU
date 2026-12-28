@@ -68,6 +68,17 @@ class DialogsSnapshotTest {
         save(ShadowDialog.getLatestDialog().window!!.decorView, name, act, 1400, true)
     }
 
+    private fun settingsDialog(method: String, name: String) {
+        val act = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        SettingsActivity::class.java.getDeclaredMethod(method).apply { isAccessible = true }.invoke(act)
+        ShadowLooper.idleMainLooper()
+        save(ShadowDialog.getLatestDialog().window!!.decorView, name, act, 1400, true)
+    }
+
+    @Test fun takImport() = settingsDialog("importTak", "dlg_tak_import")
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun takImportEn() = settingsDialog("importTak", "dlg_tak_import_en")
+    @Test fun takCa() = settingsDialog("askTakCa", "dlg_tak_ca")
+    @Test fun takClient() = settingsDialog("askTakClient", "dlg_tak_client")
     @Test fun relayAdd() = relayDialog("dlg_relay")
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun relayAddEn() = relayDialog("dlg_relay_en")
     @Test fun tools() = mainDialog("showTools", "dlg_tools")

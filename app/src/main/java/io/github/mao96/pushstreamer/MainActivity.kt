@@ -25,6 +25,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -355,7 +356,7 @@ class MainActivity : AppCompatActivity() {
         b.btnLive.contentDescription = getString(if (live) R.string.stop else R.string.start)
         b.lblLive.setText(if (live) R.string.stop else R.string.start)
         b.lblMute.setText(if (st.muted) R.string.unmute else R.string.mute)
-        b.lblMute.visibility = if (compactHud) View.GONE else b.btnMute.visibility
+        b.lblMute.isVisible = b.lblPhoto.isVisible && b.btnMute.isVisible
         b.destPill.visibility = if (live || st.state == State.NOT_CONFIGURED) View.GONE else View.VISIBLE
         if (!live) b.destPill.text = destination(st)
 
@@ -542,6 +543,16 @@ class MainActivity : AppCompatActivity() {
             box.addView(row.root)
         }
         sheet.setContentView(ScrollView(this).apply { addView(box) })
+        // Open fully (a phone held sideways would otherwise show only the top half of the list) and
+        // keep the last row above the navigation bar.
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        sheet.setOnShowListener {
+            val container = sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return@setOnShowListener
+            val nav = ViewCompat.getRootWindowInsets(container)?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+            val missing = nav - container.paddingBottom
+            if (missing > 0) box.setPadding(box.paddingLeft, box.paddingTop, box.paddingRight, box.paddingBottom + missing)
+        }
         sheet.show()
     }
 

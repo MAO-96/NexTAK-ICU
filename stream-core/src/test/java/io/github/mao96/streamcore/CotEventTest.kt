@@ -12,7 +12,7 @@ class CotEventTest {
     @Test fun buildsSaEventWithTimesAndPoint() {
         val xml = CotEvent.sa("uid-1", "ALPHA", CotEvent.Position(25.0330, 121.5654, hae = 12.0, accuracyM = 5.0), now, staleSeconds = 30)
         assertTrue(xml.contains("uid=\"uid-1\""))
-        assertTrue(xml.contains("type=\"a-f-G-U-C\""))
+        assertTrue(xml.contains("type=\"b-m-p-s-p-loc\""))
         assertTrue(xml.contains("time=\"2025-12-17T19:33:20.000Z\""))
         assertTrue(xml.contains("stale=\"2025-12-17T19:33:50.000Z\""))
         assertTrue(xml.contains("lat=\"25.0330000\" lon=\"121.5654000\" hae=\"12.0\" ce=\"5.0\""))
