@@ -18,13 +18,14 @@ import java.io.File
 class SettingsSnapshotTest {
     private val out = File("build/snapshots").apply { mkdirs() }
 
-    private fun shot(name: String, category: Int, heightDp: Int = 891) {
+    private fun shot(name: String, category: Int, heightDp: Int = 891, setup: (android.app.Activity) -> Unit = {}) {
         val ctl = Robolectric.buildActivity(SettingsActivity::class.java).setup()
         val act = ctl.get()
         if (category >= 0) {
             val m = SettingsActivity::class.java.getDeclaredMethod("showCategory", Int::class.javaPrimitiveType).apply { isAccessible = true }
             m.invoke(act, category)
         }
+        setup(act)
         val root = act.findViewById<View>(android.R.id.content)
         val d = act.resources.displayMetrics
         val w = (411 * d.density).toInt(); val h = (heightDp * d.density).toInt()
@@ -46,6 +47,11 @@ class SettingsSnapshotTest {
         shot(name, 4, heightDp = 1300)
     }
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun atakVideoOnEn() = atakVideo("settings_atak_video_en")
+    // The key store does not run here, so fake what showTak() shows with three servers imported.
+    @Test fun atakServers() = shot("settings_atak_servers", 4, heightDp = 1300) { a ->
+        a.findViewById<android.widget.TextView>(R.id.takSummary).text = a.getString(R.string.tak_summary, "tak.example.com:8089", "alpha")
+        a.findViewById<android.widget.Button>(R.id.btnTakSwitch).apply { visibility = View.VISIBLE; text = a.getString(R.string.tak_switch, 3) }
+    }
     @Test fun advanced() = shot("settings_advanced", 6, heightDp = 1500)
     @Test fun about() = shot("settings_about", 7)
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun homeEn() = shot("settings_home_en", -1)

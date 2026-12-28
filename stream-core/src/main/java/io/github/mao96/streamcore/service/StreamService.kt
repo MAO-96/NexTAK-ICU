@@ -206,7 +206,8 @@ class StreamService : LifecycleService() {
         val identity = runCatching { TakPackage.identity(cfg.p12, cfg.password) }.getOrElse {
             _takState.value = TakServerSender.State.Failed(it.message ?: "certificate", 0); return
         }
-        val trust = TrustRepository(this).trustManager() ?: CertImport.trustManager(emptyList())
+        // The server's own CA (from its package or file) plus any CA added for the video server.
+        val trust = CertImport.trustManager(cfg.trust + TrustRepository(this).load())
         tak = TakServerSender(lifecycleScope, cfg.host, cfg.port, identity.keyManagers, trust) {
             val r = report() ?: return@TakServerSender null
             val pos = r.position ?: return@TakServerSender null

@@ -29,6 +29,12 @@ object CotEvent {
 
     const val UNKNOWN = 9_999_999.0
 
+    /**
+     * ATAK's own "sensor" point: drawn as a camera icon with the field-of-view cone, instead of the
+     * blue friendly-unit square that "a-f-G-U-C" gives.
+     */
+    const val CAMERA_TYPE = "b-m-p-s-p-loc"
+
     /** TAK's keep-alive: servers answer it with a "t-x-c-t-r" pong. */
     fun ping(nowMs: Long): String {
         val t = iso(nowMs)
@@ -43,7 +49,7 @@ object CotEvent {
         position: Position,
         nowMs: Long,
         staleSeconds: Int = 30,
-        type: String = "a-f-G-U-C",
+        type: String = CAMERA_TYPE,
         batteryPercent: Int? = null,
         sensor: Sensor? = null,
         videoUrl: String? = null,

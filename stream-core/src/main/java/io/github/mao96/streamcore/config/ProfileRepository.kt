@@ -27,6 +27,7 @@ class ProfileRepository(context: Context) {
     }
 
     fun save(profile: ServerProfile) {
+        remember(profile)
         profile.customUrl?.let { url ->
             secrets.put(SECRET_CUSTOM, url); secrets.put(SECRET_KEY, null)
             prefs.edit { putString(KEY_PROFILE, JSONObject().put("custom", true).toString()) }
@@ -42,7 +43,45 @@ class ProfileRepository(context: Context) {
         prefs.edit().putString(KEY_PROFILE, o.toString()).apply()
     }
 
-    fun clear() { prefs.edit().clear().apply(); secrets.put(SECRET_KEY, null); secrets.put(SECRET_CUSTOM, null) }
+    /** Forgets the current server only; the history of earlier servers stays. */
+    fun clear() {
+        val hist = prefs.getString(KEY_HISTORY, null)
+        prefs.edit().clear().putString(KEY_HISTORY, hist).apply(); secrets.put(SECRET_KEY, null); secrets.put(SECRET_CUSTOM, null)
+    }
+
+    /** Servers imported before, newest first (the current one included). */
+    fun history(): List<ProfileHistory.Entry> {
+        if (!prefs.contains(KEY_HISTORY)) {
+            // Up to 0.19 there was no history: start it with the server already set up.
+            prefs.edit { putString(KEY_HISTORY, "[]") }
+            load()?.let { remember(it) }
+        }
+        return ProfileHistory.decode(prefs.getString(KEY_HISTORY, null))
+    }
+
+    /** Makes an earlier server the current one again. Returns false if its secret is gone. */
+    fun use(id: String): Boolean {
+        val e = history().firstOrNull { it.id == id } ?: return false
+        val p = e.toProfile(secrets.get(histKey(id)), secrets.get(histUrl(id))) ?: return false
+        save(p); return true
+    }
+
+    fun forget(id: String) {
+        secrets.put(histKey(id), null); secrets.put(histUrl(id), null)
+        prefs.edit { putString(KEY_HISTORY, ProfileHistory.encode(history().filterNot { it.id == id })) }
+    }
+
+    private fun remember(p: ServerProfile) {
+        val e = ProfileHistory.entryFor(p)
+        if (e.custom) secrets.put(histUrl(e.id), p.customUrl) else secrets.put(histKey(e.id), p.key)
+        val list = ProfileHistory.upsert(history(), e)
+        // Drop the secrets of entries pushed out of the list.
+        history().filter { old -> list.none { it.id == old.id } }.forEach { secrets.put(histKey(it.id), null); secrets.put(histUrl(it.id), null) }
+        prefs.edit { putString(KEY_HISTORY, ProfileHistory.encode(list)) }
+    }
+
+    private fun histKey(id: String) = "hist_key_$id"
+    private fun histUrl(id: String) = "hist_url_$id"
 
     var srtPassphrase: String?
         get() = secrets.get(SECRET_SRT)
@@ -56,6 +95,7 @@ class ProfileRepository(context: Context) {
     private companion object {
         const val SECRET_SECOND = "second_url"
         const val KEY_PROFILE = "profile"
+        const val KEY_HISTORY = "history"
         const val SECRET_KEY = "push_key"
         const val SECRET_SRT = "srt_passphrase"
         const val SECRET_CUSTOM = "custom_url"
