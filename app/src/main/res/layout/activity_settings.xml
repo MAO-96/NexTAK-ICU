@@ -308,6 +308,14 @@
 
         <TextView style="@style/SettingHint" android:text="@string/settings_abitrate_hint" />
 
+        <TextView style="@style/SettingGroupTitle" android:text="@string/cat_record" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/gapRecording"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="4dp"
+            android:text="@string/settings_gap_recording" />
+
+        <TextView style="@style/SettingHint" android:text="@string/settings_gap_recording_hint" />
+
         <TextView style="@style/SettingGroupTitle" android:text="@string/sub_transport" />
 
         <TextView style="@style/SettingHint" android:text="@string/hint_transport" />
@@ -333,15 +341,6 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView style="@style/SettingHint" android:text="@string/hint_srt_latency" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/secRecord" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:visibility="gone">
-
-        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/gapRecording"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:text="@string/settings_gap_recording" />
-
-        <TextView style="@style/SettingHint" android:text="@string/settings_gap_recording_hint" />
         </LinearLayout>
         <LinearLayout android:id="@+id/secOverlay" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:visibility="gone">

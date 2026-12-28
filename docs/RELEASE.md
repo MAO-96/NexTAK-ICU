@@ -25,7 +25,7 @@ base64 -w0 release.p12   # 貼到 RELEASE_KEYSTORE_BASE64
 
 1. 改 `gradle.properties` 的 `appVersion`（例如 `0.1.0` → `0.2.0`），在 `CHANGELOG.md` 加一段 `## [0.2.0] - 日期`。
 2. 合併進 `main`。`Release` workflow 會建置簽章 APK、算 SHA-256，建立 tag `v0.2.0` 與 Release。版本號沒有比最新 Release 大時 workflow 會失敗。
-3. 使用者開 App 時會看到「有新版本」，或在「設定 → 關於與更新」手動檢查。
+3. 使用者開 App 時會看到「有新版本」，或在「設定 → 系統 → 軟體更新」手動檢查。
 
 versionCode = 主 × 1,000,000 ＋ 次 × 1,000 ＋ 修，保證新版永遠比較大。
 
