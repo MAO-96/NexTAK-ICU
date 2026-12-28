@@ -45,7 +45,7 @@ class SettingsActivity : AppCompatActivity() {
         ContentWidth.limit(b.root)
         prefs = AppPrefs(this)
         onBackPressedDispatcher.addCallback(this, backToList)
-        b.btnBack.setOnClickListener { showCategory(-1) }
+        b.btnBack.setOnClickListener { back() }
         androidx.core.view.ViewCompat.setAccessibilityHeading(b.pageTitle, true)
         setupLanguage()
 
@@ -133,6 +133,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
+        openGroup = savedInstanceState?.getInt(STATE_GROUP, -1) ?: -1
         showCategory(savedInstanceState?.getInt(STATE_CATEGORY, -1) ?: -1)
     }
 
@@ -529,75 +530,108 @@ class SettingsActivity : AppCompatActivity() {
 
     // ---- categories: a short list first, one group of settings at a time ----
 
-    private class Category(val icon: Int, val title: Int, val section: View, val summary: () -> String)
+    private class Category(val icon: Int, val title: Int, val desc: Int, val section: View, val summary: () -> String)
 
     private val categories by lazy {
         listOf(
-            Category(R.drawable.ic_set_server, R.string.settings_server, b.secServer) {
-                val p = ProfileRepository(this).load()
-                val main = when {
-                    p == null -> getString(R.string.status_not_configured)
-                    p.customUrl != null -> SecondaryServer.label(p.customUrl!!)
-                    else -> p.device + (p.hosts.firstOrNull()?.let { " · $it" } ?: "")
-                }
-                main + (if (ProfileRepository(this).secondaryUrl != null) " " + getString(R.string.sum_second) else "") +
-                    (if (prefs.takCot && TakServerRepository(this).load() != null) " · TAK" else "")
+            /* 0 */ Category(R.drawable.ic_set_server, R.string.settings_server, R.string.desc_wan, b.secServer) { serverSummary() },
+            /* 1 */ Category(R.drawable.ic_set_lan, R.string.cat_lan, R.string.desc_lan, b.secLan) {
+                if (prefs.localMode) getString(R.string.sum_lan_on, prefs.localAddr) else getString(R.string.sum_off)
             },
-            Category(R.drawable.ic_set_video, R.string.cat_video, b.secVideo) {
+            /* 2 */ Category(R.drawable.ic_record, R.string.cat_record, R.string.desc_record, b.secRecord) { onOff(prefs.gapRecording) },
+            /* 3 */ Category(R.drawable.ic_set_video, R.string.cat_video, R.string.desc_video, b.secVideo) {
                 "${prefs.quality.height}p · ${prefs.fps} fps · " + getString(if (prefs.audio) R.string.sum_audio_on else R.string.sum_audio_off)
             },
-            Category(R.drawable.ic_record, R.string.cat_record, b.secRecord) {
-                getString(R.string.sum_gap, onOff(prefs.gapRecording))
+            /* 4 */ Category(R.drawable.ic_tools, R.string.cat_advanced, R.string.desc_advanced, b.secAdvanced) {
+                listOf(prefs.lockedProtocol?.name ?: getString(R.string.sum_auto), prefs.videoFormat.label, prefs.audioFormat.label).joinToString(" · ")
             },
-            Category(R.drawable.ic_set_overlay, R.string.overlay_title, b.secOverlay) { onOff(prefs.overlay.enabled) },
-            Category(R.drawable.ic_set_map, R.string.cat_atak, b.secAtak) {
+            /* 5 */ Category(R.drawable.ic_set_overlay, R.string.overlay_title, R.string.desc_overlay, b.secOverlay) { onOff(prefs.overlay.enabled) },
+            /* 6 */ Category(R.drawable.ic_set_map, R.string.cat_atak, R.string.desc_atak, b.secAtak) {
                 listOfNotNull(
                     getString(R.string.sum_cot).takeIf { prefs.cot },
                     "KLV".takeIf { prefs.klv },
                 ).joinToString("、").ifEmpty { getString(R.string.sum_all_off) }
             },
-            Category(R.drawable.ic_set_lan, R.string.cat_lan, b.secLan) {
-                if (prefs.localMode) getString(R.string.sum_lan_on, prefs.localAddr) else getString(R.string.sum_off)
-            },
-            Category(R.drawable.ic_tools, R.string.cat_advanced, b.secAdvanced) {
-                listOf(prefs.lockedProtocol?.name ?: getString(R.string.sum_auto), prefs.videoFormat.label, prefs.audioFormat.label).joinToString(" · ")
-            },
-            Category(R.drawable.ic_set_info, R.string.cat_about, b.secAbout) {
+            /* 7 */ Category(R.drawable.ic_set_info, R.string.cat_about, R.string.desc_about, b.secAbout) {
                 getString(R.string.sum_version, BuildConfig.VERSION_NAME)
             },
         )
     }
 
+    /** The first screen: a few groups, each opening a short list of pages (a group of one opens its page). */
+    private class Group(val icon: Int, val title: Int, val desc: Int, val pages: List<Int>)
+
+    private val groups by lazy {
+        listOf(
+            Group(R.drawable.ic_set_server, R.string.grp_stream, R.string.desc_grp_stream, listOf(0, 1, 2)),
+            Group(R.drawable.ic_set_video, R.string.grp_media, R.string.desc_grp_media, listOf(3, 4, 5, 6)),
+            Group(R.drawable.ic_set_info, R.string.cat_about, R.string.desc_about, listOf(7)),
+        )
+    }
+
+    private fun serverSummary(): String {
+        val p = ProfileRepository(this).load()
+        val main = when {
+            p == null -> getString(R.string.status_not_configured)
+            p.customUrl != null -> SecondaryServer.label(p.customUrl!!)
+            else -> p.device + (p.hosts.firstOrNull()?.let { " · $it" } ?: "")
+        }
+        return main + (if (ProfileRepository(this).secondaryUrl != null) " " + getString(R.string.sum_second) else "") +
+            (if (prefs.takCot && TakServerRepository(this).load() != null) " · TAK" else "")
+    }
+
     private var openCategory = -1
+    private var openGroup = -1
 
     private val backToList = object : androidx.activity.OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() = showCategory(-1)
+        override fun handleOnBackPressed() = back()
+    }
+
+    /** From a page to its group's list (or home for a group of one), from a group to home. */
+    private fun back() {
+        val g = openGroup
+        if (openCategory >= 0 && g >= 0 && groups[g].pages.size > 1) showGroup(g) else showGroup(-1)
     }
 
     private fun onOff(v: Boolean) = getString(if (v) R.string.sum_on else R.string.sum_off)
 
-    private fun buildCategoryList() {
-        val list = b.categoryList
-        list.removeAllViews()
-        categories.forEachIndexed { i, c ->
-            val row = io.github.mao96.pushstreamer.databinding.ItemSettingCategoryBinding.inflate(layoutInflater, list, false)
-            row.icon.setImageResource(c.icon)
-            row.title.setText(c.title)
-            row.summary.text = c.summary()
-            row.root.setOnClickListener { showCategory(i) }
-            list.addView(row.root)
-        }
+    private fun row(icon: Int, title: Int, summary: String, click: () -> Unit) {
+        val r = io.github.mao96.pushstreamer.databinding.ItemSettingCategoryBinding.inflate(layoutInflater, b.categoryList, false)
+        r.icon.setImageResource(icon); r.title.setText(title); r.summary.text = summary
+        r.root.setOnClickListener { click() }
+        b.categoryList.addView(r.root)
     }
 
-    /** Shows one category's settings, or the list for -1. */
+    private fun buildCategoryList() {
+        b.categoryList.removeAllViews()
+        val g = openGroup
+        // Home: what each group holds. A group: what each page is for, then its current state.
+        if (g < 0) groups.forEachIndexed { i, grp -> row(grp.icon, grp.title, getString(grp.desc)) { showGroup(i) } }
+        else groups[g].pages.forEach { i -> val c = categories[i]; row(c.icon, c.title, getString(c.desc) + "\n" + c.summary()) { showCategory(i) } }
+    }
+
+    /** Home (-1) or one group's list of pages. */
+    private fun showGroup(index: Int) {
+        if (index >= 0 && groups[index].pages.size == 1) { openGroup = index; showCategory(groups[index].pages[0]); return }
+        openGroup = index
+        showCategory(-1)
+    }
+
+    /** Shows one page of settings, or the current list (home or a group) for -1. */
     private fun showCategory(index: Int) {
         openCategory = index
+        if (index >= 0 && (openGroup < 0 || index !in groups[openGroup].pages)) openGroup = groups.indexOfFirst { index in it.pages }
         categories.forEachIndexed { i, c -> c.section.visibility = if (i == index) View.VISIBLE else View.GONE }
         b.categoryList.visibility = if (index < 0) View.VISIBLE else View.GONE
         if (index < 0) buildCategoryList()
-        b.pageTitle.text = if (index < 0) getString(R.string.settings) else getString(categories[index].title)
-        b.btnBack.visibility = if (index < 0) View.GONE else View.VISIBLE
-        backToList.isEnabled = index >= 0
+        b.pageTitle.text = when {
+            index >= 0 -> getString(categories[index].title)
+            openGroup >= 0 -> getString(groups[openGroup].title)
+            else -> getString(R.string.settings)
+        }
+        val home = index < 0 && openGroup < 0
+        b.btnBack.visibility = if (home) View.GONE else View.VISIBLE
+        backToList.isEnabled = !home
         b.root.scrollTo(0, 0)
     }
 
@@ -622,7 +656,8 @@ class SettingsActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_CATEGORY, openCategory)
+        outState.putInt(STATE_GROUP, openGroup)
     }
 
-    private companion object { const val STATE_CATEGORY = "category" }
+    private companion object { const val STATE_CATEGORY = "category"; const val STATE_GROUP = "group" }
 }

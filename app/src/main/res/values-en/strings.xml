@@ -7,7 +7,7 @@
     <string name="settings">Settings</string>
     <string name="mute">Mute</string>
 
-    <string name="status_not_configured">No server set up yet</string>
+    <string name="status_not_configured">No destination set up yet</string>
     <string name="status_connecting">Connecting · %1$s</string>
     <string name="status_streaming">Live · %1$s · %2$s</string>
     <string name="status_reconnecting">Reconnecting in %1$d s</string>
@@ -48,21 +48,20 @@
 
     <string name="back">Back</string>
     <string name="sum_cot">LAN CoT</string>
-    <string name="cat_video">Quality and sound</string>
-    <string name="cat_record">Record on the phone</string>
-    <string name="cat_atak">Show on the ATAK map</string>
-    <string name="cat_lan">Without a server (LAN)</string>
-    <string name="cat_advanced">Advanced: codecs and transport</string>
-    <string name="cat_about">Language and about</string>
+    <string name="cat_video">Quality &amp; Audio</string>
+    <string name="cat_record">Outage Recording</string>
+    <string name="cat_atak">ATAK Integration</string>
+    <string name="cat_lan">LAN Streaming</string>
+    <string name="cat_advanced">Codecs &amp; Protocols</string>
+    <string name="cat_about">Language &amp; About</string>
     <string name="sum_on">On</string>
     <string name="sum_off">Off</string>
     <string name="sum_all_off">All off</string>
     <string name="sum_audio_on">with sound</string>
     <string name="sum_audio_off">no sound</string>
-    <string name="sum_gap">Record during outages: %1$s</string>
     <string name="sum_lan_on">On · %1$s</string>
     <string name="sum_auto">Auto</string>
-    <string name="sum_second">+ second server</string>
+    <string name="sum_second">+ second destination</string>
     <string name="sum_version">Version %1$s</string>
     <string name="settings_language">Language</string>
     <string name="language_system">System</string>
@@ -88,9 +87,9 @@
     <string name="settings_rtsp_udp">Send RTSP over UDP</string>
     <string name="settings_rtsp_udp_hint">TCP is the default and the most reliable: it gets through 4G, NAT and firewalls. UDP has slightly lower latency on one LAN but often loses the picture across networks; turn it off if you cannot connect. Plain RTSP only; RTSPS always uses TCP.</string>
     <string name="settings_srt_latency">SRT latency (ms; 2000 for 4G or radio links)</string>
-    <string name="settings_server">Where to send (servers)</string>
-    <string name="settings_forget">Delete server settings and key</string>
-    <string name="settings_forget_confirm">Delete? You\'ll need to scan the QR code again to stream.</string>
+    <string name="settings_server">WAN Streaming</string>
+    <string name="settings_forget">Delete this destination and key</string>
+    <string name="settings_forget_confirm">Delete? You\'ll need to scan a QR or paste a URL again to stream.</string>
     <string name="settings_srt_not_open">not enabled on server</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
@@ -271,11 +270,11 @@
     <string name="record_stopped_space">Storage almost full: recording stopped and saved</string>
     <string name="import_summary_custom">Custom server\nAddress: %1$s\n(credentials saved, hidden)</string>
     <string name="dest_custom">custom server (%1$s · %2$s)</string>
-    <string name="second_title">Second server (optional)</string>
-    <string name="second_off">Not set. When set, the same picture is pushed to two servers at once, e.g. a backup server or a live platform. Both use upload bandwidth.</string>
+    <string name="second_title">Second destination (optional)</string>
+    <string name="second_off">Not set. When set, the same picture is pushed to two destinations at once, e.g. a backup server or a live platform. Both use upload bandwidth.</string>
     <string name="second_on">Also pushing to: %1$s</string>
-    <string name="second_set">Set second server</string>
-    <string name="second_change">Change second server</string>
+    <string name="second_set">Set second destination</string>
+    <string name="second_change">Change second destination</string>
     <string name="second_url">Publish URL</string>
     <string name="second_hint">Paste the full URL, e.g. srt://203.0.113.5:8890?streamid=publish:cam or rtmp://example.com/live/KEY. {name} stands for the stream name. Keys in the URL are stored encrypted on the phone.</string>
     <string name="second_remove">Remove</string>
@@ -285,7 +284,7 @@
     <string name="second_pill_live">2nd server %1$s</string>
     <string name="second_pill_connecting">2nd server connecting</string>
     <string name="second_pill_retrying">2nd server retrying</string>
-    <string name="detail_second">Second server: %1$s%2$s</string>
+    <string name="detail_second">Second destination: %1$s%2$s</string>
     <string name="second_pill_codec">2nd server (SRT) cannot take this codec</string>
     <string name="cert_untrusted">Server certificate not trusted: import its CA in Settings → Server</string>
     <string name="second_pill_auth">2nd server refused</string>
@@ -325,7 +324,7 @@
     <string name="filter_night_green_hint">Like night vision; gentle on dark-adapted eyes</string>
     <string name="filter_inverted">Inverted mono</string>
     <string name="filter_inverted_hint">Bright becomes dark; sometimes clearer under IR light</string>
-    <string name="tak_title">Send position to a TAK Server (optional)</string>
+    <string name="tak_title">TAK Server position reports (optional)</string>
     <string name="tak_cot">Send my position (seen beyond the local network)</string>
     <string name="tak_none">Not set up. Import the server\'s data package or certificates first. Streaming and LAN CoT work without it.</string>
     <string name="tak_summary">Sending to: %1$s\nUser certificate: %2$s\nThe password stays in the phone\'s keystore and is never uploaded</string>
@@ -376,15 +375,15 @@
     <string name="tak_forget">Delete this one</string>
     <string name="tak_forget_confirm">Delete %1$s? Its certificates and password are removed from the phone too.</string>
     <string name="tak_switched">Reports now go to %1$s</string>
-    <string name="server_history">Saved video servers (%1$d)</string>
-    <string name="server_history_title">Stream to which server?</string>
+    <string name="server_history">Saved destinations (%1$d)</string>
+    <string name="server_history_title">Stream to where?</string>
     <string name="server_switched">Streaming will go to %1$s</string>
     <string name="server_history_missing">This server\'s key is no longer on the phone. Scan it again</string>
     <string name="server_forget_confirm">Remove %1$s from the list? Its key is removed from the phone too.</string>
-    <string name="hint_video_server">Your video goes here when you go live (for example MediaMTX).</string>
+    <string name="hint_video_server">Your video goes here when you go live: your own server (e.g. MediaMTX), a live platform, or straight to a receiver (e.g. OBS).</string>
     <string name="hint_tak_server">Receives only your position and camera marker, not video. Streaming works without it.</string>
-    <string name="hint_server_add">If the server\'s web page has a QR, tap "Scan QR". If you only have a stream URL (RTSP, RTMP, SRT), tap "Paste URL". No certificates needed.</string>
-    <string name="video_server_title">Video server</string>
+    <string name="hint_server_add">Scan a QR if you have one; otherwise paste the stream URL (RTSP, RTMP, SRT). No certificates needed.</string>
+    <string name="video_server_title">Destination</string>
     <string name="kind_video">Video</string>
     <string name="kind_tak">TAK</string>
     <string name="server_scan">Scan QR</string>
@@ -394,4 +393,16 @@
     <string name="paste_url_title">Paste a stream URL</string>
     <string name="paste_url_hint">For example rtmp://live.example.com/app/key or srt://203.0.113.5:8890?streamid=publish:cam. {name} in the URL is replaced with the stream name.</string>
     <string name="url_saved">Saved. Streaming will go to %1$s</string>
+    <string name="grp_stream">Streaming</string>
+    <string name="grp_media">Encoding &amp; Transport</string>
+    <string name="desc_grp_stream">WAN, LAN and outage recording</string>
+    <string name="desc_grp_media">Quality, codecs, overlay and ATAK</string>
+    <string name="desc_wan">Over the internet to a server, live platform or receiver</string>
+    <string name="desc_lan">Straight to a receiver on the same Wi‑Fi, no internet</string>
+    <string name="desc_record">Records on the phone while the link is down</string>
+    <string name="desc_video">Resolution, frame rate, bitrate and sound</string>
+    <string name="desc_advanced">Codecs, transport protocol and latency</string>
+    <string name="desc_overlay">Time, coordinates and callsign on the picture</string>
+    <string name="desc_atak">Map position, KLV and viewing address</string>
+    <string name="desc_about">Language, version and updates</string>
 </resources>

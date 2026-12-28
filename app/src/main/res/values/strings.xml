@@ -8,7 +8,7 @@
     <string name="settings">設定</string>
     <string name="mute">靜音</string>
 
-    <string name="status_not_configured">尚未匯入伺服器設定</string>
+    <string name="status_not_configured">尚未設定推流目的地</string>
     <string name="status_connecting">連線中 · %1$s</string>
     <string name="status_streaming">推流中 · %1$s · %2$s</string>
     <string name="status_reconnecting">重新連線 · %1$d 秒後重試</string>
@@ -29,7 +29,7 @@
 
     <string name="onboard_title">三步開始推流</string>
     <string name="onboard_body">1. 允許相機與麥克風\n2. 掃描伺服器網頁上的 QR\n3. 按下開始</string>
-    <string name="import_title">匯入伺服器設定</string>
+    <string name="import_title">設定推流目的地</string>
     <string name="import_scan">掃描 QR</string>
     <string name="import_gallery">從相簿選 QR 圖片</string>
     <string name="import_no_qr_in_image">相簿裡的圖片找不到 QR，請換一張清楚一點的</string>
@@ -49,21 +49,20 @@
 
     <string name="back">返回</string>
     <string name="sum_cot">區網 CoT</string>
-    <string name="cat_video">畫質與聲音</string>
-    <string name="cat_record">錄在手機上</string>
-    <string name="cat_atak">ATAK 地圖顯示</string>
-    <string name="cat_lan">不用伺服器（區網直推）</string>
-    <string name="cat_advanced">進階：編碼與傳輸</string>
+    <string name="cat_video">畫質與音訊</string>
+    <string name="cat_record">斷線補錄</string>
+    <string name="cat_atak">ATAK 整合</string>
+    <string name="cat_lan">區域推流 LAN</string>
+    <string name="cat_advanced">編碼與協定</string>
     <string name="cat_about">語言與關於</string>
     <string name="sum_on">開</string>
     <string name="sum_off">關</string>
     <string name="sum_all_off">全部關閉</string>
     <string name="sum_audio_on">有聲音</string>
     <string name="sum_audio_off">無聲音</string>
-    <string name="sum_gap">斷線自動補錄：%1$s</string>
     <string name="sum_lan_on">開 · %1$s</string>
     <string name="sum_auto">自動</string>
-    <string name="sum_second">＋第二伺服器</string>
+    <string name="sum_second">＋第二目的地</string>
     <string name="sum_version">版本 %1$s</string>
     <string name="settings_language">語言</string>
     <string name="language_system">跟隨系統</string>
@@ -89,9 +88,9 @@
     <string name="settings_rtsp_udp">RTSP 改用 UDP 傳送</string>
     <string name="settings_rtsp_udp_hint">預設走 TCP，最穩，穿得過 4G、NAT 與防火牆。UDP 在同一個區網延遲稍低，但跨網路常收不到畫面，連不上請關掉。只對未加密的 RTSP 有效，RTSPS 一律走 TCP。</string>
     <string name="settings_srt_latency">SRT 延遲（毫秒；4G／無線電建議 2000）</string>
-    <string name="settings_server">推流到哪裡（伺服器）</string>
-    <string name="settings_forget">刪除伺服器設定與金鑰</string>
-    <string name="settings_forget_confirm">確定刪除？刪除後要重新掃描 QR 才能推流。</string>
+    <string name="settings_server">廣域推流 WAN</string>
+    <string name="settings_forget">刪除目前的目的地與金鑰</string>
+    <string name="settings_forget_confirm">確定刪除？刪除後要重新掃描 QR 或貼上網址才能推流。</string>
     <string name="settings_srt_not_open">伺服器尚未開放</string>
     <string name="cancel">取消</string>
     <string name="delete">刪除</string>
@@ -272,24 +271,24 @@
     <string name="record_stopped_space">手機空間快滿了，已自動停止錄影並存到相簿</string>
     <string name="import_summary_custom">自訂伺服器\n位址：%1$s\n（帳號密碼已存，不顯示）</string>
     <string name="dest_custom">自訂伺服器（%1$s · %2$s）</string>
-    <string name="second_title">第二伺服器（選用）</string>
-    <string name="second_off">未設定。設定後，同一路畫面會同時推到兩台伺服器，例如備援伺服器或直播平台。兩台都會用到上傳頻寬。</string>
+    <string name="second_title">第二目的地（選用）</string>
+    <string name="second_off">未設定。設定後，同一路畫面會同時推到兩個目的地，例如備援伺服器或直播平台。兩邊都會用到上傳頻寬。</string>
     <string name="second_on">同時推到：%1$s</string>
-    <string name="second_set">設定第二伺服器</string>
-    <string name="second_change">變更第二伺服器</string>
+    <string name="second_set">設定第二目的地</string>
+    <string name="second_change">變更第二目的地</string>
     <string name="second_url">推流網址</string>
     <string name="second_hint">貼上完整網址，例如 srt://203.0.113.5:8890?streamid=publish:cam 或 rtmp://example.com/live/金鑰。可用 {name} 代表畫面名稱。網址內的金鑰會加密保存在手機。</string>
     <string name="second_remove">移除</string>
     <string name="second_bad_scheme">只支援 srt、rtmp、rtmps、rtsp、rtsps 開頭的網址</string>
-    <string name="second_bad_host">網址裡找不到伺服器位址</string>
-    <string name="second_lan_note">區網直推模式下不會推到第二伺服器。</string>
-    <string name="second_pill_live">第二伺服器 %1$s</string>
-    <string name="second_pill_connecting">第二伺服器連線中</string>
-    <string name="second_pill_retrying">第二伺服器重試中</string>
-    <string name="detail_second">第二伺服器：%1$s%2$s</string>
-    <string name="second_pill_codec">第二伺服器（SRT）不支援目前的編碼</string>
+    <string name="second_bad_host">網址裡找不到主機位址</string>
+    <string name="second_lan_note">區網直推模式下不會推到第二目的地。</string>
+    <string name="second_pill_live">第二目的地 %1$s</string>
+    <string name="second_pill_connecting">第二目的地連線中</string>
+    <string name="second_pill_retrying">第二目的地重試中</string>
+    <string name="detail_second">第二目的地：%1$s%2$s</string>
+    <string name="second_pill_codec">第二目的地（SRT）不支援目前的編碼</string>
     <string name="cert_untrusted">伺服器憑證不受信任：到 設定 → 伺服器 匯入 CA 憑證</string>
-    <string name="second_pill_auth">第二伺服器拒絕連線</string>
+    <string name="second_pill_auth">第二目的地拒絕連線</string>
     <string name="trust_title">自簽憑證的伺服器</string>
     <string name="trust_none">使用手機內建的憑證（一般公開網站憑證）。伺服器用自簽憑證時，匯入它的 CA。</string>
     <plurals name="trust_count">
@@ -325,7 +324,7 @@
     <string name="filter_night_green_hint">像夜視鏡，暗處看螢幕不刺眼</string>
     <string name="filter_inverted">反白黑白</string>
     <string name="filter_inverted_hint">亮的變暗，紅外線照明下有時更清楚</string>
-    <string name="tak_title">把位置送到 TAK Server（選用）</string>
+    <string name="tak_title">TAK Server 位置回報（選用）</string>
     <string name="tak_cot">送出我的位置（不在同一個區網也看得到）</string>
     <string name="tak_none">未設定。匯入伺服器的資料包或憑證後才能開。不用的話不影響推流與區網 CoT。</string>
     <string name="tak_summary">目前送到：%1$s\n使用者憑證：%2$s\n密碼存在手機金鑰庫，不會上傳</string>
@@ -376,15 +375,15 @@
     <string name="tak_forget">刪除這台</string>
     <string name="tak_forget_confirm">刪除 %1$s？它的憑證和密碼也會一起從手機刪掉。</string>
     <string name="tak_switched">之後會送到 %1$s</string>
-    <string name="server_history">已存的影像伺服器（%1$d）</string>
-    <string name="server_history_title">要推到哪一台伺服器？</string>
+    <string name="server_history">已存的目的地（%1$d）</string>
+    <string name="server_history_title">要推到哪裡？</string>
     <string name="server_switched">之後會推到 %1$s</string>
     <string name="server_history_missing">這台的金鑰已不在手機上，請重新掃描</string>
     <string name="server_forget_confirm">從清單刪除 %1$s？它的金鑰也會一起從手機刪掉。</string>
-    <string name="hint_video_server">按開始推流時影像送到這裡（例如 MediaMTX）。</string>
+    <string name="hint_video_server">按開始推流時影像送到這裡：自架伺服器（如 MediaMTX）、直播平台，或直接給接收端（如 OBS）。</string>
     <string name="hint_tak_server">只收你的位置和攝影機標記，不收影像。不用的話不影響推流。</string>
-    <string name="hint_server_add">伺服器網頁上有 QR 就按「掃描 QR」；只有一個推流網址（RTSP、RTMP、SRT）就按「貼上網址」，不用憑證。</string>
-    <string name="video_server_title">影像伺服器</string>
+    <string name="hint_server_add">有 QR 就掃描；只有推流網址（RTSP、RTMP、SRT）就直接貼上，不用憑證。</string>
+    <string name="video_server_title">推流目的地</string>
     <string name="kind_video">影像</string>
     <string name="kind_tak">TAK</string>
     <string name="server_scan">掃描 QR</string>
@@ -394,4 +393,16 @@
     <string name="paste_url_title">貼上推流網址</string>
     <string name="paste_url_hint">例如 rtmp://live.example.com/app/金鑰 或 srt://203.0.113.5:8890?streamid=publish:cam。網址裡的 {name} 會換成畫面名稱。</string>
     <string name="url_saved">已設定，之後推到 %1$s</string>
+    <string name="grp_stream">推流設定</string>
+    <string name="grp_media">編碼與傳輸</string>
+    <string name="desc_grp_stream">WAN、LAN 與斷線補錄</string>
+    <string name="desc_grp_media">畫質、編碼、疊字與 ATAK</string>
+    <string name="desc_wan">經網際網路推到伺服器、直播平台或接收端</string>
+    <string name="desc_lan">同一個 Wi‑Fi 內直接給接收端，不經網際網路</string>
+    <string name="desc_record">斷線期間先錄在手機，畫面不遺失</string>
+    <string name="desc_video">解析度、幀率、碼率與聲音</string>
+    <string name="desc_advanced">編碼格式、傳輸協定與延遲</string>
+    <string name="desc_overlay">在畫面上加時間、座標與呼號</string>
+    <string name="desc_atak">地圖位置、KLV 與觀看位址</string>
+    <string name="desc_about">介面語言、版本與更新</string>
 </resources>
