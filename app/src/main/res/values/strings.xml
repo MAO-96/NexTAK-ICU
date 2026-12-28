@@ -29,7 +29,7 @@
 
     <string name="onboard_title">三步開始推流</string>
     <string name="onboard_body">1. 允許相機與麥克風\n2. 掃描伺服器網頁上的 QR\n3. 按下開始</string>
-    <string name="import_title">設定推流目的地</string>
+    <string name="import_title">設定接收端</string>
     <string name="import_scan">掃描 QR</string>
     <string name="import_gallery">從相簿選 QR 圖片</string>
     <string name="import_no_qr_in_image">相簿裡的圖片找不到 QR，請換一張清楚一點的</string>
@@ -38,7 +38,7 @@
     <string name="import_none">無</string>
     <string name="import_yes">已開放</string>
     <string name="import_no">伺服器尚未開放</string>
-    <string name="import_name">畫面名稱</string>
+    <string name="import_name">串流名稱</string>
     <string name="import_name_error">只能用小寫英文、數字和 -，開頭結尾不能是 -</string>
     <string name="import_save">儲存並開始使用</string>
     <string name="import_failed_empty">沒有內容</string>
@@ -127,7 +127,7 @@
     <string name="relay_user">帳號（選填）</string>
     <string name="relay_password">密碼（選填）</string>
     <string name="relay_audio">一併轉推聲音（AAC）</string>
-    <string name="relay_name">畫面名稱</string>
+    <string name="relay_name">串流名稱</string>
     <string name="relay_bad_url">位址要以 rtsp:// 開頭</string>
     <string name="relay_name_taken">這個名稱已經用過了</string>
     <string name="relay_limit">每支手機最多同時推 5 路，請先停掉其中一路</string>
@@ -145,7 +145,7 @@
     <string name="overlay_title">畫面疊加</string>
     <string name="overlay_enable">啟用畫面疊加</string>
     <string name="overlay_callsign">呼號</string>
-    <string name="perm_location">疊字與照片位置需要定位權限</string>
+    <string name="perm_location">畫面疊加與照片位置需要定位權限</string>
     <string name="night_mode">夜間紅光模式</string>
     <string name="dim_screen">暗螢幕（推流不中斷）</string>
     <string name="dim_hint">推流持續中\n點兩下恢復畫面</string>
@@ -183,7 +183,7 @@
     <string name="widget_start">開始推流</string>
     <string name="widget_stop">推流中 · 點一下停止</string>
     <string name="onboard_lan">沒有伺服器？只在區網用</string>
-    <string name="onboard_lan_done">已切到區網模式：影像直接群播到同一個 Wi‑Fi。可在設定改回伺服器。</string>
+    <string name="onboard_lan_done">已切換為區域 LAN 模式，影像直接群播至同一 Wi‑Fi。可於 設定 → 推流設定 變更。</string>
     <string name="source_guide">連接其他設備（指南）…</string>
     <string name="source_guide_hint">無人機、運動相機、擷取卡、編碼器：一步一步教你接</string>
     <string name="guide_title">連接其他設備</string>
@@ -202,7 +202,7 @@
     <string name="guide_screen_title">其他 App 的畫面</string>
     <string name="guide_screen_steps">主畫面「來源 → 手機螢幕畫面」，每次都要你同意。適合推送地圖、飛行或監控 App。</string>
     <string name="guide_generate">產生這台設備的推流位址</string>
-    <string name="guide_generate_hint">每台設備用不同的畫面名稱。一支手機帳號最多 5 個畫面同時播。</string>
+    <string name="guide_generate_hint">每台設備請使用不同的串流名稱。一個帳號最多 5 路同時播放。</string>
     <string name="guide_route_title">設備從哪裡連到伺服器？</string>
     <string name="guide_route_public">任何網路 · %1$s（加密）</string>
     <string name="guide_route_lan">區網／VPN · %1$s · %2$s</string>
@@ -244,7 +244,7 @@
     <string name="help_flip">切鏡頭：前後鏡頭互換。</string>
     <string name="help_live">中間的大紅鈕：開始推流。推流中變成方塊，再按一次停止。上方會先寫出會推到哪裡。</string>
     <string name="help_tools">工具：補光燈、夜間紅光、暗螢幕、影像濾鏡、轉推網路設備、連接其他設備的教學。</string>
-    <string name="help_settings">設定：畫質、聲音、畫面名稱、疊字、區網與 ATAK、伺服器。</string>
+    <string name="help_settings">設定：推流設定、位置回報、畫面、編碼與傳輸、識別與疊加、系統。</string>
     <string name="help_photo">拍照：存一張目前畫面到相簿（含位置）。</string>
     <string name="help_record">錄影：同時在手機上錄一份備份，不影響推流。</string>
     <string name="help_mute">靜音：只關掉聲音，畫面繼續推。</string>
@@ -273,9 +273,9 @@
     <string name="second_pill_live">同步接收端 %1$s</string>
     <string name="second_pill_connecting">同步接收端連線中</string>
     <string name="second_pill_retrying">同步接收端重試中</string>
-    <string name="detail_second">第二目的地：%1$s%2$s</string>
+    <string name="detail_second">同步接收端：%1$s%2$s</string>
     <string name="second_pill_codec">同步接收端（SRT）不支援目前的編碼格式</string>
-    <string name="cert_untrusted">伺服器憑證不受信任：到 設定 → 伺服器 匯入 CA 憑證</string>
+    <string name="cert_untrusted">接收端憑證不受信任：請至 設定 → 推流設定 → 自簽憑證 匯入其 CA 憑證</string>
     <string name="second_pill_auth">同步接收端拒絕連線</string>
     <string name="trust_title">自簽憑證（選用）</string>
     <string name="trust_none">使用系統內建憑證</string>
@@ -343,7 +343,7 @@
     <string name="err_source_ended">設備的影像停了，正在重新連線</string>
     <string name="import_intro">伺服器網頁上有推流 QR。三種方式擇一：用相機掃、從截圖讀，或貼上複製的文字。</string>
     <string name="import_paste_short">貼上文字或推流位址</string>
-    <string name="import_paste_hint">可以貼網頁「全部複製」的整段文字，或任何伺服器的位址（rtsp://、rtmp://、srt://…）。同時推多路時，位址裡可用 {name} 代表畫面名稱。</string>
+    <string name="import_paste_hint">可貼上網頁「全部複製」的整段文字，或任何推流網址（rtsp://、rtmp://、srt://…）；{name} 代表串流名稱。</string>
     <string name="import_name_hint">這支手機在伺服器上的名稱，ATAK 和網頁用它找到你。只能用小寫英文、數字和 -。</string>
     <string name="relay_url_hint">設備說明書或 App 裡會寫，例如 rtsp://203.0.113.20:554/stream1</string>
     <string name="relay_name_hint">在伺服器和 ATAK 上顯示的名稱，每台設備要不同。只能用小寫英文、數字和 -。</string>
@@ -373,9 +373,6 @@
     <string name="paste_url_title">貼上推流網址</string>
     <string name="paste_url_hint">例如 rtmp://live.example.com/app/金鑰；{name} 代表串流名稱。</string>
     <string name="url_saved">已套用接收端：%1$s</string>
-    <string name="grp_stream">推流設定</string>
-    <string name="desc_grp_stream">影像傳送、位置回報、編碼與斷線補錄</string>
-    <string name="desc_record">連線中斷時自動於本機錄影</string>
     <string name="tx_mode">傳送模式</string>
     <string name="hint_tx_mode">選擇影像串流之傳送路徑。</string>
     <string name="mode_wan">廣域 WAN\n經網際網路傳送至接收端。</string>
@@ -432,12 +429,12 @@
     <string name="help_open">操作說明</string>
     <string name="diagnostics_open">診斷資訊</string>
     <string name="hint_diagnostics">匯出供技術支援使用，不含金鑰與密碼。</string>
-    <string name="cat_send">影像傳送</string>
+    <string name="cat_send">推流設定</string>
     <string name="desc_send">傳送模式、接收端與憑證</string>
     <string name="cat_position">位置回報</string>
     <string name="desc_position">TAK Server、區網 CoT 與觀看位址</string>
-    <string name="cat_media">編碼與傳輸</string>
-    <string name="desc_media">視訊、音訊與傳輸協定</string>
+    <string name="cat_media">畫面、編碼與傳輸</string>
+    <string name="desc_media">視訊、音訊、傳輸協定與斷線補錄</string>
     <string name="grp_identity">識別與疊加</string>
     <string name="desc_identity">呼號、畫面疊加與 KLV</string>
     <string name="grp_system">系統</string>

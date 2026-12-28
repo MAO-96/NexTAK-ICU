@@ -46,30 +46,27 @@ class SettingsSnapshotTest {
 
     @Test fun home() = shot("settings_home", -1)
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun homeEn() = shot("settings_home_en", -1)
-    @Test fun groupStream() = shot("settings_group_stream", -10)
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun groupStreamEn() = shot("settings_group_stream_en", -10)
-    @Test fun send() = shot("settings_1_1_send", 0)
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun sendEn() = shot("settings_1_1_send_en", 0)
+    @Test fun send() = shot("settings_1_stream", 0)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun sendEn() = shot("settings_1_stream_en", 0)
     // The key store does not run here, so fake what showServer() shows with a named receiver saved.
-    @Test fun sendConfigured() { prefs.txMode = AppPrefs.TxMode.WAN_LAN; shot("settings_1_1_send_wan_lan", 0) { a ->
+    @Test fun sendConfigured() { prefs.txMode = AppPrefs.TxMode.WAN_LAN; shot("settings_1_stream_wan_lan", 0) { a ->
         a.findViewById<android.widget.TextView>(R.id.serverSummary).text = "HQ\nRTMPS · live.example.com"
         a.findViewById<android.widget.Button>(R.id.btnServerHistory).apply { isEnabled = true; text = a.getString(R.string.saved_list_n, 2) }
         a.findViewById<android.widget.TextView>(R.id.secondSummary).text = a.getString(R.string.second_on, "SRT · 203.0.113.5")
         a.findViewById<android.widget.Button>(R.id.btnSecondRemove).visibility = View.VISIBLE
     } }
-    @Test fun sendLan() { prefs.txMode = AppPrefs.TxMode.LAN; prefs.videoFormat = io.github.mao96.streamcore.service.VideoFormat.AV1; shot("settings_1_1_send_lan", 0) }
-    @Test fun position() = shot("settings_1_2_position", 1)
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun positionEn() = shot("settings_1_2_position_en", 1)
+    @Test fun sendLan() { prefs.txMode = AppPrefs.TxMode.LAN; prefs.videoFormat = io.github.mao96.streamcore.service.VideoFormat.AV1; shot("settings_1_stream_lan", 0) }
+    @Test fun position() = shot("settings_2_position", 1)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun positionEn() = shot("settings_2_position_en", 1)
     // The key store does not run here, so fake what showTak() shows with three servers imported.
-    @Test fun positionTak() { prefs.atakVideo = true; shot("settings_1_2_position_tak", 1) { a ->
+    @Test fun positionTak() { prefs.atakVideo = true; shot("settings_2_position_tak", 1) { a ->
         a.findViewById<android.widget.TextView>(R.id.takSummary).text = a.getString(R.string.tak_summary, "tak.example.com:8089", "alpha")
         a.findViewById<android.widget.Button>(R.id.btnTakSwitch).apply { isEnabled = true; text = a.getString(R.string.saved_list_n, 3) }
     } }
-    @Test fun media() = shot("settings_1_3_media", 2)
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun mediaEn() = shot("settings_1_3_media_en", 2)
-    @Test fun record() = shot("settings_1_4_record", 3)
-    @Test fun identity() = shot("settings_2_identity", 4)
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun identityEn() = shot("settings_2_identity_en", 4)
-    @Test fun system() = shot("settings_3_system", 5)
-    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun systemEn() = shot("settings_3_system_en", 5)
+    @Test fun media() = shot("settings_3_media", 2)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun mediaEn() = shot("settings_3_media_en", 2)
+    @Test fun identity() = shot("settings_4_identity", 3)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun identityEn() = shot("settings_4_identity_en", 3)
+    @Test fun system() = shot("settings_5_system", 4)
+    @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun systemEn() = shot("settings_5_system_en", 4)
 }

@@ -28,7 +28,7 @@
 
     <string name="onboard_title">Live in three steps</string>
     <string name="onboard_body">1. Allow camera and microphone\n2. Scan the QR code on the server page\n3. Tap Go live</string>
-    <string name="import_title">Import server settings</string>
+    <string name="import_title">Set up receiver</string>
     <string name="import_scan">Scan QR code</string>
     <string name="import_gallery">Pick QR image from gallery</string>
     <string name="import_no_qr_in_image">No QR code found in that image. Try a clearer one</string>
@@ -144,7 +144,7 @@
     <string name="overlay_title">Overlay</string>
     <string name="overlay_enable">Show overlay</string>
     <string name="overlay_callsign">Callsign</string>
-    <string name="perm_location">Overlay and photo location need location access</string>
+    <string name="perm_location">The overlay and photo location need location permission</string>
     <string name="night_mode">Red night mode</string>
     <string name="dim_screen">Dark screen (keeps streaming)</string>
     <string name="dim_hint">Still streaming\nDouble tap to wake</string>
@@ -182,7 +182,7 @@
     <string name="widget_start">Start streaming</string>
     <string name="widget_stop">Live · tap to stop</string>
     <string name="onboard_lan">No server? Use on the LAN only</string>
-    <string name="onboard_lan_done">LAN mode on: video goes straight to the same Wi‑Fi. Switch back to a server in Settings.</string>
+    <string name="onboard_lan_done">Switched to LAN mode: video goes straight to the same Wi‑Fi. Change it in Settings → Streaming.</string>
     <string name="source_guide">Connect another device (guide)…</string>
     <string name="source_guide_hint">Drones, action cameras, capture cards, encoders: step by step</string>
     <string name="guide_title">Connect another device</string>
@@ -243,7 +243,7 @@
     <string name="help_flip">Flip: switch between back and front camera.</string>
     <string name="help_live">Big red button: start streaming. While live it shows a square; tap again to stop. The line at the top says where it will go.</string>
     <string name="help_tools">Tools: flash light, red night mode, dark screen, picture filter, relay network devices, guides for other devices.</string>
-    <string name="help_settings">Settings: quality, sound, stream name, overlay, LAN and ATAK, server.</string>
+    <string name="help_settings">Settings: streaming, position reporting, picture/encoding/transport, identity and overlay, system.</string>
     <string name="help_photo">Photo: save the current picture to the gallery (with location).</string>
     <string name="help_record">Record: keep a backup recording on the phone; streaming is not affected.</string>
     <string name="help_mute">Mute: turn off sound only; video keeps going.</string>
@@ -272,9 +272,9 @@
     <string name="second_pill_live">Additional %1$s</string>
     <string name="second_pill_connecting">Additional receiver connecting</string>
     <string name="second_pill_retrying">Additional receiver retrying</string>
-    <string name="detail_second">Second destination: %1$s%2$s</string>
+    <string name="detail_second">Additional receiver: %1$s%2$s</string>
     <string name="second_pill_codec">Additional receiver (SRT) cannot take this codec</string>
-    <string name="cert_untrusted">Server certificate not trusted: import its CA in Settings → Server</string>
+    <string name="cert_untrusted">Receiver certificate not trusted: import its CA in Settings → Streaming → Self-signed certificate</string>
     <string name="second_pill_auth">Additional receiver refused</string>
     <string name="trust_title">Self-signed certificate (optional)</string>
     <string name="trust_none">Using the system certificates</string>
@@ -373,9 +373,6 @@
     <string name="paste_url_title">Paste publish URL</string>
     <string name="paste_url_hint">e.g. rtmp://live.example.com/app/key; {name} stands for the stream name.</string>
     <string name="url_saved">Receiver set: %1$s</string>
-    <string name="grp_stream">Streaming</string>
-    <string name="desc_grp_stream">Transmission, position, encoding and outage recording</string>
-    <string name="desc_record">Records on the phone during outages</string>
     <string name="tx_mode">Transmission mode</string>
     <string name="hint_tx_mode">Selects the path of the video stream.</string>
     <string name="mode_wan">Wide area (WAN)\nSends over the internet to the receiver.</string>
@@ -432,12 +429,12 @@
     <string name="help_open">User guide</string>
     <string name="diagnostics_open">Diagnostics</string>
     <string name="hint_diagnostics">Exported for technical support; contains no keys or passwords.</string>
-    <string name="cat_send">Video transmission</string>
+    <string name="cat_send">Streaming</string>
     <string name="desc_send">Mode, receivers and certificates</string>
     <string name="cat_position">Position reporting</string>
     <string name="desc_position">TAK Server, LAN CoT and viewing address</string>
-    <string name="cat_media">Encoding and transport</string>
-    <string name="desc_media">Video, audio and protocol</string>
+    <string name="cat_media">Picture, encoding and transport</string>
+    <string name="desc_media">Video, audio, protocol and outage recording</string>
     <string name="grp_identity">Identity and overlay</string>
     <string name="desc_identity">Callsign, overlay and KLV</string>
     <string name="grp_system">System</string>

@@ -692,30 +692,27 @@ class SettingsActivity : AppCompatActivity() {
                 ).joinToString("、").ifEmpty { getString(R.string.sum_all_off) }
             },
             /* 2 */ Category(R.drawable.ic_set_video, R.string.cat_media, R.string.desc_media, b.secMedia) {
-                listOf("${prefs.quality.height}p${prefs.fps}", prefs.videoFormat.label,
+                listOfNotNull("${prefs.quality.height}p${prefs.fps}", prefs.videoFormat.label,
                     if (prefs.audio) prefs.audioFormat.label else getString(R.string.sum_audio_off),
-                    prefs.lockedProtocol?.name ?: getString(R.string.sum_auto)).joinToString(" · ")
+                    prefs.lockedProtocol?.name ?: getString(R.string.sum_auto),
+                    getString(R.string.cat_record).takeIf { prefs.gapRecording }).joinToString(" · ")
             },
-            /* 3 */ Category(R.drawable.ic_record, R.string.cat_record, R.string.desc_record, b.secRecord) { onOff(prefs.gapRecording) },
-            /* 4 */ Category(R.drawable.ic_set_overlay, R.string.grp_identity, R.string.desc_identity, b.secOverlay) {
+            /* 3 */ Category(R.drawable.ic_set_overlay, R.string.grp_identity, R.string.desc_identity, b.secOverlay) {
                 listOfNotNull(prefs.callsign, getString(R.string.overlay_title).takeIf { prefs.overlay.enabled }, "KLV".takeIf { prefs.klv }).joinToString(" · ")
             },
-            /* 5 */ Category(R.drawable.ic_set_info, R.string.grp_system, R.string.desc_system, b.secAbout) {
+            /* 4 */ Category(R.drawable.ic_set_info, R.string.grp_system, R.string.desc_system, b.secAbout) {
                 getString(R.string.sum_version, BuildConfig.VERSION_NAME)
             },
         )
     }
 
-    /** The first screen: a few groups, each opening a short list of pages (a group of one opens its page). */
+    /**
+     * The first screen. Each entry opens one page; a group of several pages (a list in between)
+     * is still supported but none is used now: Mao asked for one level less.
+     */
     private class Group(val icon: Int, val title: Int, val desc: Int, val pages: List<Int>)
 
-    private val groups by lazy {
-        listOf(
-            Group(R.drawable.ic_set_server, R.string.grp_stream, R.string.desc_grp_stream, listOf(0, 1, 2, 3)),
-            Group(R.drawable.ic_set_overlay, R.string.grp_identity, R.string.desc_identity, listOf(4)),
-            Group(R.drawable.ic_set_info, R.string.grp_system, R.string.desc_system, listOf(5)),
-        )
-    }
+    private val groups by lazy { categories.indices.map { i -> categories[i].let { Group(it.icon, it.title, it.desc, listOf(i)) } } }
 
     private fun serverSummary(): String {
         val p = ProfileRepository(this).load()
@@ -758,7 +755,10 @@ class SettingsActivity : AppCompatActivity() {
         b.categoryList.removeAllViews()
         val g = openGroup
         // Home: what each group holds. A group: what each page is for, then its current state.
-        if (g < 0) groups.forEachIndexed { i, grp -> row(grp.icon, grp.title, getString(grp.desc)) { showGroup(i) } }
+        if (g < 0) groups.forEachIndexed { i, grp ->
+            val one = grp.pages.singleOrNull()?.let { categories[it] }
+            row(grp.icon, grp.title, getString(grp.desc) + (one?.let { "\n" + it.summary() } ?: "")) { showGroup(i) }
+        }
         else groups[g].pages.forEach { i -> val c = categories[i]; row(c.icon, c.title, getString(c.desc) + "\n" + c.summary()) { showCategory(i) } }
     }
 
