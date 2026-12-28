@@ -14,6 +14,8 @@ data class StreamSettings(
     val fps: Int = 30,
     /** When set, send to the local network instead of the server (no server needed). */
     val localOutput: LocalOutput? = null,
+    /** "WAN first, LAN backup": send here while the server cannot be reached (unencrypted, opt-in). */
+    val lanFallback: LocalOutput? = null,
     /** Callsign for CoT reports to ATAK on the LAN; null turns them off. */
     val cotCallsign: String? = null,
     /** Callsign for CoT reports to the imported TAK Server (optional feature); null turns them off. */

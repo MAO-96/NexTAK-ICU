@@ -26,8 +26,9 @@ class ProfileRepository(context: Context) {
         )
     }
 
-    fun save(profile: ServerProfile) {
-        remember(profile)
+    /** Saves [profile] as the current receiver; [name] is the user's label for it in the saved list. */
+    fun save(profile: ServerProfile, name: String? = null) {
+        remember(profile, name)
         profile.customUrl?.let { url ->
             secrets.put(SECRET_CUSTOM, url); secrets.put(SECRET_KEY, null)
             prefs.edit { putString(KEY_PROFILE, JSONObject().put("custom", true).toString()) }
@@ -71,8 +72,9 @@ class ProfileRepository(context: Context) {
         prefs.edit { putString(KEY_HISTORY, ProfileHistory.encode(history().filterNot { it.id == id })) }
     }
 
-    private fun remember(p: ServerProfile) {
-        val e = ProfileHistory.entryFor(p)
+    private fun remember(p: ServerProfile, name: String? = null) {
+        // Re-saving without a name (e.g. switching back from the list) keeps the name given before.
+        val e = ProfileHistory.entryFor(p, name).let { e -> if (e.name == null) e.copy(name = history().firstOrNull { it.id == e.id }?.name) else e }
         if (e.custom) secrets.put(histUrl(e.id), p.customUrl) else secrets.put(histKey(e.id), p.key)
         val list = ProfileHistory.upsert(history(), e)
         // Drop the secrets of entries pushed out of the list.

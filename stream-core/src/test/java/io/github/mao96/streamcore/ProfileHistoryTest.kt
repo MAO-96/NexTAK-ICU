@@ -45,6 +45,13 @@ class ProfileHistoryTest {
         assertEquals("cam5", l.first().device); assertEquals(ProfileHistory.MAX, l.size)
     }
 
+    @Test fun userNameWinsAndRoundTrips() {
+        val e = ProfileHistory.entryFor(c, " HQ ")
+        assertEquals("HQ", e.label)
+        assertEquals(e, ProfileHistory.decode(ProfileHistory.encode(listOf(e))).single())
+        assertEquals(ProfileHistory.entryFor(c).id, e.id)
+    }
+
     @Test fun junkIsIgnored() {
         assertEquals(emptyList<ProfileHistory.Entry>(), ProfileHistory.decode("{"))
         assertEquals("?", ProfileHistory.labelOf("not a url"))

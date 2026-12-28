@@ -214,6 +214,8 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_AUTO_START, false)) { autoStartPending = true; maybeAutoStart() }
         if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) { usbPending = true; maybeUseUsb() }
+        // From Settings → System: help and diagnostics live here, next to the status they describe.
+        when (intent.getStringExtra(EXTRA_SHOW)) { SHOW_HELP -> showHelp(); SHOW_DIAGNOSTICS -> shareDiagnostics() }
     }
 
     /**
@@ -362,7 +364,7 @@ class MainActivity : AppCompatActivity() {
 
         val proto = st.candidate?.protocol
         val route = proto?.let { if (RtspTransport.useUdp(it, prefs.rtspUdp)) "${it.name}/UDP" else it.name }
-            ?: if (st.localUrl != null) getString(R.string.route_lan) else ""
+            ?: if (st.lanFallback) getString(R.string.route_lan_backup) else if (st.localUrl != null) getString(R.string.route_lan) else ""
         b.statusPill.text = when (st.state) {
             State.IDLE -> getString(R.string.status_ready)
             State.NOT_CONFIGURED -> getString(R.string.status_not_configured)
@@ -421,12 +423,12 @@ class MainActivity : AppCompatActivity() {
     /** "Press start to send to: server (auto) · 720p30 · stream cam" — what will happen, before it happens. */
     private fun destination(st: StreamStatus): String {
         val where = when {
-            prefs.localMode -> getString(R.string.dest_lan, prefs.localAddr)
+            prefs.txMode == AppPrefs.TxMode.LAN -> getString(R.string.dest_lan, prefs.localAddr)
             else -> ProfileRepository(this).load()?.customUrl?.let { u ->
                 val uri = runCatching { java.net.URI(u) }.getOrNull()
                 getString(R.string.dest_custom, uri?.scheme?.uppercase().orEmpty(), uri?.host.orEmpty())
             } ?: getString(R.string.dest_server, prefs.lockedProtocol?.name ?: getString(R.string.dest_auto))
-        }
+        }.let { if (prefs.txMode == AppPrefs.TxMode.WAN_LAN) it + getString(R.string.dest_lan_backup) else it }
         val size = st.videoSize ?: "${prefs.quality.height}p${prefs.fps}"
         return getString(R.string.dest_line, where, size, prefs.streamName)
     }
@@ -697,8 +699,8 @@ class MainActivity : AppCompatActivity() {
             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("state=${st.state} health=${st.health}")
             st.candidate?.let { appendLine("route=${it.protocol.name} ${it.host}") }
-            if (st.localUrl != null) appendLine("route=LAN udp")
-            appendLine("mode=${if (prefs.localMode) "lan" else "server"} protocol=${prefs.lockedProtocol?.name ?: "auto"} srtLatency=${prefs.srtLatencyMs}ms")
+            if (st.localUrl != null) appendLine(if (st.lanFallback) "route=LAN udp (backup)" else "route=LAN udp")
+            appendLine("mode=${prefs.txMode.name.lowercase()} protocol=${prefs.lockedProtocol?.name ?: "auto"} srtLatency=${prefs.srtLatencyMs}ms")
             appendLine("video=${st.videoSize ?: "${prefs.quality.height}p${prefs.fps}"} codecs=${st.codecs ?: "-"} audio=${prefs.audio}")
             appendLine("bitrate=${st.bitrateBps} target=${st.targetBitrateBps} congestion=%.0f%% dropped=${st.droppedVideoFrames}".format(st.congestionPercent))
             appendLine("thermal=${st.thermalThrottled} lowBattery=${st.lowBatteryThrottled} battery=${st.batteryPercent ?: "-"} charging=${st.charging} temp=${st.batteryTempC ?: "-"}")
@@ -726,6 +728,10 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** Set by the Quick Settings tile: start streaming right away. */
         const val EXTRA_AUTO_START = "auto_start"
+        /** Set by Settings: open [SHOW_HELP] or share [SHOW_DIAGNOSTICS] on return. */
+        const val EXTRA_SHOW = "show"
+        const val SHOW_HELP = "help"
+        const val SHOW_DIAGNOSTICS = "diagnostics"
         private var updateCheckedThisRun = false
     }
 

@@ -30,6 +30,8 @@ data class StreamStatus(
     val videoSize: String? = null,
     /** Sending to the local network (UDP) instead of the server; unencrypted. */
     val localUrl: String? = null,
+    /** Streaming to the LAN backup because the server could not be reached ("WAN first, LAN backup"). */
+    val lanFallback: Boolean = false,
     /** Codecs actually in use, e.g. "H.265 · Opus". */
     val codecs: String? = null,
     /** The optional second server, or null when none is set (or not streaming). */

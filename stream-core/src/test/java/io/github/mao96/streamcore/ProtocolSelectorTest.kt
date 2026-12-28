@@ -14,6 +14,12 @@ class ProtocolSelectorTest {
     private fun list(prof: ServerProfile, net: NetworkState, lock: Protocol? = null) =
         ProtocolSelector.candidates(prof, net, lock).map { "${it.protocol}@${it.host}" }
 
+    @Test fun customUrlWithNamePlaceholderStillHasARoute() {
+        val net = NetworkState(onLocalNetwork = false, vpnActive = false)
+        assertEquals(listOf("RTMP@live.example.com"), list(ServerProfile.custom("rtmp://live.example.com/app/{name}"), net))
+        assertEquals(listOf("SRT@203.0.113.5"), list(ServerProfile.custom("srt://203.0.113.5:8890?streamid=publish:{name}"), net))
+    }
+
     @Test fun publicOnlyUsesEncrypted() {
         assertEquals(listOf("RTSPS@tak.example.com", "RTMPS@tak.example.com"), list(p, NetworkState(onLocalNetwork = false, vpnActive = false)))
     }

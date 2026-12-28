@@ -53,14 +53,15 @@ object ProfileImporter {
 
     /** Any publish URL for another server. */
     fun custom(url: String): Result {
-        val uri = runCatching { URI(url.trim()) }.getOrElse { throw Error.Unrecognized() }
+        // "{name}" (stands for the stream name) is not legal in a URI: check the rest of it.
+        val uri = runCatching { URI(url.trim().replace("{name}", "x")) }.getOrElse { throw Error.Unrecognized() }
         Protocol.fromScheme(uri.scheme ?: "") ?: throw Error.Unrecognized()
         if (uri.host.isNullOrBlank()) throw Error.Unrecognized()
         return Result(ServerProfile.custom(url.trim()), null)
     }
 
     private fun isOurPath(url: String): Boolean {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return false
+        val uri = runCatching { URI(url.replace("{name}", "x")) }.getOrNull() ?: return false
         val sid = parseQuery(uri.rawQuery)["streamid"].orEmpty().removePrefix("publish:")
         val path = if (uri.scheme.equals("srt", true)) sid.substringBefore(':') else uri.path.orEmpty()
         return path.trim('/').startsWith("dev/")
