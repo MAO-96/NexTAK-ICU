@@ -476,7 +476,8 @@ class MainActivity : AppCompatActivity() {
     private fun applyOverlay() {
         val ov = prefs.overlay
         if (ov.enabled) ensureLocationPermission()
-        service?.currentSession?.setOverlay(ov)
+        // The callsign shown is the typed one, else the stream name; the phone's data is labelled once.
+        service?.currentSession?.setOverlay(ov.copy(callsign = prefs.callsign, phoneLabel = getString(R.string.overlay_phone)))
         service?.currentSession?.setFilter(prefs.videoFilter)
     }
 

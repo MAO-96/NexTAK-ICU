@@ -123,9 +123,17 @@ class AppPrefs(context: Context) {
         get() = OverlaySettings(
             enabled = p.getBoolean("ov_on", false), callsign = p.getString("ov_call", "") ?: "",
             mgrs = p.getBoolean("ov_mgrs", true), utc = p.getBoolean("ov_utc", false),
+            // Before each item had its own switch the callsign showed only when one was typed:
+            // keep that as the starting point so an update shows the same items.
+            showCallsign = p.getBoolean("ov_show_call", !p.getString("ov_call", "").isNullOrBlank()),
+            showTime = p.getBoolean("ov_show_time", true),
+            showPosition = p.getBoolean("ov_show_pos", true),
+            showHeading = p.getBoolean("ov_show_head", true),
         )
         set(v) = p.edit().putBoolean("ov_on", v.enabled).putString("ov_call", v.callsign)
-            .putBoolean("ov_mgrs", v.mgrs).putBoolean("ov_utc", v.utc).apply()
+            .putBoolean("ov_mgrs", v.mgrs).putBoolean("ov_utc", v.utc)
+            .putBoolean("ov_show_call", v.showCallsign).putBoolean("ov_show_time", v.showTime)
+            .putBoolean("ov_show_pos", v.showPosition).putBoolean("ov_show_head", v.showHeading).apply()
 
     /** How the main screen may turn: with the phone, or held upright / sideways. */
     enum class ScreenLock { AUTO, PORTRAIT, LANDSCAPE }

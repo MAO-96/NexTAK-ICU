@@ -81,7 +81,14 @@ class SettingsActivity : AppCompatActivity() {
         b.overlay.isChecked = ov.enabled; b.callsign.setText(ov.callsign)
         b.coordFormat.check(if (ov.mgrs) R.id.coordMgrs else R.id.coordLatLon)
         b.timeBase.check(if (ov.utc) R.id.timeUtc else R.id.timeLocal)
-        b.overlay.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(enabled = v) }
+        b.overlay.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(enabled = v); showOverlayItems() }
+        b.ovCallsign.isChecked = ov.showCallsign; b.ovTime.isChecked = ov.showTime
+        b.ovPosition.isChecked = ov.showPosition; b.ovHeading.isChecked = ov.showHeading
+        b.ovCallsign.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(showCallsign = v) }
+        b.ovTime.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(showTime = v); showOverlayItems() }
+        b.ovPosition.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(showPosition = v); showOverlayItems() }
+        b.ovHeading.setOnCheckedChangeListener { _, v -> prefs.overlay = prefs.overlay.copy(showHeading = v) }
+        showOverlayItems()
         b.coordFormat.addOnButtonCheckedListener { _, id, checked -> if (checked) prefs.overlay = prefs.overlay.copy(mgrs = id == R.id.coordMgrs) }
         b.timeBase.addOnButtonCheckedListener { _, id, checked -> if (checked) prefs.overlay = prefs.overlay.copy(utc = id == R.id.timeUtc) }
         b.callsign.doAfterTextChanged { prefs.overlay = prefs.overlay.copy(callsign = it?.toString().orEmpty().take(24)) }
@@ -142,6 +149,15 @@ class SettingsActivity : AppCompatActivity() {
         b.btnHelp.setOnClickListener { backToMain(MainActivity.SHOW_HELP) }
         b.btnDiagnostics.setOnClickListener { backToMain(MainActivity.SHOW_DIAGNOSTICS) }
         listOf(b.pageTitle).forEach { androidx.core.view.ViewCompat.setAccessibilityHeading(it, true) }
+    }
+
+    /** The items can be picked only with the overlay on; each format choice shows only with its item. */
+    private fun showOverlayItems() {
+        val ov = prefs.overlay
+        listOf(b.ovCallsign, b.ovTime, b.ovPosition, b.ovHeading).forEach { it.isEnabled = ov.enabled }
+        b.ovTimeOpts.isVisible = ov.showTime
+        b.ovPositionOpts.isVisible = ov.showPosition
+        listOf(b.timeUtc, b.timeLocal, b.coordMgrs, b.coordLatLon).forEach { it.isEnabled = ov.enabled }
     }
 
     /** Help and diagnostics belong to the main screen (they describe the live state): go back there and open them. */

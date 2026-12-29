@@ -364,31 +364,52 @@
 
         <TextView style="@style/SettingHint" android:text="@string/hint_overlay" />
 
-        <TextView style="@style/SettingLabel" android:text="@string/overlay_coord" />
+        <LinearLayout android:id="@+id/ovItems" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/ovCallsign"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:text="@string/ov_item_callsign" />
 
-        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/coordFormat"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
-            <com.google.android.material.button.MaterialButton android:id="@+id/coordMgrs" style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="MGRS" tools:ignore="HardcodedText" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/coordLatLon" style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="@string/coord_latlon" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/ovTime"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:text="@string/ov_item_time" />
 
-        <TextView style="@style/SettingHint" android:text="@string/hint_mgrs" />
-
-        <TextView style="@style/SettingLabel" android:text="@string/overlay_time" />
-
+        <LinearLayout android:id="@+id/ovTimeOpts" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="32dp" tools:ignore="RtlSymmetry">
         <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/timeBase"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            android:layout_marginTop="0dp" app:singleSelection="true" app:selectionRequired="true">
             <com.google.android.material.button.MaterialButton android:id="@+id/timeUtc" style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="UTC" tools:ignore="HardcodedText" />
             <com.google.android.material.button.MaterialButton android:id="@+id/timeLocal" style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="@string/time_local" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
-
         <TextView style="@style/SettingHint" android:text="@string/hint_utc" />
+        </LinearLayout>
+
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/ovPosition"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:text="@string/ov_item_position" />
+
+        <LinearLayout android:id="@+id/ovPositionOpts" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="32dp" tools:ignore="RtlSymmetry">
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/coordFormat"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="0dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/coordMgrs" style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="MGRS" tools:ignore="HardcodedText" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/coordLatLon" style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="@string/coord_latlon" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView style="@style/SettingHint" android:text="@string/hint_mgrs" />
+        </LinearLayout>
+
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/ovHeading"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:text="@string/ov_item_heading" />
+
+        <TextView style="@style/SettingHint" android:text="@string/hint_overlay_phone" />
+        </LinearLayout>
 
         <TextView style="@style/SettingSection" android:text="@string/klv_title" />
 
