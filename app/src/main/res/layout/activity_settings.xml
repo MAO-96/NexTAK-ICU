@@ -240,12 +240,14 @@
         <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/fps"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/fps15" style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="15" tools:ignore="HardcodedText" />
             <com.google.android.material.button.MaterialButton android:id="@+id/fps24" style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="24" />
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="24" tools:ignore="HardcodedText" />
             <com.google.android.material.button.MaterialButton android:id="@+id/fps30" style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="30" />
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="30" tools:ignore="HardcodedText" />
             <com.google.android.material.button.MaterialButton android:id="@+id/fps60" style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="60" />
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:text="60" tools:ignore="HardcodedText" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <TextView style="@style/SettingHint" android:text="@string/settings_fps_hint" />

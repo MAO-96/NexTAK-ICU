@@ -82,7 +82,7 @@ class FitCheckTest {
 
         val safe = Rect(bars.left, bars.top, w - bars.right, h - bars.bottom)
         val controls = listOf(
-            b.btnSource, b.btnFlip, b.btnLive, b.btnTools, b.btnSettings, b.btnPhoto, b.btnRecord, b.btnMute, b.btnHelp,
+            b.btnSource, b.btnFlip, b.btnLive, b.btnTools, b.btnSettings, b.btnPhoto, b.btnRecord, b.btnMute, b.btnHelp, b.btnRotate,
             b.lblSource, b.lblFlip, b.lblLive, b.lblTools, b.lblSettings, b.lblPhoto, b.lblRecord, b.lblMute,
         ).filter { shown(it, b.root) }
         val problems = mutableListOf<String>()

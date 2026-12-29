@@ -115,7 +115,7 @@
     <string name="source_usb">USB 攝影機／擷取卡</string>
     <string name="source_usb_hint">用 OTG 接上 UVC 攝影機、熱像儀或 HDMI 擷取卡</string>
     <string name="source_screen">手機螢幕畫面</string>
-    <string name="source_screen_hint">推送其他 App 的畫面，例如無人機 App。每次都要你同意</string>
+    <string name="source_screen_hint">傳送其他 App 的畫面，例如無人機 App。系統會先詢問是否允許</string>
     <string name="source_relay">轉推網路設備…</string>
     <string name="source_relay_hint">IP 攝影機、遙控器、編碼器等 RTSP 來源，原畫質不重新編碼</string>
     <string name="relay_pill">轉推 %1$d/%2$d 路</string>
@@ -155,7 +155,7 @@
     <string name="exposure_unlocked">曝光已解除鎖定</string>
     <string name="quality_uhd">2160p（4K）· 12 Mbps</string>
     <string name="settings_fps">幀率</string>
-    <string name="settings_fps_hint">裝置不支援 60 fps 時自動改為 30 fps。</string>
+    <string name="settings_fps_hint">15 fps 最省頻寬；裝置不支援 60 fps 時自動改為 30 fps。</string>
     <string name="quality_fallback">這支手機無法用 %1$s，已改用 %2$s</string>
     <string name="tile_label">推流</string>
     <string name="tile_live">推流中</string>
@@ -443,4 +443,15 @@
     <string name="sum_mode_lan">LAN · %1$s</string>
     <string name="sum_mode_wan_lan">WAN＋LAN 備援</string>
     <string name="copyright" translatable="false">NexTAK ICU © 2026 MAO HUANG</string>
+    <string name="source_switched_screen">影像來源已切換為手機螢幕畫面</string>
+    <string name="source_screen_failed">無法擷取螢幕畫面，請再試一次</string>
+    <string name="tag_screen">螢幕</string>
+    <string name="tag_usb">USB</string>
+    <string name="orient_auto">自動</string>
+    <string name="orient_portrait">直向</string>
+    <string name="orient_landscape">橫向</string>
+    <string name="orient_button">畫面方向：%1$s</string>
+    <string name="orient_set">畫面方向：%1$s</string>
+    <string name="orient_set_live">畫面方向：%1$s。推流中送出的比例不變，停止後再開始即套用新方向</string>
+    <string name="help_rotate">左上的方向鈕：自動跟著手機轉，或固定直向／橫向。開始推流時的方向就是送出畫面的比例。</string>
 </resources>

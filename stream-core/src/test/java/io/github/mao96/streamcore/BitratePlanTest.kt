@@ -28,4 +28,11 @@ class BitratePlanTest {
         assertEquals(64_000, BitratePlan.audio(AudioFormat.G711, 128))
         assertEquals(32_000, BitratePlan.audio(AudioFormat.OPUS, 32))
     }
+
+    @Test fun fifteenFpsNeedsFewerBits() {
+        assertEquals(1_200_000, BitratePlan.video(QualityPreset.STANDARD, VideoFormat.H264, null, false, fps = 15))
+        assertEquals(2_000_000, BitratePlan.video(QualityPreset.STANDARD, VideoFormat.H264, null, false, fps = 24))
+        // A typed bitrate is what the user asked for, at any frame rate.
+        assertEquals(3_000_000, BitratePlan.video(QualityPreset.STANDARD, VideoFormat.H264, 3000, false, fps = 15))
+    }
 }

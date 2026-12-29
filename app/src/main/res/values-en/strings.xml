@@ -114,7 +114,7 @@
     <string name="source_usb">USB camera / capture card</string>
     <string name="source_usb_hint">UVC webcams, thermal cameras or HDMI capture cards over OTG</string>
     <string name="source_screen">Phone screen</string>
-    <string name="source_screen_hint">Stream another app, such as a drone app. Asks for consent each time</string>
+    <string name="source_screen_hint">Sends another app\'s screen, such as a drone app. Android asks for permission first</string>
     <string name="source_relay">Relay network devices…</string>
     <string name="source_relay_hint">IP cameras, controllers, encoders over RTSP, original quality without re-encoding</string>
     <string name="relay_pill">Relays %1$d/%2$d</string>
@@ -154,7 +154,7 @@
     <string name="exposure_unlocked">Exposure unlocked</string>
     <string name="quality_uhd">2160p (4K) · 12 Mbps</string>
     <string name="settings_fps">Frame rate</string>
-    <string name="settings_fps_hint">Falls back to 30 fps where 60 fps is not supported.</string>
+    <string name="settings_fps_hint">15 fps saves the most bandwidth; falls back to 30 fps where 60 fps is not supported.</string>
     <string name="quality_fallback">This phone cannot do %1$s, using %2$s instead</string>
     <string name="tile_label">Stream</string>
     <string name="tile_live">Streaming</string>
@@ -442,4 +442,15 @@
     <string name="sum_mode_wan">WAN</string>
     <string name="sum_mode_lan">LAN · %1$s</string>
     <string name="sum_mode_wan_lan">WAN + LAN backup</string>
+    <string name="source_switched_screen">Video source: phone screen</string>
+    <string name="source_screen_failed">Could not capture the screen; try again</string>
+    <string name="tag_screen">Screen</string>
+    <string name="tag_usb">USB</string>
+    <string name="orient_auto">Auto</string>
+    <string name="orient_portrait">Portrait</string>
+    <string name="orient_landscape">Landscape</string>
+    <string name="orient_button">Screen orientation: %1$s</string>
+    <string name="orient_set">Screen orientation: %1$s</string>
+    <string name="orient_set_live">Screen orientation: %1$s. The live stream keeps its shape; the new one applies after you stop and start again</string>
+    <string name="help_rotate">Top-left orientation button: turn with the phone, or keep portrait / landscape. The way the phone is held when streaming starts sets the shape of the sent picture.</string>
 </resources>
