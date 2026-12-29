@@ -442,4 +442,5 @@
     <string name="sum_mode_wan">WAN</string>
     <string name="sum_mode_lan">LAN · %1$s</string>
     <string name="sum_mode_wan_lan">WAN＋LAN 備援</string>
+    <string name="copyright" translatable="false">NexTAK ICU © 2026 MAO HUANG</string>
 </resources>
