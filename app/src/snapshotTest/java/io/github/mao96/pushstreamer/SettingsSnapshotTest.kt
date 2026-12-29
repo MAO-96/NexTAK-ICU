@@ -66,6 +66,7 @@ class SettingsSnapshotTest {
     @Test fun media() = shot("settings_3_media", 2)
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun mediaEn() = shot("settings_3_media_en", 2)
     @Test fun identity() = shot("settings_4_identity", 3)
+    @Test fun identityOn() { prefs.overlay = prefs.overlay.copy(enabled = true, showPosition = false); shot("settings_4_identity_on", 3) }
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun identityEn() = shot("settings_4_identity_en", 3)
     @Test fun system() = shot("settings_5_system", 4)
     @Test @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi") fun systemEn() = shot("settings_5_system_en", 4)

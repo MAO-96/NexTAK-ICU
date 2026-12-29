@@ -64,7 +64,7 @@
     <string name="hint_quality">網路狀況不佳時自動調降。</string>
     <string name="hint_audio">關閉時僅傳送影像。</string>
     <string name="hint_stream_name">供觀看端識別本裝置。</string>
-    <string name="hint_overlay">於影像顯示呼號、時間、座標與方位，並寫入錄影。</string>
+    <string name="hint_overlay">選取的項目會顯示於影像，並寫入錄影。</string>
     <string name="hint_callsign">用於畫面疊加與位置回報；未填時使用串流名稱。</string>
     <string name="hint_mgrs">MGRS 範例：51Q UG 12345 67890</string>
     <string name="hint_utc">UTC 時間後加註 Z；本地時間依手機時區。</string>
@@ -166,7 +166,7 @@
     <string name="atak_video_url">自訂位址（選填）</string>
     <string name="atak_video_auto">未填時使用：%1$s</string>
     <string name="atak_video_none">無法自動產生，請輸入觀看位址。</string>
-    <string name="klv_hint">於影像內嵌位置與鏡頭方向，僅支援 SRT 與 LAN。</string>
+    <string name="klv_hint">於影像內嵌本手機的位置與鏡頭方向，僅支援 SRT 與 LAN。</string>
     <string name="settings_gap_recording">斷線補錄</string>
     <string name="settings_gap_recording_hint">連線中斷時自動於本機錄影。</string>
     <string name="gap_record_started">連線中斷，已自動開始本機錄影</string>
@@ -419,9 +419,7 @@
     <string name="sub_transport">傳輸（進階）</string>
     <string name="settings_abitrate_hint">未填時自動設定。</string>
     <string name="hint_transport">一般情況無須變更。</string>
-    <string name="overlay_coord">座標格式</string>
     <string name="coord_latlon">經緯度</string>
-    <string name="overlay_time">時間基準</string>
     <string name="time_local">本地時間</string>
     <string name="klv_switch">啟用 KLV</string>
     <string name="update_title">軟體更新</string>
@@ -454,4 +452,10 @@
     <string name="orient_set">畫面方向：%1$s</string>
     <string name="orient_set_live">畫面方向：%1$s。推流中送出的比例不變，停止後再開始即套用新方向</string>
     <string name="help_rotate">左上的方向鈕：自動跟著手機轉，或固定直向／橫向。開始推流時的方向就是送出畫面的比例。</string>
+    <string name="ov_item_callsign">呼號</string>
+    <string name="ov_item_time">時間</string>
+    <string name="ov_item_position">座標</string>
+    <string name="ov_item_heading">方位</string>
+    <string name="hint_overlay_phone">座標與方位取自本手機，非無人機或外接攝影機；畫面上以「本機」標示。</string>
+    <string name="overlay_phone">本機</string>
 </resources>

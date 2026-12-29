@@ -63,7 +63,7 @@
     <string name="hint_quality">Lowered automatically on a poor connection.</string>
     <string name="hint_audio">When off, only video is sent.</string>
     <string name="hint_stream_name">Lets viewers identify this device.</string>
-    <string name="hint_overlay">Shows callsign, time, position and heading in the video and recordings.</string>
+    <string name="hint_overlay">The selected items are shown in the video and recordings.</string>
     <string name="hint_callsign">Used in the overlay and position reports; the stream name if blank.</string>
     <string name="hint_mgrs">MGRS example: 51Q UG 12345 67890</string>
     <string name="hint_utc">UTC is marked with Z; local time follows the phone\'s time zone.</string>
@@ -165,7 +165,7 @@
     <string name="atak_video_url">Custom address (optional)</string>
     <string name="atak_video_auto">If blank: %1$s</string>
     <string name="atak_video_none">Cannot be derived; enter a viewing address.</string>
-    <string name="klv_hint">Embeds position and camera direction in the video; SRT and LAN only.</string>
+    <string name="klv_hint">Embeds this phone\'s position and camera direction in the video; SRT and LAN only.</string>
     <string name="settings_gap_recording">Outage recording</string>
     <string name="settings_gap_recording_hint">Records on the phone while the connection is down.</string>
     <string name="gap_record_started">Link lost: recording locally</string>
@@ -419,9 +419,7 @@
     <string name="sub_transport">Transport (advanced)</string>
     <string name="settings_abitrate_hint">Blank sets it automatically.</string>
     <string name="hint_transport">Usually needs no change.</string>
-    <string name="overlay_coord">Coordinate format</string>
     <string name="coord_latlon">Lat / Lon</string>
-    <string name="overlay_time">Time reference</string>
     <string name="time_local">Local time</string>
     <string name="klv_switch">Enable KLV</string>
     <string name="update_title">Software update</string>
@@ -453,4 +451,10 @@
     <string name="orient_set">Screen orientation: %1$s</string>
     <string name="orient_set_live">Screen orientation: %1$s. The live stream keeps its shape; the new one applies after you stop and start again</string>
     <string name="help_rotate">Top-left orientation button: turn with the phone, or keep portrait / landscape. The way the phone is held when streaming starts sets the shape of the sent picture.</string>
+    <string name="ov_item_callsign">Callsign</string>
+    <string name="ov_item_time">Time</string>
+    <string name="ov_item_position">Coordinates</string>
+    <string name="ov_item_heading">Heading</string>
+    <string name="hint_overlay_phone">Coordinates and heading come from this phone, not a drone or external camera; the picture marks them PHONE.</string>
+    <string name="overlay_phone">PHONE</string>
 </resources>
