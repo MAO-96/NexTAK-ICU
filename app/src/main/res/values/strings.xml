@@ -144,7 +144,6 @@
     <string name="record_failed">錄影失敗</string>
     <string name="overlay_title">畫面疊加</string>
     <string name="overlay_enable">啟用畫面疊加</string>
-    <string name="overlay_callsign">呼號</string>
     <string name="perm_location">畫面疊加與照片位置需要定位權限</string>
     <string name="night_mode">夜間紅光模式</string>
     <string name="dim_screen">暗螢幕（推流不中斷）</string>
@@ -458,6 +457,6 @@
     <string name="ov_item_heading">方位</string>
     <string name="hint_overlay_phone">座標與方位取自本手機，非無人機或外接攝影機；畫面上以「本機」標示。</string>
     <string name="overlay_phone">本機</string>
-    <string name="callsign_field">輸入呼號，例如 ALPHA-1</string>
+    <string name="callsign_field">例如 ALPHA-1</string>
     <string name="ov_items">顯示項目</string>
 </resources>

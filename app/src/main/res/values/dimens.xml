@@ -7,4 +7,6 @@
     <dimen name="hud_label">11sp</dimen>
     <dimen name="hud_live_label">14sp</dimen>
     <dimen name="hud_pill_text">13sp</dimen>
+    <!-- Checkbox column of the overlay items; each item's option lines up beside it. -->
+    <dimen name="ov_item_label">104dp</dimen>
 </resources>

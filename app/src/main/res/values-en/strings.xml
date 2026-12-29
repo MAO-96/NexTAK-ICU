@@ -143,7 +143,6 @@
     <string name="record_failed">Recording failed</string>
     <string name="overlay_title">Overlay</string>
     <string name="overlay_enable">Show overlay</string>
-    <string name="overlay_callsign">Callsign</string>
     <string name="perm_location">The overlay and photo location need location permission</string>
     <string name="night_mode">Red night mode</string>
     <string name="dim_screen">Dark screen (keeps streaming)</string>
@@ -420,7 +419,7 @@
     <string name="settings_abitrate_hint">Blank sets it automatically.</string>
     <string name="hint_transport">Usually needs no change.</string>
     <string name="coord_latlon">Lat / Lon</string>
-    <string name="time_local">Local time</string>
+    <string name="time_local">Local</string>
     <string name="klv_switch">Enable KLV</string>
     <string name="update_title">Software update</string>
     <string name="support_title">Help and diagnostics</string>
@@ -453,10 +452,10 @@
     <string name="help_rotate">Top-left orientation button: turn with the phone, or keep portrait / landscape. The way the phone is held when streaming starts sets the shape of the sent picture.</string>
     <string name="ov_item_callsign">Callsign</string>
     <string name="ov_item_time">Time</string>
-    <string name="ov_item_position">Coordinates</string>
+    <string name="ov_item_position">Position</string>
     <string name="ov_item_heading">Heading</string>
     <string name="hint_overlay_phone">Coordinates and heading come from this phone, not a drone or external camera; the picture marks them PHONE.</string>
     <string name="overlay_phone">PHONE</string>
-    <string name="callsign_field">Enter a callsign, e.g. ALPHA-1</string>
+    <string name="callsign_field">e.g. ALPHA-1</string>
     <string name="ov_items">Items shown</string>
 </resources>
