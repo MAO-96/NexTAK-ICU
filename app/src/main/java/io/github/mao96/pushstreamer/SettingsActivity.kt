@@ -151,13 +151,14 @@ class SettingsActivity : AppCompatActivity() {
         listOf(b.pageTitle).forEach { androidx.core.view.ViewCompat.setAccessibilityHeading(it, true) }
     }
 
-    /** The items can be picked only with the overlay on; each format choice shows only with its item. */
+    /** The items can be picked only with the overlay on; a format choice only while its item is on. */
     private fun showOverlayItems() {
         val ov = prefs.overlay
         listOf(b.ovCallsign, b.ovTime, b.ovPosition, b.ovHeading).forEach { it.isEnabled = ov.enabled }
-        b.ovTimeOpts.isVisible = ov.showTime
-        b.ovPositionOpts.isVisible = ov.showPosition
-        listOf(b.timeUtc, b.timeLocal, b.coordMgrs, b.coordLatLon).forEach { it.isEnabled = ov.enabled }
+        // Options stay beside their item, usable only while the item is on (the callsign field always:
+        // position reports and KLV use it too).
+        listOf(b.timeUtc, b.timeLocal).forEach { it.isEnabled = ov.enabled && ov.showTime }
+        listOf(b.coordMgrs, b.coordLatLon).forEach { it.isEnabled = ov.enabled && ov.showPosition }
     }
 
     /** Help and diagnostics belong to the main screen (they describe the live state): go back there and open them. */
