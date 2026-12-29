@@ -16,6 +16,8 @@ data class StreamSettings(
     val localOutput: LocalOutput? = null,
     /** "WAN first, LAN backup": send here while the server cannot be reached (unencrypted, opt-in). */
     val lanFallback: LocalOutput? = null,
+    /** Phone upright when the session is made: the stream is then portrait (e.g. 720×1280). */
+    val portrait: Boolean = false,
     /** Callsign for CoT reports to ATAK on the LAN; null turns them off. */
     val cotCallsign: String? = null,
     /** Callsign for CoT reports to the imported TAK Server (optional feature); null turns them off. */

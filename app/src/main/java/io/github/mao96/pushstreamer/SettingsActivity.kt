@@ -56,9 +56,9 @@ class SettingsActivity : AppCompatActivity() {
         b.quality.setOnCheckedChangeListener { _, id ->
             prefs.quality = when (id) { R.id.qLow -> QualityPreset.LOW; R.id.qHigh -> QualityPreset.HIGH; R.id.qUhd -> QualityPreset.UHD; else -> QualityPreset.STANDARD }
         }
-        b.fps.check(when (prefs.fps) { 24 -> R.id.fps24; 60 -> R.id.fps60; else -> R.id.fps30 })
+        b.fps.check(when (prefs.fps) { 15 -> R.id.fps15; 24 -> R.id.fps24; 60 -> R.id.fps60; else -> R.id.fps30 })
         b.fps.addOnButtonCheckedListener { _, id, checked ->
-            if (checked) prefs.fps = when (id) { R.id.fps24 -> 24; R.id.fps60 -> 60; else -> 30 }
+            if (checked) prefs.fps = when (id) { R.id.fps15 -> 15; R.id.fps24 -> 24; R.id.fps60 -> 60; else -> 30 }
         }
         b.audio.isChecked = prefs.audio
         b.gapRecording.isChecked = prefs.gapRecording

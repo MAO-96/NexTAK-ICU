@@ -51,6 +51,15 @@
                 android:ellipsize="end"
                 android:textStyle="bold" />
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRotate"
+                style="@style/RoundIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="12dp"
+                android:contentDescription="@string/orient_auto"
+                app:icon="@drawable/ic_rotate_auto" />
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnHelp"
                 style="@style/RoundIcon"
                 android:layout_width="wrap_content"

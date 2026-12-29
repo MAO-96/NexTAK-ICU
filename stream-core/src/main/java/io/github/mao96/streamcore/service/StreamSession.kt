@@ -156,8 +156,8 @@ class StreamSession(
 
     private fun camera() = stream.videoSource as? Camera2Source
     private fun bitrateFor(q: io.github.mao96.streamcore.config.QualityPreset) =
-        BitratePlan.video(q, videoFormat, settings.videoBitrateKbps, throttled = false)
-    private fun maxBitrate() = BitratePlan.video(settings.quality, videoFormat, settings.videoBitrateKbps, thermalThrottled || power.lowBattery)
+        BitratePlan.video(q, videoFormat, settings.videoBitrateKbps, throttled = false, fps = settings.fps)
+    private fun maxBitrate() = BitratePlan.video(settings.quality, videoFormat, settings.videoBitrateKbps, thermalThrottled || power.lowBattery, settings.fps)
 
     /**
      * Prepares the encoders at the wanted size and frame rate, stepping down (4K → 1080p → …,
@@ -206,8 +206,9 @@ class StreamSession(
         var q = settings.quality
         while (true) {
             val fps = supportedFps(q, settings.fps)
-            if (runCatching { stream.prepareVideo(width = q.width, height = q.height, bitrate = bitrateFor(q), fps = fps, iFrameInterval = q.keyframeIntervalSec) }.getOrDefault(false)) {
+            if (runCatching { stream.prepareVideo(width = q.width, height = q.height, bitrate = bitrateFor(q), fps = fps, iFrameInterval = q.keyframeIntervalSec, rotation = if (settings.portrait) 90 else 0) }.getOrDefault(false)) {
                 if (q != settings.quality) settings = settings.copy(quality = q)
+                applyOrientation()
                 bitrateAdapter.setMaxBitrate(maxBitrate())
                 _status.update { it.copy(videoSize = "${q.height}p$fps") }
                 break
@@ -342,6 +343,7 @@ class StreamSession(
         if (input == VideoInput.CAMERA) return
         stream.changeVideoSource(Camera2Source(appContext).also { it.setCameraCallback(cameraCallbacks) })
         releaseProjection(); input = VideoInput.CAMERA
+        applyOrientation()
     }
 
     /** First USB video device (asks the user for USB permission through the system dialog). */
@@ -349,6 +351,7 @@ class StreamSession(
         if (input == VideoInput.USB) return
         stream.changeVideoSource(CameraUvcSource())
         releaseProjection(); input = VideoInput.USB
+        applyOrientation()
         _status.update { it.copy(usbFellBack = false) }
     }
 
@@ -361,6 +364,33 @@ class StreamSession(
     }
 
     private fun releaseProjection() { projection?.stop(); projection = null }
+
+    /** Hands the screen capture over to a new session (settings changed): it must not be stopped. */
+    fun takeProjection(): MediaProjection? = projection.also { projection = null }
+
+    /**
+     * The stream's shape is fixed when the session is made (portrait or landscape, see
+     * [StreamSettings.portrait]). When the phone is turned the other way, the camera picture must
+     * go into a centred box (pillarbox or letterbox), never be stretched to the frame. RootEncoder
+     * does this once it knows how the phone is held; it is told so here and then follows the
+     * sensor (also while live). USB cameras are always landscape; the screen source sets its own.
+     */
+    private fun applyOrientation() {
+        val gl = runCatching { stream.getGlInterface() }.getOrNull() ?: return
+        when (input) {
+            VideoInput.CAMERA -> {
+                val o = com.pedro.encoder.input.video.CameraHelper.getCameraOrientation(appContext)
+                gl.setIsPortrait(o == 90 || o == 270)
+                gl.setCameraOrientation(if (o == 0) 270 else o - 90)
+                gl.autoHandleOrientation = true
+            }
+            VideoInput.USB -> gl.setIsPortrait(false)
+            VideoInput.SCREEN -> {}
+        }
+    }
+
+    /** The activity rotated: keep the picture upright and undistorted. */
+    fun onDisplayRotated() = applyOrientation()
 
     // ---- preview & camera controls ----
 

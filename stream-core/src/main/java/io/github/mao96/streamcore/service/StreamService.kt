@@ -121,6 +121,17 @@ class StreamService : LifecycleService() {
 
     // ---- main stream ----
 
+    /** What the current session was made from: settings, receiver, additional receiver, SRT passphrase. */
+    private var preparedFrom: List<Any?>? = null
+
+    private fun inputsFor(settings: StreamSettings): List<Any?> {
+        val repo = ProfileRepository(this)
+        return listOf(settings, repo.load(), repo.secondaryUrl, repo.srtPassphrase)
+    }
+
+    /** True when [prepare] with [settings] would make the same session as the current one. */
+    fun isPreparedWith(settings: StreamSettings): Boolean = session != null && preparedFrom == inputsFor(settings)
+
     /** Creates the main session (preview possible) without connecting. */
     fun prepare(settings: StreamSettings): Boolean {
         val repo = ProfileRepository(this)
@@ -129,14 +140,22 @@ class StreamService : LifecycleService() {
             ?: run { _status.value = StreamStatus(state = StreamStatus.State.NOT_CONFIGURED); return false }
         // A local recording lives in the session: keep it rather than cut it for a settings change.
         if (session?.isRecording == true) return true
+        // Keep the chosen source: a settings change must not silently fall back to the camera.
+        val oldInput = session?.input
+        val keptScreen = if (oldInput == VideoInput.SCREEN) session?.takeProjection() else null
         session?.release()
         stopCot()
         this.settings = settings
+        preparedFrom = inputsFor(settings)
         val s = StreamSession(this, lifecycleScope, profile, settings, repo.srtPassphrase, repo.secondaryUrl)
         session = s
         statusJob?.cancel()
         gapPolicy = GapRecordPolicy()
         statusJob = lifecycleScope.launch { s.status.collectLatest { st -> _status.value = st; onGapState(gapState(st)); publishLive(); refreshNotification() } }
+        when {
+            keptScreen != null -> runCatching { s.useScreen(keptScreen) }.onFailure { keptScreen.stop() }
+            oldInput == VideoInput.USB -> s.useUsb()
+        }
         return true
     }
 

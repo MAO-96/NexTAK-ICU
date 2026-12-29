@@ -81,12 +81,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val screenLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        val s = service ?: return@registerForActivityResult
         val data = r.data ?: return@registerForActivityResult
+        if (r.resultCode != RESULT_OK) return@registerForActivityResult
         ContextCompat.startForegroundService(this, Intent(this, StreamService::class.java))
-        if (s.useScreen(r.resultCode, data)) { prefsInput = VideoInput.SCREEN; renderSourceButton() }
+        // The consent screen can stop this activity, which unbinds the service: the answer then
+        // arrives before the service is back. Keep it and apply it once bound.
+        pendingScreen = data
+        applyPendingScreen()
     }
-    private var prefsInput = VideoInput.CAMERA
+    private var pendingScreen: Intent? = null
+
+    private fun applyPendingScreen() {
+        val data = pendingScreen ?: return
+        val s = service ?: return
+        if (s.currentSession == null) prepareIfIdle()
+        pendingScreen = null
+        if (s.useScreen(RESULT_OK, data)) {
+            attachPreview()
+            Snackbar.make(b.root, R.string.source_switched_screen, Snackbar.LENGTH_LONG).show()
+        } else {
+            Snackbar.make(b.root, R.string.source_screen_failed, Snackbar.LENGTH_LONG).show()
+        }
+        renderSourceButton()
+        render(s.status.value)
+    }
 
     private val locationPerm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         service?.currentSession?.position?.restart()
@@ -105,6 +123,7 @@ class MainActivity : AppCompatActivity() {
                 repeatOnLifecycle(Lifecycle.State.STARTED) { s.status.collect { render(it) } }
             }
             prepareIfIdle()
+            applyPendingScreen()
             maybeAutoStart()
             maybeUseUsb()
             if (!prefs.helpShown && (prefs.localMode || ProfileRepository(this@MainActivity).load() != null)) showHelp()
@@ -129,6 +148,10 @@ class MainActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         relayout()
+        // Idle: a new session in the new shape (portrait or landscape stream). Live: the stream keeps
+        // its shape so it does not drop; the picture stays upright with bars at the sides or top.
+        service?.currentSession?.onDisplayRotated()
+        if (service?.let { isLive(it.status.value) } == false) prepareIfIdle(force = true)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -182,6 +205,11 @@ class MainActivity : AppCompatActivity() {
         b.btnFlip.setOnClickListener { service?.currentSession?.switchCamera(); prefs.frontCamera = !prefs.frontCamera; zoom = 1f }
         b.btnTools.setOnClickListener { showTools() }
         b.btnHelp.setOnClickListener { showHelp() }
+        applyScreenLock(announce = false)
+        b.btnRotate.setOnClickListener {
+            prefs.screenLock = AppPrefs.ScreenLock.entries[(prefs.screenLock.ordinal + 1) % AppPrefs.ScreenLock.entries.size]
+            applyScreenLock(announce = true)
+        }
         b.btnSource.setOnClickListener { showSourcePicker() }
         b.btnPhoto.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.CONFIRM); takePhoto() }
         b.btnRecord.setOnClickListener { toggleRecord() }
@@ -315,8 +343,12 @@ class MainActivity : AppCompatActivity() {
         b.sideBar.visibility = b.reticle.visibility
         if (!configured || !hasCorePermissions()) return
         if (isLive(s.status.value)) { attachPreview(); applyOverlay(); return }
+        // Coming back to this screen (also from the screen-capture consent) re-reads the settings,
+        // but only a real change makes a new session: that would drop the chosen source.
+        val wanted = prefs.toSettings(isPortraitNow())
+        if (s.isPreparedWith(wanted)) { attachPreview(); return }
         if (force || s.currentSession == null) {
-            s.prepare(prefs.toSettings())
+            s.prepare(wanted)
             torchOn = false; zoom = 1f
             applyOverlay()
             attachPreview()
@@ -371,7 +403,7 @@ class MainActivity : AppCompatActivity() {
             State.CONNECTING -> getString(R.string.status_connecting, route)
             // Time on air right after "Live": when the chip runs out of room it cuts the end, not the clock.
             State.STREAMING -> getString(R.string.status_streaming, route, mbps(st.bitrateBps)).let { it.substringBefore(" · ") + uptime(st) + " · " + it.substringAfter(" · ") } +
-                (if (prefs.klv && (proto == Protocol.SRT || st.localUrl != null)) " · KLV" else "") +
+                (if (prefs.klv && (proto == Protocol.SRT || st.localUrl != null)) " · KLV" else "") + sourceTag() +
                 if (st.muted) " · " + getString(R.string.muted) else ""
             State.RECONNECTING -> getString(R.string.status_reconnecting, ((st.retryInMs ?: 0) / 1000).toInt())
             State.WAITING_FOR_NETWORK -> getString(R.string.status_no_network)
@@ -430,7 +462,7 @@ class MainActivity : AppCompatActivity() {
             } ?: getString(R.string.dest_server, prefs.lockedProtocol?.name ?: getString(R.string.dest_auto))
         }.let { if (prefs.txMode == AppPrefs.TxMode.WAN_LAN) it + getString(R.string.dest_lan_backup) else it }
         val size = st.videoSize ?: "${prefs.quality.height}p${prefs.fps}"
-        return getString(R.string.dest_line, where, size, prefs.streamName)
+        return getString(R.string.dest_line, where, size, prefs.streamName) + sourceTag()
     }
 
     /** Tells the user once when 4K or 60 fps had to be lowered on this phone. */
@@ -563,10 +595,10 @@ class MainActivity : AppCompatActivity() {
         val phone = R.string.grp_this_phone
         showSheet(R.string.source_title, listOf(
             SheetOption(getString(R.string.source_camera), getString(R.string.source_camera_hint), R.drawable.ic_camera, phone, cur == VideoInput.CAMERA) {
-                service?.currentSession?.useCamera(); renderSourceButton()
+                service?.currentSession?.useCamera(); renderSourceButton(); attachPreview(); service?.let { render(it.status.value) }
             },
             SheetOption(getString(R.string.source_usb), getString(R.string.source_usb_hint), R.drawable.ic_usb, phone, cur == VideoInput.USB) {
-                service?.currentSession?.useUsb(); renderSourceButton()
+                service?.currentSession?.useUsb(); renderSourceButton(); attachPreview(); service?.let { render(it.status.value) }
             },
             SheetOption(getString(R.string.source_screen), getString(R.string.source_screen_hint), R.drawable.ic_smartphone, phone, cur == VideoInput.SCREEN) {
                 screenLauncher.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
@@ -610,6 +642,7 @@ class MainActivity : AppCompatActivity() {
             R.drawable.ic_source to R.string.help_source, R.drawable.ic_flip to R.string.help_flip,
             0 to R.string.help_live, R.drawable.ic_tools to R.string.help_tools, R.drawable.ic_settings to R.string.help_settings,
             R.drawable.ic_camera to R.string.help_photo, R.drawable.ic_record to R.string.help_record, R.drawable.ic_mic to R.string.help_mute,
+            R.drawable.ic_rotate_auto to R.string.help_rotate,
             0 to R.string.help_status, 0 to R.string.help_gestures,
         )
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24.dp, 8.dp, 24.dp, 0) }
@@ -625,6 +658,37 @@ class MainActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this).setTitle(R.string.help_title)
             .setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton(R.string.help_ok, null).show()
+    }
+
+    /** " · 螢幕" when the picture is not the phone camera, so it is plain what is being sent. */
+    private fun sourceTag() = when (service?.currentSession?.input) {
+        VideoInput.SCREEN -> " · " + getString(R.string.tag_screen)
+        VideoInput.USB -> " · " + getString(R.string.tag_usb)
+        else -> ""
+    }
+
+    private fun isPortraitNow() = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+
+    /** Auto → upright → sideways → auto. Only the screen turns; the stream's shape follows when idle. */
+    private fun applyScreenLock(announce: Boolean) {
+        val lock = prefs.screenLock
+        requestedOrientation = when (lock) {
+            AppPrefs.ScreenLock.AUTO -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            AppPrefs.ScreenLock.PORTRAIT -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+            AppPrefs.ScreenLock.LANDSCAPE -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+        }
+        val (icon, label) = when (lock) {
+            AppPrefs.ScreenLock.AUTO -> R.drawable.ic_rotate_auto to R.string.orient_auto
+            AppPrefs.ScreenLock.PORTRAIT -> R.drawable.ic_rotate_portrait to R.string.orient_portrait
+            AppPrefs.ScreenLock.LANDSCAPE -> R.drawable.ic_rotate_landscape to R.string.orient_landscape
+        }
+        b.btnRotate.setIconResource(icon)
+        b.btnRotate.contentDescription = getString(R.string.orient_button, getString(label))
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(b.btnRotate, b.btnRotate.contentDescription)
+        if (announce) {
+            val live = service?.let { isLive(it.status.value) } == true
+            Snackbar.make(b.root, getString(if (live) R.string.orient_set_live else R.string.orient_set, getString(label)), Snackbar.LENGTH_SHORT).show()
+        }
     }
 
     private fun renderSourceButton() {

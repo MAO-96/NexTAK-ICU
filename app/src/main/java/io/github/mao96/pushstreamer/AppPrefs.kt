@@ -127,7 +127,16 @@ class AppPrefs(context: Context) {
         set(v) = p.edit().putBoolean("ov_on", v.enabled).putString("ov_call", v.callsign)
             .putBoolean("ov_mgrs", v.mgrs).putBoolean("ov_utc", v.utc).apply()
 
-    fun toSettings() = StreamSettings(
+    /** How the main screen may turn: with the phone, or held upright / sideways. */
+    enum class ScreenLock { AUTO, PORTRAIT, LANDSCAPE }
+
+    var screenLock: ScreenLock
+        get() = runCatching { ScreenLock.valueOf(p.getString("screen_lock", null)!!) }.getOrDefault(ScreenLock.AUTO)
+        set(v) = p.edit { putString("screen_lock", v.name) }
+
+    /** [portrait]: how the screen is held now; the stream takes that shape. */
+    fun toSettings(portrait: Boolean = false) = StreamSettings(
+        portrait = portrait,
         streamName = streamName, quality = quality, audioEnabled = audio,
         lockedProtocol = lockedProtocol, srtLatencyMs = srtLatencyMs, rtspUdp = rtspUdp, frontCamera = frontCamera, fps = fps,
         localOutput = if (txMode == TxMode.LAN) LocalOutput.parse(localAddr) else null,

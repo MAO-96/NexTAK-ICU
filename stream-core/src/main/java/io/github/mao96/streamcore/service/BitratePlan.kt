@@ -10,8 +10,10 @@ object BitratePlan {
      * newer codecs need less for the same picture. When [throttled] (hot or low battery) the
      * ceiling drops by the same ratio as one quality step down.
      */
-    fun video(q: QualityPreset, format: VideoFormat, customKbps: Int?, throttled: Boolean): Int {
-        val base = customKbps?.let { it * 1000 } ?: (q.videoBitrate.toLong() * format.bitrateNumerator / format.bitrateDenominator).toInt()
+    fun video(q: QualityPreset, format: VideoFormat, customKbps: Int?, throttled: Boolean, fps: Int = 30): Int {
+        // Half the frames need about 60 % of the bits for the same picture (each frame differs more).
+        val auto = (q.videoBitrate.toLong() * format.bitrateNumerator / format.bitrateDenominator).let { if (fps <= 15) it * 3 / 5 else it }
+        val base = customKbps?.let { it * 1000 } ?: auto.toInt()
         if (!throttled) return base
         val lower = q.lower()
         return if (lower == q) base * 3 / 4 else (base.toLong() * lower.videoBitrate / q.videoBitrate).toInt()
