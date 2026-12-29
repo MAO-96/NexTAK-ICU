@@ -458,4 +458,6 @@
     <string name="ov_item_heading">方位</string>
     <string name="hint_overlay_phone">座標與方位取自本手機，非無人機或外接攝影機；畫面上以「本機」標示。</string>
     <string name="overlay_phone">本機</string>
+    <string name="callsign_field">輸入呼號，例如 ALPHA-1</string>
+    <string name="ov_items">顯示項目</string>
 </resources>

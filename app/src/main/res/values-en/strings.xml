@@ -457,4 +457,6 @@
     <string name="ov_item_heading">Heading</string>
     <string name="hint_overlay_phone">Coordinates and heading come from this phone, not a drone or external camera; the picture marks them PHONE.</string>
     <string name="overlay_phone">PHONE</string>
+    <string name="callsign_field">Enter a callsign, e.g. ALPHA-1</string>
+    <string name="ov_items">Items shown</string>
 </resources>
