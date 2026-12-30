@@ -463,6 +463,6 @@
     <string name="status_needs_vpn">接收端僅限 VPN，開啟 VPN 後自動繼續</string>
     <string name="status_needs_lan_or_vpn">接收端僅限區網或 VPN，連上後自動繼續</string>
     <string name="status_no_route">目前網路無法連到接收端，網路變更後自動重試</string>
-    <string name="status_unencrypted_only">接收端公網位址未加密，不推流；請改用加密位址或 VPN</string>
     <string name="status_codec">SRT 不支援目前編碼（AV1 或 G.711），請更換編碼</string>
+    <string name="unencrypted_public">未加密：經公網傳送，可能被攔截</string>
 </resources>
