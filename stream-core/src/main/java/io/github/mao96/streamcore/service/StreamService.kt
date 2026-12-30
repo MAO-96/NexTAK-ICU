@@ -561,7 +561,6 @@ class StreamService : LifecycleService() {
                 Unreachable.NEEDS_LAN -> R.string.sc_notif_needs_lan
                 Unreachable.NEEDS_VPN -> R.string.sc_notif_needs_vpn
                 Unreachable.NEEDS_LAN_OR_VPN -> R.string.sc_notif_needs_lan_or_vpn
-                Unreachable.UNENCRYPTED_ONLY -> R.string.sc_notif_unencrypted_only
                 Unreachable.CODEC -> R.string.sc_notif_codec
                 Unreachable.OTHER -> R.string.sc_notif_no_route
                 Unreachable.OFFLINE, null -> R.string.sc_notif_no_network
@@ -571,7 +570,8 @@ class StreamService : LifecycleService() {
             else -> null
         }
         val relayLive = _relayStatus.value.count { it.value.state == StreamStatus.State.STREAMING }
-        val text = listOfNotNull(main, if (relays.isNotEmpty()) getString(R.string.sc_notif_relays, relayLive, relays.size) else null,
+        val publicPlain = st.state != StreamStatus.State.IDLE && st.candidate?.let { !it.protocol.encrypted && it.hostKind == io.github.mao96.streamcore.select.HostKind.PUBLIC } == true
+        val text = listOfNotNull(main, if (publicPlain) getString(R.string.sc_notif_unencrypted_public) else null, if (relays.isNotEmpty()) getString(R.string.sc_notif_relays, relayLive, relays.size) else null,
             if (_recording.value) getString(R.string.sc_notif_recording) else null)
             .joinToString(" · ").ifEmpty { getString(R.string.sc_notif_connecting) }
         return NotificationCompat.Builder(this, CHANNEL_ID)

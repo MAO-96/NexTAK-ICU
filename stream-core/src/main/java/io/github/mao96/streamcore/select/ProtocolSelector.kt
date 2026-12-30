@@ -8,7 +8,8 @@ import io.github.mao96.streamcore.config.ServerProfile
  *
  *  - LAN / VPN:  SRT → RTSP → RTMP on each reachable plain host, then the encrypted public routes.
  *  - Public:     SRT → RTSPS → RTMPS on the TLS host.
- *  - Unencrypted protocols are never used on a public host.
+ *  - Unencrypted protocols on a public host come last, only after every encrypted route
+ *    (Mao 2026-12-30: stream anyway, with a warning; [Candidate.showUnencryptedWarning]).
  *  - [locked] restricts to one protocol (manual mode).
  */
 object ProtocolSelector {
@@ -47,8 +48,14 @@ object ProtocolSelector {
             if (profile.srtEnabled) out += Candidate(Protocol.SRT, h, HostKind.PUBLIC)
         }
 
-        val safe = out.filter { it.protocol.encrypted || it.hostKind != HostKind.PUBLIC }.distinct()
-        return if (locked != null) safe.filter { it.protocol == locked } else safe
+        // Last resort: a public address that offers only plain RTSP / RTMP (the UI warns while live).
+        profile.hosts.filter { HostClassifier.classify(it) == HostKind.PUBLIC }.forEach { h ->
+            out += Candidate(Protocol.RTSP, h, HostKind.PUBLIC)
+            out += Candidate(Protocol.RTMP, h, HostKind.PUBLIC)
+        }
+
+        val all = out.distinct()
+        return if (locked != null) all.filter { it.protocol == locked } else all
     }
 
     /**
@@ -61,12 +68,10 @@ object ProtocolSelector {
         val kinds = profile.hosts.map { HostClassifier.classify(it) }.toSet()
         val needLan = HostKind.LAN in kinds && !net.onLocalNetwork
         val needVpn = HostKind.VPN in kinds && !net.vpnActive
-        val plainPublicOnly = HostKind.PUBLIC in kinds && profile.tlsHost == null && !profile.srtEnabled
         return when {
             needLan && needVpn -> Unreachable.NEEDS_LAN_OR_VPN
             needLan -> Unreachable.NEEDS_LAN
             needVpn -> Unreachable.NEEDS_VPN
-            plainPublicOnly -> Unreachable.UNENCRYPTED_ONLY
             else -> Unreachable.OTHER
         }
     }

@@ -1,5 +1,6 @@
 package io.github.mao96.pushstreamer
 
+import io.github.mao96.streamcore.select.HostKind
 import io.github.mao96.streamcore.select.Unreachable
 import android.Manifest
 import android.content.ComponentName
@@ -412,7 +413,6 @@ class MainActivity : AppCompatActivity() {
                 Unreachable.NEEDS_LAN -> R.string.status_needs_lan
                 Unreachable.NEEDS_VPN -> R.string.status_needs_vpn
                 Unreachable.NEEDS_LAN_OR_VPN -> R.string.status_needs_lan_or_vpn
-                Unreachable.UNENCRYPTED_ONLY -> R.string.status_unencrypted_only
                 Unreachable.CODEC -> R.string.status_codec
                 Unreachable.OTHER -> R.string.status_no_route
                 Unreachable.OFFLINE, null -> R.string.status_no_network
@@ -428,8 +428,11 @@ class MainActivity : AppCompatActivity() {
         }
         dot(b.statusPill, color)
 
+        // Plain RTSP / RTMP over the internet: warned the whole time it is the route, live or reconnecting (Mao 2026-12-30).
+        val publicPlain = st.state != State.IDLE && st.candidate?.let { !it.protocol.encrypted && it.hostKind == HostKind.PUBLIC } == true
         val warnings = buildList {
-            if (live && (st.candidate?.showUnencryptedWarning == true || st.localUrl != null)) add(getString(R.string.unencrypted))
+            if (publicPlain) add(getString(R.string.unencrypted_public))
+            else if (live && (st.candidate?.showUnencryptedWarning == true || st.localUrl != null)) add(getString(R.string.unencrypted))
             if (st.thermalThrottled) add(getString(R.string.hot))
             if (live && st.lowBatteryThrottled) add(getString(R.string.low_battery))
             if (live && st.usbFellBack) add(getString(R.string.usb_fell_back))
@@ -439,7 +442,7 @@ class MainActivity : AppCompatActivity() {
         }
         b.warningPill.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
         b.warningPill.text = warnings.joinToString(" · ")
-        dot(b.warningPill, R.color.health_degraded)
+        dot(b.warningPill, if (publicPlain) R.color.health_bad else R.color.health_degraded)
 
         val second = st.secondary
         b.secondPill.visibility = if (second == null) View.GONE else View.VISIBLE

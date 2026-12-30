@@ -29,7 +29,6 @@ class ProtocolSelectorTest {
         assertEquals(Unreachable.NEEDS_VPN, ProtocolSelector.unreachable(ServerProfile("s24", "k", hosts = listOf("100.100.1.2")), mobile))
         assertEquals(Unreachable.NEEDS_LAN_OR_VPN, ProtocolSelector.unreachable(p.copy(tlsHost = null), mobile))
         assertEquals(Unreachable.OFFLINE, ProtocolSelector.unreachable(lanOnly, mobile.copy(connected = false)))
-        assertEquals(Unreachable.UNENCRYPTED_ONLY, ProtocolSelector.unreachable(ServerProfile("s24", "k", hosts = listOf("live.example.com")), mobile))
     }
 
     @Test fun publicOnlyUsesEncrypted() {
@@ -55,10 +54,13 @@ class ProtocolSelectorTest {
         assertEquals(listOf("SRT@tak.example.com", "RTSPS@tak.example.com", "RTMPS@tak.example.com"), pub)
     }
 
-    @Test fun neverUnencryptedOnPublicHost() {
+    @Test fun unencryptedOnPublicHostComesLastWithWarning() {
         val prof = p.copy(hosts = listOf("203.0.113.5"))
-        val all = ProtocolSelector.candidates(prof, NetworkState(onLocalNetwork = true, vpnActive = true))
-        assertTrue(all.all { it.protocol.encrypted || it.hostKind != HostKind.PUBLIC })
+        val all = list(prof, NetworkState(onLocalNetwork = true, vpnActive = true))
+        assertEquals(listOf("RTSPS@tak.example.com", "RTMPS@tak.example.com", "RTSP@203.0.113.5", "RTMP@203.0.113.5"), all)
+        val plainOnly = ProtocolSelector.candidates(ServerProfile("s24", "k", hosts = listOf("live.example.com")), NetworkState(onLocalNetwork = false, vpnActive = false))
+        assertEquals(listOf(Protocol.RTSP, Protocol.RTMP), plainOnly.map { it.protocol })
+        assertTrue(plainOnly.all { it.showUnencryptedWarning })
     }
 
     @Test fun lockedProtocol() {

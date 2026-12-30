@@ -462,6 +462,6 @@
     <string name="status_needs_vpn">Receiver is VPN only. Resumes when the VPN is on</string>
     <string name="status_needs_lan_or_vpn">Receiver is LAN or VPN only. Resumes when connected</string>
     <string name="status_no_route">Receiver unreachable on this network. Retries on change</string>
-    <string name="status_unencrypted_only">Receiver public address is unencrypted. Use TLS or a VPN</string>
     <string name="status_codec">SRT cannot carry AV1 or G.711. Change the codec</string>
+    <string name="unencrypted_public">Unencrypted over the internet: can be intercepted</string>
 </resources>

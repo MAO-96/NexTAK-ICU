@@ -10,8 +10,6 @@ enum class Unreachable {
     NEEDS_VPN,
     /** The receiver has LAN and VPN addresses, and neither is reachable now. */
     NEEDS_LAN_OR_VPN,
-    /** The receiver's public address offers only unencrypted protocols, which are never used over the internet. */
-    UNENCRYPTED_ONLY,
     /** The receiver offers only SRT, and the codecs chosen (AV1, G.711) do not fit MPEG-TS. */
     CODEC,
     /** Something else: e.g. a locked protocol the receiver does not offer. */
