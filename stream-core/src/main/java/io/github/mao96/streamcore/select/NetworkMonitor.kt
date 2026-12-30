@@ -20,6 +20,7 @@ class NetworkMonitor(context: Context) {
             val c = cm.getNetworkCapabilities(n) ?: continue
             if (!c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
                 !c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
                 !c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             ) continue
             any = true

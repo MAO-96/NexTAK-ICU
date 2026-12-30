@@ -13,4 +13,10 @@
     <string name="sc_notif_switch_camera">Flip camera</string>
     <string name="sc_notif_mute">Mute</string>
     <string name="sc_notif_unmute">Unmute</string>
+    <string name="sc_notif_needs_lan">Receiver is LAN only, waiting for Wi‑Fi</string>
+    <string name="sc_notif_needs_vpn">Receiver is VPN only, waiting for the VPN</string>
+    <string name="sc_notif_needs_lan_or_vpn">Receiver is LAN or VPN only, waiting</string>
+    <string name="sc_notif_no_route">Receiver unreachable on this network</string>
+    <string name="sc_notif_unencrypted_only">Receiver public address is unencrypted, not sent</string>
+    <string name="sc_notif_codec">SRT cannot carry the current codec</string>
 </resources>

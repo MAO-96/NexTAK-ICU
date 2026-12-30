@@ -1,5 +1,6 @@
 package io.github.mao96.pushstreamer
 
+import io.github.mao96.streamcore.select.Unreachable
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
@@ -406,7 +407,16 @@ class MainActivity : AppCompatActivity() {
                 (if (prefs.klv && (proto == Protocol.SRT || st.localUrl != null)) " · KLV" else "") + sourceTag() +
                 if (st.muted) " · " + getString(R.string.muted) else ""
             State.RECONNECTING -> getString(R.string.status_reconnecting, ((st.retryInMs ?: 0) / 1000).toInt())
-            State.WAITING_FOR_NETWORK -> getString(R.string.status_no_network)
+            // Mobile data has internet, yet a receiver known only by a LAN or VPN address is out of reach: say which.
+            State.WAITING_FOR_NETWORK -> getString(when (st.unreachable) {
+                Unreachable.NEEDS_LAN -> R.string.status_needs_lan
+                Unreachable.NEEDS_VPN -> R.string.status_needs_vpn
+                Unreachable.NEEDS_LAN_OR_VPN -> R.string.status_needs_lan_or_vpn
+                Unreachable.UNENCRYPTED_ONLY -> R.string.status_unencrypted_only
+                Unreachable.CODEC -> R.string.status_codec
+                Unreachable.OTHER -> R.string.status_no_route
+                Unreachable.OFFLINE, null -> R.string.status_no_network
+            })
             State.AUTH_FAILED -> getString(R.string.status_auth_failed)
             State.ERROR -> getString(R.string.status_error)
         }

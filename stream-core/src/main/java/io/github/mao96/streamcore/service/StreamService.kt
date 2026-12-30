@@ -1,5 +1,6 @@
 package io.github.mao96.streamcore.service
 
+import io.github.mao96.streamcore.select.Unreachable
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -556,7 +557,15 @@ class StreamService : LifecycleService() {
         val main = when (st.state) {
             StreamStatus.State.STREAMING -> getString(R.string.sc_notif_streaming, st.candidate?.protocol?.name ?: "", st.bitrateBps / 1000)
             StreamStatus.State.RECONNECTING -> getString(R.string.sc_notif_reconnecting)
-            StreamStatus.State.WAITING_FOR_NETWORK -> getString(R.string.sc_notif_no_network)
+            StreamStatus.State.WAITING_FOR_NETWORK -> getString(when (st.unreachable) {
+                Unreachable.NEEDS_LAN -> R.string.sc_notif_needs_lan
+                Unreachable.NEEDS_VPN -> R.string.sc_notif_needs_vpn
+                Unreachable.NEEDS_LAN_OR_VPN -> R.string.sc_notif_needs_lan_or_vpn
+                Unreachable.UNENCRYPTED_ONLY -> R.string.sc_notif_unencrypted_only
+                Unreachable.CODEC -> R.string.sc_notif_codec
+                Unreachable.OTHER -> R.string.sc_notif_no_route
+                Unreachable.OFFLINE, null -> R.string.sc_notif_no_network
+            })
             StreamStatus.State.AUTH_FAILED -> getString(R.string.sc_notif_auth_failed)
             StreamStatus.State.CONNECTING -> getString(R.string.sc_notif_connecting)
             else -> null

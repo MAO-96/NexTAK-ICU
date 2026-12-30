@@ -36,6 +36,8 @@ data class StreamStatus(
     val codecs: String? = null,
     /** The optional second server, or null when none is set (or not streaming). */
     val secondary: SecondaryStatus? = null,
+    /** While [State.WAITING_FOR_NETWORK]: what is missing (null otherwise). */
+    val unreachable: io.github.mao96.streamcore.select.Unreachable? = null,
     /** Every failure on the way, newest last, already redacted. */
     val log: List<String> = emptyList(),
 ) {
