@@ -51,6 +51,26 @@ object ProtocolSelector {
         return if (locked != null) safe.filter { it.protocol == locked } else safe
     }
 
+    /**
+     * Why [candidates] came back empty: a phone with mobile data still has internet, yet a receiver
+     * known only by a LAN or VPN address cannot be reached from it, and "no network" would be wrong.
+     */
+    fun unreachable(profile: ServerProfile, net: NetworkState): Unreachable {
+        if (!net.connected) return Unreachable.OFFLINE
+        if (profile.customUrl != null) return Unreachable.OTHER
+        val kinds = profile.hosts.map { HostClassifier.classify(it) }.toSet()
+        val needLan = HostKind.LAN in kinds && !net.onLocalNetwork
+        val needVpn = HostKind.VPN in kinds && !net.vpnActive
+        val plainPublicOnly = HostKind.PUBLIC in kinds && profile.tlsHost == null && !profile.srtEnabled
+        return when {
+            needLan && needVpn -> Unreachable.NEEDS_LAN_OR_VPN
+            needLan -> Unreachable.NEEDS_LAN
+            needVpn -> Unreachable.NEEDS_VPN
+            plainPublicOnly -> Unreachable.UNENCRYPTED_ONLY
+            else -> Unreachable.OTHER
+        }
+    }
+
     /** A custom server is used as typed, even unencrypted on a public host (the UI warns). */
     private fun customCandidate(url: String): Candidate? {
         // "{name}" (the stream name placeholder) is not legal in a URI: stand it in before parsing.

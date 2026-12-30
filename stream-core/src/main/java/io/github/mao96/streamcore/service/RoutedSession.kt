@@ -1,5 +1,6 @@
 package io.github.mao96.streamcore.service
 
+import io.github.mao96.streamcore.select.Unreachable
 import io.github.mao96.streamcore.diag.EventLog
 import com.pedro.common.ConnectChecker
 import com.pedro.common.StreamingStatsReport
@@ -85,6 +86,13 @@ abstract class RoutedSession(
     /** Hook: whether this stream can use [c] at all (e.g. a codec the protocol cannot carry). */
     protected open fun usable(c: Candidate): Boolean = true
 
+    /** Routes the receiver has on [net] that the current codecs can use; remembers if codecs ruled them all out. */
+    private var codecBlocked = false
+    private fun routes(net: NetworkState): List<Candidate> {
+        val all = ProtocolSelector.candidates(profile, net, lockedProtocol)
+        return all.filter(::usable).also { codecBlocked = all.isNotEmpty() && it.isEmpty() }
+    }
+
     /** Hook: the network changed (called before the main route reacts). */
     protected open fun onNetworkChangedHook() {}
 
@@ -96,7 +104,7 @@ abstract class RoutedSession(
         network = net
         resetFallback()
         localUrl?.let { connectLocal(it); return }
-        candidates = ProtocolSelector.candidates(profile, net, lockedProtocol).filter(::usable)
+        candidates = routes(net)
         EventLog.log("[$streamName] start: ${candidates.size} route(s), ${describe(net)}")
         act(policy.first(candidates.size))
     }
@@ -127,7 +135,7 @@ abstract class RoutedSession(
             if (fb != null && net.onLocalNetwork) { if (isRouteOpen) closeRoute(); connectLocal(fb); return }
             leaveFallback("LAN gone")
         }
-        candidates = ProtocolSelector.candidates(profile, net, lockedProtocol).filter(::usable)
+        candidates = routes(net)
         if (isRouteOpen) closeRoute()
         act(policy.onNetworkChanged(candidates.size))
     }
@@ -154,8 +162,11 @@ abstract class RoutedSession(
                 if (isRouteOpen) closeRoute()
                 _status.update { it.copy(state = StreamStatus.State.AUTH_FAILED, retryInMs = null) }
             }
-            ReconnectPolicy.Action.WaitForNetwork ->
-                _status.update { it.copy(state = StreamStatus.State.WAITING_FOR_NETWORK, candidate = null, retryInMs = null) }
+            ReconnectPolicy.Action.WaitForNetwork -> {
+                val why = if (codecBlocked) Unreachable.CODEC else ProtocolSelector.unreachable(profile, network)
+                if (why != _status.value.unreachable) EventLog.log("[$streamName] no route on this network: $why")
+                _status.update { it.copy(state = StreamStatus.State.WAITING_FOR_NETWORK, candidate = null, retryInMs = null, unreachable = why) }
+            }
         }
     }
 
@@ -163,14 +174,14 @@ abstract class RoutedSession(
         if (!wantStreaming) return
         val url = profile.customUrl?.let { UrlBuilder.custom(it, streamName) }
             ?: UrlBuilder.build(c.protocol, c.host, profile, streamName, srtPassphrase)
-        _status.update { it.copy(state = StreamStatus.State.CONNECTING, candidate = c, retryInMs = null) }
+        _status.update { it.copy(state = StreamStatus.State.CONNECTING, candidate = c, retryInMs = null, unreachable = null) }
         if (isRouteOpen) closeRoute()
         openRoute(url, c)
     }
 
     private fun connectLocal(url: String) {
         if (!wantStreaming) return
-        _status.update { it.copy(state = StreamStatus.State.CONNECTING, candidate = null, retryInMs = null, localUrl = url) }
+        _status.update { it.copy(state = StreamStatus.State.CONNECTING, candidate = null, retryInMs = null, localUrl = url, unreachable = null) }
         if (isRouteOpen) closeRoute()
         openRoute(url, null)
     }
@@ -234,7 +245,7 @@ abstract class RoutedSession(
     private fun retryServer() {
         if (!wantStreaming) return
         if (isRouteOpen) closeRoute()
-        candidates = ProtocolSelector.candidates(profile, network, lockedProtocol).filter(::usable)
+        candidates = routes(network)
         act(policy.first(candidates.size))
     }
 
