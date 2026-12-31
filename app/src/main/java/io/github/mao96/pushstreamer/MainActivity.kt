@@ -409,11 +409,12 @@ class MainActivity : AppCompatActivity() {
                 if (st.muted) " · " + getString(R.string.muted) else ""
             State.RECONNECTING -> getString(R.string.status_reconnecting, ((st.retryInMs ?: 0) / 1000).toInt())
             // Mobile data has internet, yet a receiver known only by a LAN or VPN address is out of reach: say which.
-            State.WAITING_FOR_NETWORK -> getString(when (st.unreachable) {
+            State.WAITING_FOR_NETWORK -> if (st.unreachable == Unreachable.LOCKED_PROTOCOL) getString(R.string.status_locked, prefs.lockedProtocol?.name ?: "") else getString(when (st.unreachable) {
                 Unreachable.NEEDS_LAN -> R.string.status_needs_lan
                 Unreachable.NEEDS_VPN -> R.string.status_needs_vpn
                 Unreachable.NEEDS_LAN_OR_VPN -> R.string.status_needs_lan_or_vpn
                 Unreachable.CODEC -> R.string.status_codec
+                Unreachable.LOCKED_PROTOCOL -> R.string.status_locked
                 Unreachable.OTHER -> R.string.status_no_route
                 Unreachable.OFFLINE, null -> R.string.status_no_network
             })

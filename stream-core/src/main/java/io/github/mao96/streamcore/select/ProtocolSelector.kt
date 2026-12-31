@@ -55,16 +55,26 @@ object ProtocolSelector {
         }
 
         val all = out.distinct()
-        return if (locked != null) all.filter { it.protocol == locked } else all
+        if (locked == null) return all
+        val picked = all.filter { it.protocol == locked }
+        // Plain RTSP / RTMP locked by hand on a receiver known only by its TLS address: the same server
+        // usually serves the plain protocol too, so try it there (unencrypted, warned while in use).
+        val tls = profile.tlsHost
+        if (picked.isEmpty() && tls != null && (locked == Protocol.RTSP || locked == Protocol.RTMP)) {
+            return listOf(Candidate(locked, tls, HostClassifier.classify(tls)))
+        }
+        return picked
     }
 
     /**
      * Why [candidates] came back empty: a phone with mobile data still has internet, yet a receiver
      * known only by a LAN or VPN address cannot be reached from it, and "no network" would be wrong.
      */
-    fun unreachable(profile: ServerProfile, net: NetworkState): Unreachable {
+    fun unreachable(profile: ServerProfile, net: NetworkState, locked: Protocol? = null): Unreachable {
         if (!net.connected) return Unreachable.OFFLINE
         if (profile.customUrl != null) return Unreachable.OTHER
+        // A route exists, just not with the protocol picked by hand.
+        if (locked != null && candidates(profile, net, null).isNotEmpty()) return Unreachable.LOCKED_PROTOCOL
         val kinds = profile.hosts.map { HostClassifier.classify(it) }.toSet()
         val needLan = HostKind.LAN in kinds && !net.onLocalNetwork
         val needVpn = HostKind.VPN in kinds && !net.vpnActive
