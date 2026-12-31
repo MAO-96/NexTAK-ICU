@@ -67,7 +67,7 @@
     <string name="hint_callsign">Used in the overlay and position reports; the stream name if blank.</string>
     <string name="hint_mgrs">MGRS example: 51Q UG 12345 67890</string>
     <string name="hint_utc">UTC is marked with Z; local time follows the phone\'s time zone.</string>
-    <string name="hint_protocol">Automatic picks by network and uses only encrypted protocols on the internet.</string>
+    <string name="hint_protocol">Automatic picks by network and prefers encrypted protocols on the internet.</string>
     <string name="hint_srt_latency">Raise it on unstable links; 2000 for mobile networks.</string>
     <string name="settings_quality">Resolution</string>
     <string name="quality_low">480p · 0.8 Mbps</string>
@@ -464,4 +464,5 @@
     <string name="status_no_route">Receiver unreachable on this network. Retries on change</string>
     <string name="status_codec">SRT cannot carry AV1 or G.711. Change the codec</string>
     <string name="unencrypted_public">Unencrypted over the internet: can be intercepted</string>
+    <string name="status_locked">%1$s was picked by hand and is not offered here. Set the protocol to Auto</string>
 </resources>

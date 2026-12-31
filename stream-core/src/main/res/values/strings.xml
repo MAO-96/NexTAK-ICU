@@ -19,4 +19,5 @@
     <string name="sc_notif_no_route">目前網路無法連到接收端</string>
     <string name="sc_notif_codec">SRT 不支援目前編碼</string>
     <string name="sc_notif_unencrypted_public">未加密</string>
+    <string name="sc_notif_locked">手動指定的推流方式在此網路不可用</string>
 </resources>

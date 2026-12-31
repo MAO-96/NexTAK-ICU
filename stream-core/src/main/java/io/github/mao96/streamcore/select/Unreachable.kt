@@ -12,6 +12,8 @@ enum class Unreachable {
     NEEDS_LAN_OR_VPN,
     /** The receiver offers only SRT, and the codecs chosen (AV1, G.711) do not fit MPEG-TS. */
     CODEC,
-    /** Something else: e.g. a locked protocol the receiver does not offer. */
+    /** A protocol was picked by hand and the receiver offers no route with it on this network. */
+    LOCKED_PROTOCOL,
+    /** Something else: e.g. a receiver with no address at all. */
     OTHER,
 }

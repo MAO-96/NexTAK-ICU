@@ -68,7 +68,7 @@
     <string name="hint_callsign">用於畫面疊加與位置回報；未填時使用串流名稱。</string>
     <string name="hint_mgrs">MGRS 範例：51Q UG 12345 67890</string>
     <string name="hint_utc">UTC 時間後加註 Z；本地時間依手機時區。</string>
-    <string name="hint_protocol">自動模式依網路選擇；公網僅使用加密協定。</string>
+    <string name="hint_protocol">自動模式依網路選擇，公網優先使用加密協定。</string>
     <string name="hint_srt_latency">網路越不穩定，數值應越大；行動網路建議 2000。</string>
     <string name="settings_quality">解析度</string>
     <string name="quality_low">480p · 0.8 Mbps</string>
@@ -465,4 +465,5 @@
     <string name="status_no_route">目前網路無法連到接收端，網路變更後自動重試</string>
     <string name="status_codec">SRT 不支援目前編碼（AV1 或 G.711），請更換編碼</string>
     <string name="unencrypted_public">未加密：經公網傳送，可能被攔截</string>
+    <string name="status_locked">已手動指定 %1$s，接收端在此網路無此方式；請將推流方式改回自動</string>
 </resources>

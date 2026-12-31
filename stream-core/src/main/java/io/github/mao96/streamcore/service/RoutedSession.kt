@@ -163,7 +163,7 @@ abstract class RoutedSession(
                 _status.update { it.copy(state = StreamStatus.State.AUTH_FAILED, retryInMs = null) }
             }
             ReconnectPolicy.Action.WaitForNetwork -> {
-                val why = if (codecBlocked) Unreachable.CODEC else ProtocolSelector.unreachable(profile, network)
+                val why = if (codecBlocked) Unreachable.CODEC else ProtocolSelector.unreachable(profile, network, lockedProtocol)
                 if (why != _status.value.unreachable) EventLog.log("[$streamName] no route on this network: $why")
                 _status.update { it.copy(state = StreamStatus.State.WAITING_FOR_NETWORK, candidate = null, retryInMs = null, unreachable = why) }
             }

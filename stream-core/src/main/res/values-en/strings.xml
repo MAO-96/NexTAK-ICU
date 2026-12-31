@@ -19,4 +19,5 @@
     <string name="sc_notif_no_route">Receiver unreachable on this network</string>
     <string name="sc_notif_codec">SRT cannot carry the current codec</string>
     <string name="sc_notif_unencrypted_public">Unencrypted</string>
+    <string name="sc_notif_locked">The protocol picked by hand is not offered here</string>
 </resources>

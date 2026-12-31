@@ -63,6 +63,15 @@ class ProtocolSelectorTest {
         assertTrue(plainOnly.all { it.showUnencryptedWarning })
     }
 
+    @Test fun lockedPlainProtocolOnTlsOnlyReceiver() {
+        val tlsOnly = ServerProfile("s24", "k", hosts = emptyList(), tlsHost = "tak.example.com")
+        val mobile = NetworkState(onLocalNetwork = false, vpnActive = false)
+        assertEquals(listOf("RTSP@tak.example.com"), list(tlsOnly, mobile, Protocol.RTSP))
+        assertTrue(ProtocolSelector.candidates(tlsOnly, mobile, Protocol.RTSP).single().showUnencryptedWarning)
+        assertEquals(emptyList<String>(), list(tlsOnly, mobile, Protocol.SRT))
+        assertEquals(Unreachable.LOCKED_PROTOCOL, ProtocolSelector.unreachable(tlsOnly, mobile, Protocol.SRT))
+    }
+
     @Test fun lockedProtocol() {
         assertEquals(listOf("RTMPS@tak.example.com"), list(p, NetworkState(onLocalNetwork = true, vpnActive = false), Protocol.RTMPS))
     }

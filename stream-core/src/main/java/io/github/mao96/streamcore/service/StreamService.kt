@@ -562,6 +562,7 @@ class StreamService : LifecycleService() {
                 Unreachable.NEEDS_VPN -> R.string.sc_notif_needs_vpn
                 Unreachable.NEEDS_LAN_OR_VPN -> R.string.sc_notif_needs_lan_or_vpn
                 Unreachable.CODEC -> R.string.sc_notif_codec
+                Unreachable.LOCKED_PROTOCOL -> R.string.sc_notif_locked
                 Unreachable.OTHER -> R.string.sc_notif_no_route
                 Unreachable.OFFLINE, null -> R.string.sc_notif_no_network
             })
