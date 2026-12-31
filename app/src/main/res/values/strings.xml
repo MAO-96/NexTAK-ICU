@@ -466,4 +466,5 @@
     <string name="status_codec">SRT 不支援目前編碼（AV1 或 G.711），請更換編碼</string>
     <string name="unencrypted_public">未加密：經公網傳送，可能被攔截</string>
     <string name="status_locked">已手動指定 %1$s，接收端在此網路無此方式；請將推流方式改回自動</string>
+    <string name="status_encoder_failed">影像編碼器無法啟動，請傳送診斷資料</string>
 </resources>

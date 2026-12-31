@@ -419,7 +419,7 @@ class MainActivity : AppCompatActivity() {
                 Unreachable.OFFLINE, null -> R.string.status_no_network
             })
             State.AUTH_FAILED -> getString(R.string.status_auth_failed)
-            State.ERROR -> getString(R.string.status_error)
+            State.ERROR -> getString(if (st.lastError?.contains("encoder") == true) R.string.status_encoder_failed else R.string.status_error)
         }
         val color = when (st.health) {
             StreamStatus.Health.GOOD -> R.color.health_good

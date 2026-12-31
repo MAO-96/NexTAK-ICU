@@ -1,5 +1,6 @@
 package io.github.mao96.streamcore.service
 
+import android.media.MediaFormat
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -87,6 +88,8 @@ class StreamSession(
     private var videoFormat = settings.videoFormat
     private var audioFormat = settings.audioFormat
     private val power = PowerPolicy()
+    /** False when no video size worked: starting would crash inside the library, so it is refused. */
+    private var encodersReady = false
 
     private val bitrateAdapter = BitrateAdapter { bitrate ->
         stream.setVideoBitrateOnFly(bitrate)
@@ -142,7 +145,11 @@ class StreamSession(
 
     init {
         camera()?.setCameraCallback(cameraCallbacks)
-        prepareEncoders()
+        encodersReady = prepareEncoders()
+        if (!encodersReady) {
+            EventLog.log("encoders could not be prepared: streaming and recording are off for this session")
+            _status.update { it.copy(state = StreamStatus.State.ERROR, lastError = "video encoder refused every size") }
+        }
         // Without sound, announce a video-only stream. Otherwise SRT/MPEG-TS declares an AAC track
         // that never gets data, and MediaMTX waits for it forever: the stream never goes online.
         stream.main.client.setOnlyVideo(!settings.audioEnabled)
@@ -183,7 +190,16 @@ class StreamSession(
     }
 
     private fun prepareAudioOrAac(): Boolean {
-        val audio = !settings.audioEnabled || prepareAudio(audioFormat) || (audioFormat != AudioFormat.AAC && prepareAudio(AudioFormat.AAC))
+        // The library starts the sound encoder with every stream or recording, sound or not, and
+        // crashes if it was never prepared. Without sound: a silent source (no microphone) and AAC.
+        if (!settings.audioEnabled) {
+            stream.changeAudioSource(com.pedro.encoder.input.sources.audio.NoAudioSource())
+            val ok = prepareAudio(AudioFormat.AAC)
+            if (!ok) EventLog.log("silent sound track could not be prepared")
+            _status.update { it.copy(codecs = videoFormat.label) }
+            return ok
+        }
+        val audio = prepareAudio(audioFormat) || (audioFormat != AudioFormat.AAC && prepareAudio(AudioFormat.AAC))
         _status.update { it.copy(codecs = listOfNotNull(videoFormat.label, if (settings.audioEnabled) audioFormat.label else null).joinToString(" · ")) }
         return audio
     }
@@ -206,13 +222,18 @@ class StreamSession(
         var q = settings.quality
         while (true) {
             val fps = supportedFps(q, settings.fps)
-            if (runCatching { stream.prepareVideo(width = q.width, height = q.height, bitrate = bitrateFor(q), fps = fps, iFrameInterval = q.keyframeIntervalSec, rotation = if (settings.portrait) 90 else 0) }.getOrDefault(false)) {
+            val rotation = if (settings.portrait) 90 else 0
+            val attempt = runCatching { stream.prepareVideo(width = q.width, height = q.height, bitrate = bitrateFor(q), fps = fps, iFrameInterval = q.keyframeIntervalSec, rotation = rotation) }
+            if (attempt.getOrDefault(false)) {
                 if (q != settings.quality) settings = settings.copy(quality = q)
                 applyOrientation()
                 bitrateAdapter.setMaxBitrate(maxBitrate())
                 _status.update { it.copy(videoSize = "${q.height}p$fps") }
                 break
             }
+            // Say why in the on-phone log: the library only writes the reason to logcat.
+            EventLog.log("video ${q.height}p$fps ${videoFormat.label}${if (rotation == 90) " portrait" else ""} refused: " +
+                (attempt.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: EncoderProbe.why(when (videoFormat) { VideoFormat.H265 -> MediaFormat.MIMETYPE_VIDEO_HEVC; VideoFormat.AV1 -> MediaFormat.MIMETYPE_VIDEO_AV1; else -> MediaFormat.MIMETYPE_VIDEO_AVC }, q.width, q.height, fps, rotation == 90)))
             val lower = q.lower()
             if (lower == q) return false
             q = lower
@@ -228,6 +249,15 @@ class StreamSession(
 
     // ---- route ----
 
+    override fun start(net: io.github.mao96.streamcore.select.NetworkState) {
+        if (!encodersReady) {
+            EventLog.log("start refused: encoders not prepared")
+            _status.update { it.copy(state = StreamStatus.State.ERROR, lastError = "video encoder refused every size") }
+            return
+        }
+        super.start(net)
+    }
+
     override val localUrl: String? get() = settings.localOutput?.url
     // The backup is MPEG-TS over UDP, which cannot carry AV1 or G.711.
     override val fallbackLocalUrl: String? get() = settings.lanFallback?.url?.takeIf { tsCompatible() }
@@ -239,7 +269,13 @@ class StreamSession(
         io.github.mao96.streamcore.secure.TrustRepository(appContext).trustManager()?.let { stream.getStreamClient().addCertificates(it) }
         val udp = io.github.mao96.streamcore.config.RtspTransport.useUdp(candidate?.protocol, settings.rtspUdp)
         stream.getStreamClient().setProtocol(if (udp) com.pedro.rtsp.rtsp.Protocol.UDP else com.pedro.rtsp.rtsp.Protocol.TCP)
-        stream.openMain(url)
+        if (!encodersReady) { onConnectionFailed("encoders not prepared"); return }
+        // Never let a library error on start take the app down: report it as a failed connection.
+        runCatching { stream.openMain(url) }.onFailure {
+            EventLog.log("start failed: ${it.javaClass.simpleName}: ${it.message}")
+            onConnectionFailed("start failed: ${it.message}")
+            return
+        }
         // The encoders run from here on, so the second server can get frames.
         secondary?.start()
     }
@@ -506,6 +542,7 @@ class StreamSession(
      * Returns false if recording could not start.
      */
     fun startRecording(path: String, onStatus: (RecordController.Status) -> Unit): Boolean {
+        if (!encodersReady) { EventLog.log("record refused: encoders not prepared"); return false }
         return runCatching {
             stream.startRecordMp4(path, withAudio = settings.audioEnabled, listener = object : RecordController.Listener {
                 override fun onStatusChange(status: RecordController.Status) { onStatus(status) }
